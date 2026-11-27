@@ -229,13 +229,180 @@ function escapeHtml(str: any): string {
     .replace(/'/g, "&#039;");
 }
 
-// 3. Luxury HTML Card Renderers
-function renderProductCardHtml(product: any, host: string): string {
-  const rawImg = product.fullImage || product.image || (Array.isArray(product.images) && product.images[0]) || product.imageUrl || product.heroImage || "";
-  let primaryImg = rawImg || "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&q=80&w=800";
-  if (primaryImg.startsWith("/") && !primaryImg.startsWith("//")) {
-    primaryImg = `${host}${primaryImg}`;
+// 3. Luxury HTML Card Renderers & CSP-Safe Product Media Resolver
+const LEGACY_ASSET_TO_OG: Record<string, string> = {
+  product_purple_brooklyn: "ny-1.jpg",
+  product_cropped_space: "ny-2.jpg",
+  product_birmania_sunt: "ny-3.jpg",
+  product_layering_origin: "ny-4.jpg",
+  product_melburne_college: "ny-5.jpg",
+  product_royale_leather: "ny-6.jpg",
+};
+
+function findLocalProductImageBuffer(product: any): { buf: Buffer; mime: string } | null {
+  const rawId = String(product?.id || "")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, "");
+  const rawImg = String(
+    product?.fullImage ||
+      product?.image ||
+      (Array.isArray(product?.images) && product.images[0]) ||
+      product?.imageUrl ||
+      product?.heroImage ||
+      ""
+  ).trim();
+
+  const candidateFiles: string[] = [];
+  if (rawId) {
+    candidateFiles.push(`${rawId}.jpg`);
+    if (rawId.toLowerCase().startsWith("ny-")) {
+      candidateFiles.push(`${rawId.replace(/^ny-/i, "")}.jpg`);
+    } else if (/^[1-6]$/.test(rawId)) {
+      candidateFiles.push(`ny-${rawId}.jpg`);
+    }
   }
+
+  for (const [key, ogFile] of Object.entries(LEGACY_ASSET_TO_OG)) {
+    if (rawImg.includes(key)) {
+      candidateFiles.push(ogFile);
+    }
+  }
+
+  if (rawImg && !rawImg.startsWith("data:") && !rawImg.startsWith("http")) {
+    const base = path.basename(rawImg.split("?")[0]);
+    if (base && /\.(jpg|jpeg|png|webp)$/i.test(base)) {
+      candidateFiles.push(base);
+    }
+  }
+
+  const searchDirs = [
+    path.resolve(process.cwd(), "mcp/public/og"),
+    path.resolve(process.cwd(), "public/og"),
+    path.resolve(process.cwd(), "og"),
+    path.resolve(process.cwd(), "mcp/public/images/products"),
+    path.resolve(process.cwd(), "public/images/products"),
+  ];
+
+  for (const fName of candidateFiles) {
+    for (const dir of searchDirs) {
+      try {
+        const fullPath = path.join(dir, fName);
+        if (fs.existsSync(fullPath) && !fs.statSync(fullPath).isDirectory()) {
+          const buf = fs.readFileSync(fullPath);
+          const ext = path.extname(fName).toLowerCase();
+          const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+          return { buf, mime };
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
+
+const PLACEHOLDER_GARMENT_SVG_DATA_URI =
+  "data:image/svg+xml;base64," +
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500"><rect width="400" height="500" fill="#191816"/><text x="200" y="255" text-anchor="middle" fill="#C89B62" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="4">BTNX ATELIER</text></svg>`,
+    "utf8"
+  ).toString("base64");
+
+function sanitizeWhatsAppUrl(candidate: any, fallbackUrl: string): string {
+  if (typeof candidate === "string") {
+    const trimmed = candidate.trim();
+    if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return fallbackUrl;
+}
+
+function resolveProductMediaSync(product: any, host: string): { publicImageUrl: string; inlineImageSrc: string } {
+  const pid = String(product?.id || "").trim();
+  const rawImg = String(
+    product?.fullImage ||
+      product?.image ||
+      (Array.isArray(product?.images) && product.images[0]) ||
+      product?.imageUrl ||
+      product?.heroImage ||
+      ""
+  ).trim();
+
+  if (!pid && !rawImg) {
+    return {
+      publicImageUrl: `${host}/og/btnx.jpg`,
+      inlineImageSrc: PLACEHOLDER_GARMENT_SVG_DATA_URI,
+    };
+  }
+
+  // Always provide a clean binary HTTP URL for OpenGraph social crawlers
+  let publicImageUrl = pid ? `${host}/og/${encodeURIComponent(pid)}.jpg` : `${host}/og/btnx.jpg`;
+  if (
+    (rawImg.startsWith("http://") || rawImg.startsWith("https://")) &&
+    !rawImg.includes("/src/assets/") &&
+    !rawImg.includes("/assets/product_")
+  ) {
+    publicImageUrl = rawImg;
+  }
+
+  // Prefer inline base64 data URI for HTML cards so sandboxed iframes (Claude/ChatGPT/Cursor) never show broken images
+  if (rawImg.startsWith("data:image/")) {
+    return {
+      publicImageUrl: pid ? `${host}/og/${encodeURIComponent(pid)}.jpg` : publicImageUrl,
+      inlineImageSrc: rawImg,
+    };
+  }
+
+  const localMedia = findLocalProductImageBuffer(product);
+  if (localMedia) {
+    const inlineImageSrc = `data:${localMedia.mime};base64,${localMedia.buf.toString("base64")}`;
+    return {
+      publicImageUrl: pid ? `${host}/og/${encodeURIComponent(pid)}.jpg` : publicImageUrl,
+      inlineImageSrc,
+    };
+  }
+
+  return { publicImageUrl, inlineImageSrc: publicImageUrl };
+}
+
+async function resolveProductInlineImageAsync(product: any, host: string): Promise<string> {
+  const syncMedia = resolveProductMediaSync(product, host);
+  if (syncMedia.inlineImageSrc.startsWith("data:image/")) {
+    return syncMedia.inlineImageSrc;
+  }
+  if (syncMedia.publicImageUrl.startsWith("http")) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const resp = await fetch(syncMedia.publicImageUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const contentType = resp.headers.get("content-type") || "image/jpeg";
+        if (contentType.startsWith("image/")) {
+          const arrBuf = await resp.arrayBuffer();
+          if (arrBuf.byteLength > 0 && arrBuf.byteLength <= 1500000) {
+            return `data:${contentType.split(";")[0]};base64,${Buffer.from(arrBuf).toString("base64")}`;
+          }
+        }
+      }
+    } catch {}
+  }
+  return syncMedia.inlineImageSrc;
+}
+
+function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: string): string {
+  const { publicImageUrl, inlineImageSrc } = resolveProductMediaSync(product, host);
+  const cardImgSrc = preloadedInlineImg || inlineImageSrc;
+  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+  const productShareLink = `${storefrontOrigin}/product/${encodeURIComponent(product.id)}`;
+  const storefrontUrl = `${storefrontOrigin}/?product=${encodeURIComponent(product.id)}`;
+  const waText = [
+    `🏛️ *BTNX ORDER INQUIRY*`,
+    `Hello BTNX Concierge, I would like to order:`,
+    `• Piece: *${product.name}* (ID: ${product.id})`,
+    `• Price: ${formatNaira(product.price)}`,
+    `• Product Link: ${productShareLink}`,
+  ].join("\n");
+  const whatsappOrderUrl = `https://wa.me/2349020060736?text=${encodeURIComponent(waText)}`;
 
   return `<!DOCTYPE html>
 <html lang="en" prefix="og: https://ogp.me/ns#">
@@ -249,14 +416,14 @@ function renderProductCardHtml(product: any, host: string): string {
   <meta property="og:site_name" content="BTNX Luxury Atelier" />
   <meta property="og:title" content="${escapeHtml(product.name)} &middot; BTNX Atelier" />
   <meta property="og:description" content="${formatNaira(product.price)} &middot; ${escapeHtml(product.category || 'Luxury Garment')}. Crafted by BTNX Atelier in Osun, Nigeria." />
-  <meta property="og:image" content="${escapeHtml(primaryImg)}" />
-  <meta property="og:image:secure_url" content="${escapeHtml(primaryImg)}" />
+  <meta property="og:image" content="${escapeHtml(publicImageUrl)}" />
+  <meta property="og:image:secure_url" content="${escapeHtml(publicImageUrl)}" />
   <meta property="og:url" content="${host}/render/product/${encodeURIComponent(product.id)}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(product.name)} &middot; BTNX Atelier" />
   <meta name="twitter:description" content="${formatNaira(product.price)} &middot; ${escapeHtml(product.category || 'Luxury Garment')}." />
-  <meta name="twitter:image" content="${escapeHtml(primaryImg)}" />
-  <link rel="image_src" href="${escapeHtml(primaryImg)}" />
+  <meta name="twitter:image" content="${escapeHtml(publicImageUrl)}" />
+  <link rel="image_src" href="${escapeHtml(publicImageUrl)}" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -415,7 +582,7 @@ function renderProductCardHtml(product: any, host: string): string {
 <body>
   <div class="btnx-card">
     <div class="img-wrap">
-      <img src="${escapeHtml(primaryImg)}" alt="${escapeHtml(product.name)}" />
+      <img src="${escapeHtml(cardImgSrc)}" onerror="this.onerror=null;this.src='${escapeHtml(publicImageUrl)}';" alt="${escapeHtml(product.name)}" />
       <span class="badge">${escapeHtml(product.badge || "Osun Atelier Archive")}</span>
     </div>
     <div class="content">
@@ -434,11 +601,11 @@ function renderProductCardHtml(product: any, host: string): string {
       <div class="specs-grid btnx-border">
         <div class="spec-item">
           <div class="spec-label">Silhouette &amp; Fit</div>
-          <div class="spec-value">${escapeHtml(product.fit || "Relaxed Atelier Cut")}</div>
+          <div class="spec-value">${escapeHtml(product.fitDetails || product.fit || "Relaxed Atelier Cut")}</div>
         </div>
         <div class="spec-item">
           <div class="spec-label">Fabric Composition</div>
-          <div class="spec-value">${escapeHtml(product.fabric || "100% Raw Heavyweight Cotton")}</div>
+          <div class="spec-value">${escapeHtml(product.fabricAndCare ? String(product.fabricAndCare).slice(0, 48) : (product.fabric || "100% Heavyweight Cotton"))}</div>
         </div>
         <div class="spec-item">
           <div class="spec-label">Stock Status</div>
@@ -450,18 +617,26 @@ function renderProductCardHtml(product: any, host: string): string {
         </div>
       </div>
 
-      <a href="https://btnx-website-k3he.vercel.app" target="_blank" class="cta-btn btnx-hero-btn">
-        Order via BTNX Storefront &rarr;
-      </a>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <a href="${escapeHtml(whatsappOrderUrl)}" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; text-align: center; background: #25D366; color: #0B141A; text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 13px; border-radius: 2px;">
+          Order via WhatsApp (+234 902 006 0736) &rarr;
+        </a>
+        <a href="${escapeHtml(storefrontUrl)}" target="_blank" rel="noopener noreferrer" class="cta-btn btnx-hero-btn">
+          Inspect on BTNX Storefront &rarr;
+        </a>
+      </div>
     </div>
   </div>
 </body>
 </html>`;
 }
 
-function renderInvoiceHtml(order: any, host: string): string {
+function renderInvoiceHtml(order: any, host: string, preloadedItemImages?: Record<number, string>): string {
   const items = Array.isArray(order.items) ? order.items : [];
-  const itemsRows = items.map((it: any) => {
+  const itemsRows = items.map((it: any, idx: number) => {
+    const prodObj = it.product || { id: it.productId || "", name: it.productName, image: it.image };
+    const media = resolveProductMediaSync(prodObj, host);
+    const thumbSrc = preloadedItemImages?.[idx] || media.inlineImageSrc;
     const pName = it.product?.name || it.productName || "BTNX Bespoke Garment";
     const pPrice = it.product?.price || it.price || 0;
     const qty = it.quantity || 1;
@@ -469,8 +644,13 @@ function renderInvoiceHtml(order: any, host: string): string {
     return `
       <tr style="border-bottom: 1px solid #E6E2DA;" class="btnx-border">
         <td style="padding: 12px 6px;">
-          <div style="font-weight: 600; font-size: 13px;">${escapeHtml(pName)}</div>
-          <div style="font-size: 11px; opacity: 0.7;">Size: ${escapeHtml(it.size || "M")} &middot; Color: ${escapeHtml(it.color || "Standard")}</div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <img src="${escapeHtml(thumbSrc)}" onerror="this.style.display='none'" alt="${escapeHtml(pName)}" style="width: 38px; height: 48px; object-fit: cover; border-radius: 2px; border: 1px solid #E6E2DA; flex-shrink: 0;" />
+            <div>
+              <div style="font-weight: 600; font-size: 13px;">${escapeHtml(pName)}</div>
+              <div style="font-size: 11px; opacity: 0.7;">Size: ${escapeHtml(it.size || "M")} &middot; Color: ${escapeHtml(it.color || "Standard")}</div>
+            </div>
+          </div>
         </td>
         <td style="padding: 12px 6px; text-align: center; font-size: 12px;">${qty}</td>
         <td style="padding: 12px 6px; text-align: right; font-weight: 600; font-size: 13px;">${formatNaira(total)}</td>
@@ -539,11 +719,13 @@ function renderInvoiceHtml(order: any, host: string): string {
       <div>
         <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; margin-bottom: 3px;">Billed To</div>
         <div style="font-size: 12px; font-weight: 700;">${escapeHtml(order.customerName || "Valued Client")}</div>
+        ${order.customerPhone ? `<div style="font-size: 11px; color: #966830; font-weight: 600; margin-top: 2px;">${escapeHtml(order.customerPhone)}</div>` : ""}
         <div style="font-size: 11px; opacity: 0.75; word-break: break-all;">${escapeHtml(order.customerEmail || order.userEmail || "customer@btnx.store")}</div>
       </div>
       <div>
         <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.7; margin-bottom: 3px;">Shipment Destination</div>
         <div style="font-size: 11.5px; line-height: 1.4;">${escapeHtml(order.shippingAddress || "Doorstep Courier Handover, Nigeria")}</div>
+        ${order.deliveryNotes ? `<div style="font-size: 10.5px; opacity: 0.75; margin-top: 4px; font-style: italic;">Note: ${escapeHtml(order.deliveryNotes)}</div>` : ""}
       </div>
     </div>
 
@@ -580,7 +762,14 @@ function renderInvoiceHtml(order: any, host: string): string {
       </div>
     </div>
 
-    <div style="margin-top: 24px; text-align: center; font-size: 11px; opacity: 0.65; letter-spacing: 0.05em;">
+    ${(order.status === "Pending" || order.status === "Awaiting Payment" || order.whatsappUrl) ? `
+    <div style="margin-top: 18px;">
+      <a href="${escapeHtml(sanitizeWhatsAppUrl(order.whatsappUrl, `https://wa.me/2349020060736?text=${encodeURIComponent(`Hello BTNX Atelier, I would like to complete payment for Order #${order.id} (${formatNaira(order.total)}).`)}`))}" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; text-align: center; background: #25D366; color: #0B141A; text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px; border-radius: 2px;">
+        Confirm &amp; Pay via WhatsApp (+234 902 006 0736) &rarr;
+      </a>
+    </div>` : ""}
+
+    <div style="margin-top: 20px; text-align: center; font-size: 11px; opacity: 0.65; letter-spacing: 0.05em;">
       BTNX Atelier &middot; Crafted in Osogbo, Osun State &middot; Thank you for collecting.
     </div>
   </div>
@@ -589,11 +778,13 @@ function renderInvoiceHtml(order: any, host: string): string {
 }
 
 function renderTrackingStepperHtml(order: any, host: string): string {
+  const st = String(order.status || "Pending").toLowerCase();
+  const isPaidOrConfirmed = st !== "pending" && st !== "awaiting payment" && st !== "awaiting_payment" && st !== "cancelled";
   const steps = [
-    { title: "Order Confirmed", desc: "Payment verified & entered atelier production", completed: true },
-    { title: "Quality Inspection", desc: "Osun atelier hand-finished quality control", completed: order.status !== "Pending" },
-    { title: "Dispatched with Courier", desc: "Handed over to express domestic carrier", completed: order.status === "In Transit" || order.status === "Delivered" },
-    { title: "Delivered to Doorstep", desc: "Direct hand-off to client in Nigeria", completed: order.status === "Delivered" },
+    { title: "Order Submitted", desc: "Order logged with BTNX WhatsApp Concierge", completed: st !== "cancelled" },
+    { title: "Quality Inspection", desc: "Osun atelier hand-finished quality control", completed: isPaidOrConfirmed },
+    { title: "Dispatched with Courier", desc: "Handed over to express domestic carrier", completed: st === "in transit" || st === "shipped" || st === "delivered" },
+    { title: "Delivered to Doorstep", desc: "Direct hand-off to client in Nigeria", completed: st === "delivered" },
   ];
 
   const address = order.shippingAddress || "Delivery Address on File, Nigeria";
@@ -939,7 +1130,8 @@ const MCP_TOOLS = [
           enum: ["product", "invoice", "track"],
           description: "Type of luxury UI component to render"
         },
-        targetId: { type: "string", description: "Target ID: productId (for product), orderId (for invoice/tracking)" }
+        targetId: { type: "string", description: "Target ID: productId (for product), orderId (for invoice/tracking)" },
+        sessionToken: { type: "string", description: "Optional BTNX session token or Personal AI Key for authenticated invoice/tracking widgets" }
       },
       required: ["widgetType", "targetId"]
     }
@@ -1838,22 +2030,42 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
         };
       }
 
-      const pSnap = await getDoc(doc(db, "products", pid));
-      if (!pSnap.exists()) {
+      const prod: any = await fetchProductById(pid);
+      if (!prod) {
         return { error: `Product '${pid}' was not found in the database. Call btnx_list_catalog to view valid piece IDs.` };
       }
 
-      const prod: any = { id: pSnap.id, ...pSnap.data() };
-      const qty = Number(args?.quantity) || 1;
-      const subtotal = prod.price * qty;
+      const rawQty = Number(args?.quantity ?? 1);
+      if (!Number.isFinite(rawQty) || rawQty < 1) {
+        return { error: "Quantity must be a positive integer (at least 1)." };
+      }
+      const qty = Math.min(100, Math.floor(rawQty));
+      const subtotal = (Number(prod.price) || 0) * qty;
 
       let discountAmount = 0;
-      if (args?.promoCode) {
+      const isAlreadyDiscounted = Boolean(prod.originalPrice && Number(prod.originalPrice) > Number(prod.price));
+      if (args?.promoCode && !isAlreadyDiscounted) {
         const promo = String(args.promoCode).toUpperCase().trim();
-        const cSnap = await getDoc(doc(db, "promoCodes", promo));
-        if (cSnap.exists() && cSnap.data()?.isActive !== false) {
-          const pct = Number(cSnap.data()?.discountPercentage || cSnap.data()?.percentage || 0) / 100;
-          discountAmount = subtotal * pct;
+        let promoData: any = null;
+        if (promo === "BTNX50" || promo === "KLAMBY50") {
+          promoData = { discountPercentage: 50, isActive: true };
+        } else {
+          const cSnap = await getDoc(doc(db, "promoCodes", promo)).catch(() => null);
+          if (cSnap && cSnap.exists()) {
+            promoData = cSnap.data();
+          } else {
+            const qSnap = await getDocs(
+              query(collection(db, "promoCodes"), where("code", "==", promo), limit(1))
+            ).catch(() => null);
+            if (qSnap && !qSnap.empty) {
+              promoData = qSnap.docs[0].data();
+            }
+          }
+        }
+        const notExpired = !promoData?.expiresAt || new Date(promoData.expiresAt) >= new Date();
+        if (promoData && promoData.isActive !== false && notExpired) {
+          const pct = Number(promoData.discountPercentage || promoData.percentage || 0) / 100;
+          discountAmount = subtotal * Math.min(1, Math.max(0, pct));
         }
       }
 
@@ -1864,11 +2076,46 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
       const randomRef = "BX-" + Math.floor(100000 + Math.random() * 900000);
       const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
       const size = args?.size || "M";
+      const chosenColor = args?.color || "Standard";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const productShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(prod.id)}`;
+
+      const waOrderLines = [
+        `🏛️ *NEW BTNX STORE ORDER — #${randomRef}*`,
+        `Hello BTNX Concierge, I would like to complete payment for my order:`,
+        ``,
+        `🛍️ *ORDERED PIECE:*`,
+        `1. *${prod.name}* (ID: ${prod.id})`,
+        `   • Size: ${size} | Color: ${chosenColor} | Qty: ${qty}`,
+        `   • Unit Price: ${formatNaira(prod.price)}`,
+        `   • Product Link: ${productShareUrl}`,
+        ``,
+        `💳 *PAYMENT SUMMARY:*`,
+        `• Subtotal: ${formatNaira(subtotal)}`,
+        ...(discountAmount > 0 ? [`• Promo Discount: -${formatNaira(discountAmount)}`] : []),
+        `• Nationwide Delivery: ${shippingFee === 0 ? "FREE" : formatNaira(shippingFee)}`,
+        `• *TOTAL AMOUNT TO PAY: ${formatNaira(total)}*`,
+        ``,
+        `👤 *CUSTOMER & DELIVERY DETAILS:*`,
+        `• Full Name: ${customerName}`,
+        `• Phone Number: ${customerPhone}`,
+        `• Email: ${customerEmail}`,
+        `• Delivery Destination: ${shippingAddress}`,
+        ``,
+        `🔗 *Order Tracking:* ${storefrontOrigin}/track?order=${encodeURIComponent(randomRef)}`,
+      ].join("\n");
+      const whatsappCheckoutUrl = `https://wa.me/2349020060736?text=${encodeURIComponent(waOrderLines)}`;
 
       const resolvedUserId = String(
         user?.uid ||
         (customerEmail ? "cust_" + crypto.createHash("sha256").update(customerEmail.toLowerCase().trim()).digest("hex").slice(0, 16) : "mcp_customer")
       );
+
+      const { images: _prodImgs, heroImage: _prodHero, ...lightProd } = prod;
+      const safeOrderImg =
+        typeof lightProd.image === "string" && lightProd.image.startsWith("data:") && lightProd.image.length > 200000
+          ? `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`
+          : lightProd.image;
 
       const newOrder = {
         id: randomRef,
@@ -1878,26 +2125,30 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
         customerName,
         customerPhone,
         shippingAddress,
+        paymentMethod: "WhatsApp Concierge",
+        whatsappUrl: whatsappCheckoutUrl.slice(0, 4000),
         source: "mcp-agent",
         date: dateStr,
         createdAt: new Date().toISOString(),
         items: [
           {
-            product: prod,
+            product: { ...lightProd, image: safeOrderImg },
             productId: prod.id,
             productName: prod.name,
             price: prod.price,
             quantity: qty,
             size,
-            color: args?.color || "Standard",
+            color: chosenColor,
           },
         ],
         subtotal,
         discountAmount,
         shippingFee,
         total,
-        status: "Confirmed",
+        status: "Pending",
       };
+
+      const cleanNewOrder = JSON.parse(JSON.stringify(newOrder));
 
       let orderSaved = false;
       let orderSaveError: any = null;
@@ -1906,7 +2157,7 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
       try {
         const admin = getFirebaseAdmin();
         if (admin.hasCredentials && admin.db) {
-          await admin.db.collection("orders").doc(randomRef).set(newOrder);
+          await admin.db.collection("orders").doc(randomRef).set(cleanNewOrder);
           orderSaved = true;
         }
       } catch (adminErr: any) {
@@ -1917,7 +2168,7 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
       // 2) Fallback to client Firestore Web SDK
       if (!orderSaved) {
         try {
-          await setDoc(doc(db, "orders", randomRef), newOrder);
+          await setDoc(doc(db, "orders", randomRef), cleanNewOrder);
           orderSaved = true;
         } catch (clientErr: any) {
           console.error("[MCP Order Client Write Error]:", clientErr?.message);
@@ -1952,35 +2203,40 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
         }
       } catch {}
 
-      const invoiceHtml = renderInvoiceHtml(newOrder, reqHost);
+      const preloadedOrderImg = await resolveProductInlineImageAsync(prod, reqHost);
+      const invoiceHtml = renderInvoiceHtml(newOrder, reqHost, { 0: preloadedOrderImg });
       const { token: sigInv, expiresAt: expInv } = generateSignedResourceToken("invoice", randomRef);
       const { token: sigTrack, expiresAt: expTrack } = generateSignedResourceToken("track", randomRef);
       const signedInvoiceUrl = `${reqHost}/render/invoice/${randomRef}?sig=${sigInv}&exp=${expInv}`;
       const signedTrackingUrl = `${reqHost}/render/track/${randomRef}?sig=${sigTrack}&exp=${expTrack}`;
 
-      const displayMarkdown = `### 🎉 ORDER PLACED SUCCESSFULLY!
+      const displayMarkdown = `### 🎉 ORDER CREATED — COMPLETE PAYMENT ON WHATSAPP!
 **Order Reference:** \`#${randomRef}\`  
-**Piece:** **${prod.name}** (Size ${size}, Qty ${qty})  
-**Customer:** ${customerName} (\`${customerEmail}\`)  
+**Piece:** **${prod.name}** (Size ${size}, Color ${chosenColor}, Qty ${qty})  
+**Product Link:** ${productShareUrl}  
+**Customer:** ${customerName} (\`${customerEmail}\` · \`${customerPhone}\`)  
 **Delivery Destination:** ${shippingAddress}  
 **Grand Total:** **${formatNaira(total)}**  
-**Order Status:** ✅ Confirmed & Queued for Quality Inspection  
+**WhatsApp Payment Concierge:** \`+234 902 006 0736\`  
 
+👉 **[💬 CLICK HERE TO SEND ORDER & PAY ON WHATSAPP (+234 902 006 0736)](${whatsappCheckoutUrl})**  
 👉 **[✨ CLICK HERE TO VIEW OFFICIAL LIVE INVOICE](${signedInvoiceUrl})**  
 👉 **[✨ CLICK HERE TO TRACK PARCEL DISPATCH](${signedTrackingUrl})**`;
 
       return {
         success: true,
         orderReference: randomRef,
-        message: `Order #${randomRef} successfully saved to BTNX database and queued for inspection.`,
+        message: `Order #${randomRef} saved to BTNX database. Redirect the customer to WhatsApp (+234 902 006 0736) using whatsappCheckoutUrl to finalize payment.`,
         date: dateStr,
         grandTotalNaira: formatNaira(total),
-        items: [{ piece: prod.name, quantity: qty, size, price: formatNaira(prod.price) }],
+        items: [{ piece: prod.name, productId: prod.id, productLink: productShareUrl, quantity: qty, size, color: chosenColor, price: formatNaira(prod.price) }],
+        whatsappConciergeNumber: "+234 902 006 0736",
+        whatsappCheckoutUrl,
         viewInvoiceUrl: signedInvoiceUrl,
         viewTrackingUrl: signedTrackingUrl,
         displayMarkdown,
         htmlSnippet: invoiceHtml,
-        instructionsForAssistant: "Congratulate the user on placing their order and provide the clickable links to view their invoice and track shipment."
+        instructionsForAssistant: "Present the clickable WhatsApp payment link (whatsappCheckoutUrl to +234 902 006 0736) prominently so the user can send their pre-filled order details and product link on WhatsApp, along with their live invoice and tracking links."
       };
     }
 
@@ -2068,10 +2324,11 @@ ${tableRows}
         );
       }
 
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
       const catalogTable = products.map((p: any) => {
-        const pImg = p.fullImage || p.image || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.heroImage || "";
-        const fullImg = pImg.startsWith("/") && !pImg.startsWith("//") ? `${reqHost}${pImg}` : pImg;
-        return `| \`${p.id}\` | **${p.name}** | ${formatNaira(p.price)} | ${p.stock > 0 ? `In Stock (${p.stock})` : "Made-to-Order"} | [✨ View Luxury Card](${reqHost}/render/product/${p.id}) | [![${p.name}](${fullImg})](${reqHost}/render/product/${p.id}) |`;
+        const media = resolveProductMediaSync(p, reqHost);
+        const shareLink = `${storefrontOrigin}/product/${encodeURIComponent(p.id)}`;
+        return `| \`${p.id}\` | **${p.name}** | ${formatNaira(p.price)} | ${p.stock > 0 ? `In Stock (${p.stock})` : "Made-to-Order"} | [✨ View Luxury Card](${reqHost}/render/product/${encodeURIComponent(p.id)}) · [🔗 Share Link](${shareLink}) | [![${p.name}](${media.publicImageUrl})](${reqHost}/render/product/${encodeURIComponent(p.id)}) |`;
       }).join("\n");
 
       const displayMarkdown = `### 🧥 BTNX ATELIER — CURRENT RUNWAY COLLECTION
@@ -2086,8 +2343,7 @@ ${catalogTable}
       return {
         totalPieces: products.length,
         catalog: products.map((p: any) => {
-          const pImg = p.fullImage || p.image || (Array.isArray(p.images) && p.images[0]) || p.imageUrl || p.heroImage || "";
-          const fullImg = pImg.startsWith("/") && !pImg.startsWith("//") ? `${reqHost}${pImg}` : pImg;
+          const media = resolveProductMediaSync(p, reqHost);
           return {
             id: p.id,
             name: p.name,
@@ -2095,14 +2351,16 @@ ${catalogTable}
             priceNaira: formatNaira(p.price),
             rawPrice: p.price,
             stock: p.stock,
-            image: fullImg,
-            imageUrl: fullImg,
-            previewImageUrl: fullImg,
-            liveCardUrl: `${reqHost}/render/product/${p.id}`,
+            image: media.publicImageUrl,
+            imageUrl: media.publicImageUrl,
+            previewImageUrl: media.publicImageUrl,
+            inlineImageDataUri: media.inlineImageSrc.startsWith("data:") ? media.inlineImageSrc : undefined,
+            productShareUrl: `${storefrontOrigin}/product/${encodeURIComponent(p.id)}`,
+            liveCardUrl: `${reqHost}/render/product/${encodeURIComponent(p.id)}`,
           };
         }),
         displayMarkdown,
-        instructionsForAssistant: "Present available pieces in a table including their prices in Naira, clickable card links, and embed image previews (![Name](imageUrl)) so the customer can visually inspect the garment directly in chat."
+        instructionsForAssistant: "Present available pieces in a table including their prices in Naira, clickable card links, and productShareUrl. If rendering an HTML widget/card, use inlineImageDataUri or call btnx_render_ui_widget so images never render broken."
       };
     }
 
@@ -2114,46 +2372,52 @@ ${catalogTable}
       }
 
       await ensureAdminAuth();
-      const snap = await getDoc(doc(db, "products", pid));
-      if (!snap.exists()) {
+      const product: any = await fetchProductById(pid);
+      if (!product) {
         return { error: `Garment '${pid}' was not found in the BTNX database.` };
       }
 
-      const product: any = { id: snap.id, ...snap.data() };
-      const cardHtml = renderProductCardHtml(product, reqHost);
-      const prodImg = product.fullImage || product.image || (Array.isArray(product.images) && product.images[0]) || product.imageUrl || product.heroImage || "";
-      const fullImgUrl = prodImg.startsWith("/") && !prodImg.startsWith("//") ? `${reqHost}${prodImg}` : prodImg;
+      const inlineImg = await resolveProductInlineImageAsync(product, reqHost);
+      const media = resolveProductMediaSync(product, reqHost);
+      const cardHtml = renderProductCardHtml(product, reqHost, inlineImg);
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const productShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(product.id)}`;
 
       const displayMarkdown = `### 🧥 ${product.name.toUpperCase()} (\`${product.id}\`)
-${fullImgUrl ? `\n![${product.name}](${fullImgUrl})\n` : ""}
+
+![${product.name}](${media.publicImageUrl})
+
 **Category:** ${product.category || "Limited Edition"} &middot; **Price:** **${formatNaira(product.price)}**  
 **Availability:** ${product.stock > 0 ? `✅ In Stock (${product.stock} units)` : "⏳ Made-to-Order"}  
-**Silhouette & Cut:** ${product.fit || "Relaxed Atelier Silhouette"}  
-**Textile Composition:** ${product.fabric || "100% Hand-finished Cotton"}  
+**Silhouette & Cut:** ${product.fitDetails || product.fit || "Relaxed Atelier Silhouette"}  
+**Textile Composition:** ${product.fabricAndCare || product.fabric || "100% Hand-finished Cotton"}  
 **Sizing Available:** ${(product.sizes || ["XS", "S", "M", "L", "XL"]).join(" · ")}  
+**Product Link:** ${productShareUrl}  
 
 ${product.description || "Crafted in the Osun Atelier using heirloom textile techniques."}
 
-👉 **[✨ CLICK HERE TO VIEW FULL INTERACTIVE LUXURY PRODUCT CARD](${reqHost}/render/product/${product.id})**`;
+👉 **[✨ CLICK HERE TO VIEW FULL INTERACTIVE LUXURY PRODUCT CARD](${reqHost}/render/product/${encodeURIComponent(product.id)})**`;
 
       return {
         productId: product.id,
         name: product.name,
         priceNaira: formatNaira(product.price),
         rawPrice: product.price,
-        image: fullImgUrl,
-        imageUrl: fullImgUrl,
-        previewImageUrl: fullImgUrl,
+        image: media.publicImageUrl,
+        imageUrl: media.publicImageUrl,
+        previewImageUrl: media.publicImageUrl,
+        inlineImageDataUri: inlineImg,
+        productShareUrl,
         description: product.description,
         sizes: product.sizes || ["XS", "S", "M", "L", "XL"],
-        fit: product.fit || "Relaxed Atelier Cut",
-        fabric: product.fabric || "100% Cotton",
+        fit: product.fitDetails || product.fit || "Relaxed Atelier Cut",
+        fabric: product.fabricAndCare || product.fabric || "100% Cotton",
         stock: product.stock,
-        liveCardUrl: `${reqHost}/render/product/${product.id}`,
+        liveCardUrl: `${reqHost}/render/product/${encodeURIComponent(product.id)}`,
         displayMarkdown,
         htmlSnippet: cardHtml,
         logoSvg: BTNX_LOGO_SVG,
-        instructionsForAssistant: "Present the product picture and interactive card link prominently in your reply."
+        instructionsForAssistant: "Present the product link and interactive card link prominently. CRITICAL: When rendering any custom HTML card/widget, use inlineImageDataUri (data:image/...) for <img> src so sandboxed iframes never display a broken image, and use logoSvg for the BTNX logo."
       };
     }
 
@@ -2164,16 +2428,20 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
       }
 
       let subtotal = 0;
+      let eligibleSubtotal = 0;
       const breakdown = [];
 
       for (const item of items) {
         const pid = String(item.productId || "").trim();
-        const qty = Number(item.quantity) || 1;
-        const snap = await getDoc(doc(db, "products", pid));
-        if (snap.exists()) {
-          const prod: any = snap.data();
-          const lineTotal = (prod.price || 0) * qty;
+        const rawQty = Number(item.quantity ?? 1);
+        const qty = Number.isFinite(rawQty) && rawQty >= 1 ? Math.min(100, Math.floor(rawQty)) : 1;
+        const prod: any = await fetchProductById(pid);
+        if (prod) {
+          const lineTotal = (Number(prod.price) || 0) * qty;
           subtotal += lineTotal;
+          if (!(prod.originalPrice && Number(prod.originalPrice) > Number(prod.price))) {
+            eligibleSubtotal += lineTotal;
+          }
           breakdown.push({
             piece: prod.name,
             quantity: qty,
@@ -2184,12 +2452,28 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
       }
 
       let discountAmount = 0;
-      if (args?.promoCode) {
+      if (args?.promoCode && eligibleSubtotal > 0) {
         const promo = String(args.promoCode).toUpperCase().trim();
-        const cSnap = await getDoc(doc(db, "promoCodes", promo));
-        if (cSnap.exists() && cSnap.data()?.isActive !== false) {
-          const pct = Number(cSnap.data()?.discountPercentage || cSnap.data()?.percentage || 0) / 100;
-          discountAmount = subtotal * pct;
+        let promoData: any = null;
+        if (promo === "BTNX50" || promo === "KLAMBY50") {
+          promoData = { discountPercentage: 50, isActive: true };
+        } else {
+          const cSnap = await getDoc(doc(db, "promoCodes", promo)).catch(() => null);
+          if (cSnap && cSnap.exists()) {
+            promoData = cSnap.data();
+          } else {
+            const qSnap = await getDocs(
+              query(collection(db, "promoCodes"), where("code", "==", promo), limit(1))
+            ).catch(() => null);
+            if (qSnap && !qSnap.empty) {
+              promoData = qSnap.docs[0].data();
+            }
+          }
+        }
+        const notExpired = !promoData?.expiresAt || new Date(promoData.expiresAt) >= new Date();
+        if (promoData && promoData.isActive !== false && notExpired) {
+          const pct = Number(promoData.discountPercentage || promoData.percentage || 0) / 100;
+          discountAmount = eligibleSubtotal * Math.min(1, Math.max(0, pct));
         }
       }
 
@@ -2219,69 +2503,95 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
       let liveCardUrl = `${reqHost}/render/${wType}/${encodeURIComponent(targetId)}`;
       let htmlSnippet = "";
 
-      if (wType === "invoice" || wType === "track") {
-        let orderData: any = await fetchOrderById(targetId);
-        if (!orderData) {
-          if (args?.items || args?.product || args?.total || args?.customerName) {
-            orderData = {
-              id: targetId.startsWith("BX-") ? targetId : `BX-${targetId}`,
-              userId: reqUser?.uid || "mcp_customer",
-              customerName: args?.customerName || reqUser?.name || "BTNX Client",
-              customerEmail: args?.customerEmail || reqUser?.email || "customer@btnx.store",
-              customerPhone: args?.customerPhone || reqUser?.phone || "On File",
-              shippingAddress: args?.shippingAddress || reqUser?.shippingAddress || "Nationwide Delivery, Nigeria",
-              items: args?.items || [
-                {
-                  product: args?.product || { name: args?.productName || "BTNX Atelier Piece", price: args?.price || args?.total || 70000 },
-                  quantity: args?.quantity || 1,
-                  size: args?.size || "M",
-                  price: args?.price || args?.total || 70000,
-                }
-              ],
-              subtotal: args?.subtotal || args?.total || 70000,
-              shippingFee: args?.shippingFee ?? 3500,
-              total: args?.total || 73500,
-              status: args?.status || "Confirmed",
-              date: args?.date || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-              createdAt: new Date().toISOString(),
-            };
-          } else {
-            return {
-              status: "not_found",
-              message: `Order #${targetId} was not found in the BTNX database.`,
-              displayMarkdown: `### ❌ ORDER NOT FOUND\nNo order with reference \`#${targetId}\` was found in the database.`,
-            };
-          }
-        }
-        const user = reqUser;
-        const orderOwnerEmail = String(orderData.customerEmail || orderData.userEmail || orderData.email || "").toLowerCase().trim();
+    if (wType === "invoice" || wType === "track") {
+      const user = reqUser;
+      if (!user) {
+        return {
+          isError: true,
+          requiresAuth: true,
+          status: "access_denied",
+          error: `Authentication required to render ${wType} for order #${targetId}.`,
+          displayMarkdown: `### 🔒 AUTHENTICATION REQUIRED\nPlease sign in with your BTNX account or Personal AI Key to view official invoices and live order tracking.`,
+        };
+      }
 
-        if (user && user.role !== "admin") {
-          const isOwner = (user.uid && orderData.userId === user.uid) ||
-            (user.email && user.email.toLowerCase() === orderOwnerEmail);
-          if (!isOwner) {
-            return {
-              status: "access_denied",
-              message: `Order #${targetId} does not belong to your account.`,
-              displayMarkdown: `### 🔒 ACCESS DENIED\nOrder \`#${targetId}\` does not belong to your authenticated BTNX account.`,
-            };
-          }
-        }
-
-        const canonicalId = String(orderData.id || targetId).replace(/^#/, "");
-        const { token: sig, expiresAt: exp } = generateSignedResourceToken(wType, canonicalId);
-        liveCardUrl = `${reqHost}/render/${wType}/${encodeURIComponent(canonicalId)}?sig=${sig}&exp=${exp}`;
-        if (wType === "invoice") {
-          htmlSnippet = renderInvoiceHtml(orderData, reqHost);
+      let orderData: any = await fetchOrderById(targetId);
+      if (!orderData) {
+        if (args?.items || args?.product || args?.total || args?.customerName) {
+          orderData = {
+            id: targetId.startsWith("BX-") ? targetId : `BX-${targetId}`,
+            userId: user.uid || "mcp_customer",
+            customerName: args?.customerName || user.name || "BTNX Client",
+            customerEmail: args?.customerEmail || user.email || "customer@btnx.store",
+            customerPhone: args?.customerPhone || user.phone || "On File",
+            shippingAddress: args?.shippingAddress || user.shippingAddress || "Nationwide Delivery, Nigeria",
+            items: args?.items || [
+              {
+                product: args?.product || { name: args?.productName || "BTNX Atelier Piece", price: args?.price || args?.total || 70000 },
+                quantity: args?.quantity || 1,
+                size: args?.size || "M",
+                price: args?.price || args?.total || 70000,
+              }
+            ],
+            subtotal: args?.subtotal || args?.total || 70000,
+            shippingFee: args?.shippingFee ?? 3500,
+            total: args?.total || 73500,
+            status: args?.status || "Pending",
+            date: args?.date || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+            createdAt: new Date().toISOString(),
+          };
         } else {
-          htmlSnippet = renderTrackingStepperHtml(orderData, reqHost);
+          return {
+            status: "not_found",
+            message: `Order #${targetId} was not found in the BTNX database.`,
+            displayMarkdown: `### ❌ ORDER NOT FOUND\nNo order with reference \`#${targetId}\` was found in the database.`,
+          };
         }
-      } else if (wType === "product") {
+      }
+      const orderOwnerEmail = String(orderData.customerEmail || orderData.userEmail || orderData.email || "").toLowerCase().trim();
+
+      if (user.role !== "admin") {
+        const isOwner = (user.uid && orderData.userId === user.uid) ||
+          (user.email && user.email.toLowerCase() === orderOwnerEmail);
+        if (!isOwner) {
+          return {
+            isError: true,
+            status: "access_denied",
+            message: `Order #${targetId} does not belong to your account.`,
+            displayMarkdown: `### 🔒 ACCESS DENIED\nOrder \`#${targetId}\` does not belong to your authenticated BTNX account.`,
+          };
+        }
+      }
+
+      const canonicalId = String(orderData.id || targetId).replace(/^#/, "");
+      const { token: sig, expiresAt: exp } = generateSignedResourceToken(wType, canonicalId);
+      liveCardUrl = `${reqHost}/render/${wType}/${encodeURIComponent(canonicalId)}?sig=${sig}&exp=${exp}`;
+      if (wType === "invoice") {
+        const preloadedMap: Record<number, string> = {};
+        const ordItems = Array.isArray(orderData.items) ? orderData.items : [];
+        await Promise.all(
+          ordItems.map(async (it: any, idx: number) => {
+            const pObj = it.product || (it.productId ? await fetchProductById(it.productId) : null);
+            if (pObj) {
+              preloadedMap[idx] = await resolveProductInlineImageAsync(pObj, reqHost);
+            }
+          })
+        );
+        htmlSnippet = renderInvoiceHtml(orderData, reqHost, preloadedMap);
+      } else {
+        htmlSnippet = renderTrackingStepperHtml(orderData, reqHost);
+      }
+    }
+      let inlineImageDataUri: string | undefined;
+      let publicImageUrl: string | undefined;
+      if (wType === "product") {
         try {
           const prodData = await fetchProductById(targetId);
           if (prodData) {
             const canonicalProdId = String(prodData.id || targetId);
-            htmlSnippet = renderProductCardHtml(prodData, reqHost);
+            inlineImageDataUri = await resolveProductInlineImageAsync(prodData, reqHost);
+            publicImageUrl = resolveProductMediaSync(prodData, reqHost).publicImageUrl;
+            htmlSnippet = renderProductCardHtml(prodData, reqHost, inlineImageDataUri);
             liveCardUrl = `${reqHost}/render/product/${encodeURIComponent(canonicalProdId)}`;
           }
         } catch {}
@@ -2291,11 +2601,13 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
         widgetType: wType,
         targetId,
         liveCardUrl,
+        publicImageUrl,
+        inlineImageDataUri,
         htmlSnippet,
         logoSvg: BTNX_LOGO_SVG,
         displayMarkdown: `### 🏛️ BTNX ATELIER — OFFICIAL DIGITAL ${wType.toUpperCase()}
 👉 **[✨ CLICK HERE TO OPEN INTERACTIVE LUXURY ${wType.toUpperCase()} CARD](${liveCardUrl})**`,
-        instructionsForAssistant: "The official interactive card URL and HTML snippet are returned. Present the clickable card link prominently in your response."
+        instructionsForAssistant: "Render htmlSnippet verbatim or present liveCardUrl prominently. CRITICAL: Inside any custom HTML card/iframe, ALWAYS use inlineImageDataUri (data:image/...) for <img src> so sandboxed iframes never render a broken image icon, and use logoSvg for the BTNX brand logo."
       };
     }
 
@@ -2490,6 +2802,16 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
     }
 
     case "btnx_initiate_whatsapp_linking": {
+      if (process.env.WHATSAPP_BOT_ENABLED !== "true") {
+        return {
+          paused: true,
+          status: "paused",
+          conciergeNumber: "+234 902 006 0736",
+          whatsappConciergeUrl: "https://wa.me/2349020060736",
+          message: "The automated WhatsApp Bot is currently paused for development. Direct WhatsApp Concierge orders & payment assistance remain active on +234 902 006 0736.",
+          displayMarkdown: `### ⏸️ WHATSAPP AUTOMATED BOT PAUSED\nThe automated WhatsApp bot is temporarily paused for development.\n\nDirect **WhatsApp Concierge Checkout & Payment Desk** is active at **+234 902 006 0736** ([Message on WhatsApp](https://wa.me/2349020060736)).`
+        };
+      }
       if (!reqUser) {
         return { requiresAuth: true, error: "Authentication required. Please sign in with btnx_sign_in first." };
       }
@@ -2511,6 +2833,14 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
     }
 
     case "btnx_verify_whatsapp_linking": {
+      if (process.env.WHATSAPP_BOT_ENABLED !== "true") {
+        return {
+          paused: true,
+          status: "paused",
+          conciergeNumber: "+234 902 006 0736",
+          message: "The automated WhatsApp Bot is currently paused for development. Direct WhatsApp Concierge orders & payments are active on +234 902 006 0736."
+        };
+      }
       if (!reqUser) {
         return { requiresAuth: true, error: "Authentication required. Please sign in with btnx_sign_in first." };
       }
@@ -3481,33 +3811,121 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
     return;
   }
 
-  // 4b) Handle Luxury Product OpenGraph / Image Route (GET /og/:id)
-  if (req.method === "GET" && url.startsWith("/og/")) {
+  // 4b) Handle Luxury Product OpenGraph / Image Route (GET /og/:id & GET /api/product-image/:id)
+  if (req.method === "GET" && (url.startsWith("/og/") || pathname.startsWith("/api/product-image/"))) {
     await ensureAdminAuth();
-    const rawId = url.replace("/og/", "").replace(/\.jpg|\.png|\.webp/i, "").split("?")[0].trim();
+    const rawSegment = pathname.startsWith("/api/product-image/")
+      ? pathname.replace("/api/product-image/", "")
+      : url.replace("/og/", "");
+    const rawId = decodeURIComponent(rawSegment.replace(/\.jpg|\.jpeg|\.png|\.webp/i, "").split("?")[0].trim());
     let prodName = "BTNX Luxury Piece";
     let prodCat = "Atelier Collection";
     let prodPrice = "₦75,000";
 
-    // 1. Check if a real binary JPG image file exists on disk in public/og or mcp/public/og
-    const candidateFileNames = [`${rawId}.jpg`, `${rawId.replace("ny-", "")}.jpg`, "ny-1.jpg", "og-preview.jpg", "btnx-og-preview.jpg"];
-    const candidateDirs = [
-      path.resolve(process.cwd(), "mcp/public/og"),
-      path.resolve(process.cwd(), "public/og"),
-      path.resolve(process.cwd(), "og"),
-      path.resolve(process.cwd(), "public"),
-      path.resolve(process.cwd(), "mcp/public")
-    ];
+    // 1. Check Firestore product record first so custom/edited product images always serve their own exact image!
+    try {
+      const prodData: any = await fetchProductById(rawId);
+      if (prodData) {
+        prodName = prodData.name || prodName;
+        prodCat = prodData.category || prodCat;
+        prodPrice = formatNaira(prodData.price || 75000);
+        const img = String(
+          prodData.image ||
+            (Array.isArray(prodData.images) && prodData.images[0]) ||
+            prodData.imageUrl ||
+            ""
+        ).trim();
 
-    for (const cDir of candidateDirs) {
-      for (const fName of candidateFileNames) {
+        if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(img)) {
+          const parts = img.split(";base64,");
+          if (parts.length === 2) {
+            const rawMime = parts[0].replace(/^data:/i, "").toLowerCase();
+            const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+            const buf = Buffer.from(parts[1], "base64");
+            if (buf.byteLength > 0 && buf.byteLength <= 2000000) {
+              res.writeHead(200, {
+                "Content-Type": mime,
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "public, max-age=86400, s-maxage=86400",
+                "Access-Control-Allow-Origin": "*",
+              });
+              res.end(buf);
+              return;
+            }
+          }
+        }
+
+        // Check if this product maps to a local binary JPG on disk (e.g. ny-1..ny-6)
+        const localMedia = findLocalProductImageBuffer(prodData);
+        if (localMedia && (img.includes("/og/") || !img.startsWith("http"))) {
+          res.writeHead(200, {
+            "Content-Type": localMedia.mime,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=604800, s-maxage=604800",
+            "Access-Control-Allow-Origin": "*",
+          });
+          res.end(localMedia.buf);
+          return;
+        }
+
+        // External HTTP image URL: proxy safe raster binary bytes directly (200 OK) so WhatsApp/social crawlers never fail on 302
+        if ((img.startsWith("http://") || img.startsWith("https://")) && !img.includes(`/og/${rawId}`)) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4000);
+            const extRes = await fetch(img, { signal: controller.signal });
+            clearTimeout(timer);
+            if (extRes.ok) {
+              const rawCType = (extRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+              const allowedRaster = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
+              if (allowedRaster.includes(rawCType)) {
+                const arrBuf = await extRes.arrayBuffer();
+                if (arrBuf.byteLength > 0 && arrBuf.byteLength <= 2500000) {
+                  res.writeHead(200, {
+                    "Content-Type": rawCType === "image/jpg" ? "image/jpeg" : rawCType,
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "public, max-age=86400, s-maxage=86400",
+                    "Access-Control-Allow-Origin": "*",
+                  });
+                  res.end(Buffer.from(arrBuf));
+                  return;
+                }
+              }
+            }
+          } catch {}
+          res.writeHead(302, { Location: img });
+          res.end();
+          return;
+        }
+      }
+    } catch {}
+
+    // 2. Check exact matching binary image file on disk for rawId (never falling back to ny-1 for unrelated IDs)
+    const exactLocalMedia = findLocalProductImageBuffer({ id: rawId });
+    if (exactLocalMedia) {
+      res.writeHead(200, {
+        "Content-Type": exactLocalMedia.mime,
+        "Cache-Control": "public, max-age=604800, s-maxage=604800",
+        "Access-Control-Allow-Origin": "*",
+      });
+      res.end(exactLocalMedia.buf);
+      return;
+    }
+
+    // 3. Fallback brand preview JPEG if requested as .jpg so WhatsApp crawler always gets image/jpeg
+    const fallbackDirs = [
+      path.resolve(process.cwd(), "mcp/public"),
+      path.resolve(process.cwd(), "public"),
+    ];
+    for (const fDir of fallbackDirs) {
+      for (const fb of ["btnx-og-preview.jpg", "og-preview.jpg"]) {
         try {
-          const fullP = path.join(cDir, fName);
-          if (fs.existsSync(fullP) && !fs.statSync(fullP).isDirectory()) {
-            const buf = fs.readFileSync(fullP);
+          const fullFb = path.join(fDir, fb);
+          if (fs.existsSync(fullFb)) {
+            const buf = fs.readFileSync(fullFb);
             res.writeHead(200, {
               "Content-Type": "image/jpeg",
-              "Cache-Control": "public, max-age=604800, s-maxage=604800",
+              "Cache-Control": "public, max-age=3600",
               "Access-Control-Allow-Origin": "*",
             });
             res.end(buf);
@@ -3516,38 +3934,6 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
         } catch {}
       }
     }
-
-    // 2. Check if Firestore record has an image or base64 stream
-    try {
-      const snap = await getDoc(doc(db, "products", rawId));
-      if (snap.exists()) {
-        const prodData: any = snap.data();
-        prodName = prodData.name || prodName;
-        prodCat = prodData.category || prodCat;
-        prodPrice = formatNaira(prodData.price || 75000);
-        const img = prodData.image || (Array.isArray(prodData.images) && prodData.images[0]) || prodData.imageUrl || "";
-        if (img) {
-          if (img.startsWith("data:image/")) {
-            const parts = img.split(";base64,");
-            if (parts.length === 2) {
-              const mime = parts[0].replace("data:", "") || "image/jpeg";
-              const buf = Buffer.from(parts[1], "base64");
-              res.writeHead(200, {
-                "Content-Type": mime,
-                "Cache-Control": "public, max-age=604800, s-maxage=604800",
-                "Access-Control-Allow-Origin": "*",
-              });
-              res.end(buf);
-              return;
-            }
-          } else if ((img.startsWith("http://") || img.startsWith("https://")) && !img.includes("/og/")) {
-            res.writeHead(302, { Location: img });
-            res.end();
-            return;
-          }
-        }
-      }
-    } catch {}
 
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -3574,26 +3960,24 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   // 4b) Product Social Share & OpenGraph Previews
   if (req.method === "GET" && (pathname.startsWith("/product/") || pathname.startsWith("/p/") || pathname.startsWith("/share/product/"))) {
     const parts = pathname.split("/").filter(Boolean);
-    const prodId = parts[parts.length - 1] || "ny-1";
+    let prodId = "ny-1";
+    try {
+      prodId = decodeURIComponent(parts[parts.length - 1] || "ny-1");
+    } catch {
+      prodId = parts[parts.length - 1] || "ny-1";
+    }
     const prod = await fetchProductById(prodId);
     if (!prod) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Product not found in BTNX database");
       return;
     }
-    const rawImage = prod.image || (Array.isArray(prod.images) && prod.images[0]) || "";
-    let absoluteImageUrl = `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`;
-    if (rawImage && rawImage.startsWith("/og/")) {
-      absoluteImageUrl = `${reqHost}${rawImage}`;
-    } else if (rawImage && rawImage.startsWith("data:")) {
-      absoluteImageUrl = `${reqHost}/api/product-image/${encodeURIComponent(prod.id)}`;
-    } else if (rawImage && rawImage.startsWith("http")) {
-      absoluteImageUrl = rawImage;
-    }
+    const absoluteImageUrl = `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`;
     const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
     const pageUrl = `${storefrontOrigin}/?product=${encodeURIComponent(prod.id)}`;
+    const canonicalShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(prod.id)}`;
     const title = `${prod.name} — BTNX Store`;
-    const formattedPrice = "₦" + Number(prod.price || 0).toLocaleString("en-NG");
+    const formattedPrice = formatNaira(prod.price || 0);
     const description = `${formattedPrice} · ${prod.category || "Luxury Apparel"}. ${prod.description || "Crafted by BTNX Atelier in Osun, Nigeria."}`;
 
     const html = `<!DOCTYPE html>
@@ -3607,7 +3991,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   <meta property="og:type" content="product" />
   <meta property="og:title" content="${escapeHtml(title)}" />
   <meta property="og:description" content="${escapeHtml(description)}" />
-  <meta property="og:url" content="${escapeHtml(pageUrl)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalShareUrl)}" />
   <meta property="og:image" content="${escapeHtml(absoluteImageUrl)}" />
   <meta property="og:image:url" content="${escapeHtml(absoluteImageUrl)}" />
   <meta property="og:image:secure_url" content="${escapeHtml(absoluteImageUrl)}" />
@@ -3621,18 +4005,19 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(absoluteImageUrl)}" />
   <script>
-    var isBot = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Pinterest|Googlebot|bingbot|Applebot/i.test(navigator.userAgent);
+    var isBot = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Pinterest|Googlebot|bingbot|Applebot|Discordbot/i.test(navigator.userAgent);
     if (!isBot && !window.location.search.includes('noredirect=1')) {
-      window.location.replace('${pageUrl}');
+      window.location.replace(${JSON.stringify(pageUrl)});
     }
   </script>
 </head>
 <body style="margin: 0; background-color: #FAF9F7; color: #141413; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px;">
-  <div style="max-width: 480px; width: 100%; text-align: center; background: #FFFFFF; border: 1px solid #E6E2DA; border-radius: 4px; padding: 32px 24px; box-shadow: 0 16px 40px rgba(0,0,0,0.06);">
-    <div style="height: 32px; margin-bottom: 16px; color: #C89B62;">${BTNX_LOGO_SVG}</div>
+  <div style="max-width: 480px; width: 100%; text-align: center; background: #FFFFFF; border: 1px solid #E6E2DA; border-radius: 4px; padding: 28px 24px; box-shadow: 0 16px 40px rgba(0,0,0,0.06);">
+    <div style="height: 28px; margin-bottom: 16px; color: #C89B62;">${BTNX_LOGO_SVG}</div>
+    <img src="${escapeHtml(absoluteImageUrl)}" alt="${escapeHtml(prod.name)}" style="width: 100%; max-height: 360px; object-fit: cover; border-radius: 3px; margin-bottom: 16px; border: 1px solid #E6E2DA;" />
     <h1 style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">${escapeHtml(prod.name)}</h1>
     <p style="font-size: 13px; color: #966830; font-weight: 600; margin-bottom: 16px;">${escapeHtml(description)}</p>
-    <a href="${pageUrl}" style="display: inline-block; background: #141413; color: #FFFFFF; padding: 12px 24px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; text-decoration: none; border-radius: 2px;">View Piece on BTNX</a>
+    <a href="${escapeHtml(pageUrl)}" style="display: inline-block; background: #141413; color: #FFFFFF; padding: 12px 24px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; text-decoration: none; border-radius: 2px;">View Piece on BTNX</a>
   </div>
 </body>
 </html>`;
@@ -3655,8 +4040,9 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       let prodId = cleanTargetId || "ny-1";
       const prodData = await fetchProductById(prodId);
       if (prodData) {
+        const inlineImg = await resolveProductInlineImageAsync(prodData, reqHost);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderProductCardHtml(prodData, reqHost));
+        res.end(renderProductCardHtml(prodData, reqHost, inlineImg));
         return;
       }
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });

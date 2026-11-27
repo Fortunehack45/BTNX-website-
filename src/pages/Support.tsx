@@ -1362,21 +1362,6 @@ export default function Support({
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>{isUploadingImage ? "Processing..." : "Upload Photo(s)"}</span>
                 </button>
-
-                {SAMPLE_ATTACHMENT_IMAGES.map((sample) => (
-                  <button
-                    key={sample.label}
-                    type="button"
-                    onClick={() => {
-                      if (!sample.url) return;
-                      setStagedImages((prev) => [...prev, sample.url].slice(0, 4));
-                      setActivePicker("none");
-                    }}
-                    className="h-9 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] text-[#141413] dark:text-[#F3F1EC] cursor-pointer"
-                  >
-                    + {sample.label}
-                  </button>
-                ))}
               </div>
             </div>
           )}

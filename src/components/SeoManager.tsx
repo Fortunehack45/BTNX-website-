@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Product } from "../types";
+import { toNaira } from "../utils/currency";
 
 interface SeoManagerProps {
   activeProduct: Product | null;
@@ -83,11 +84,13 @@ export default function SeoManager({ activeProduct }: SeoManagerProps) {
     const pathname = location.pathname || "/";
     const routeMeta = ROUTE_META[pathname] || DEFAULT_META;
     const origin = window.location.origin;
-    const canonicalUrl = `${origin}${pathname}`;
-    const previewImageUrl = activeProduct?.image
-      ? (activeProduct.image.startsWith("http")
-          ? activeProduct.image
-          : `${origin}${activeProduct.image.startsWith("/") ? "" : "/"}${activeProduct.image}`)
+    const canonicalUrl = activeProduct
+      ? `${origin}/product/${encodeURIComponent(activeProduct.id)}`
+      : `${origin}${pathname}`;
+    const previewImageUrl = activeProduct
+      ? activeProduct.image && activeProduct.image.startsWith("http")
+        ? activeProduct.image
+        : `${origin}/og/${encodeURIComponent(activeProduct.id)}.jpg`
       : `${origin}/btnx-og-preview.jpg`;
 
     const title = activeProduct
@@ -137,7 +140,7 @@ export default function SeoManager({ activeProduct }: SeoManagerProps) {
         offers: {
           "@type": "Offer",
           priceCurrency: "NGN",
-          price: Math.round((activeProduct.price || 0) * 1500),
+          price: Math.round(toNaira(activeProduct.price || 0)),
           availability: "https://schema.org/InStock",
           url: canonicalUrl,
         },

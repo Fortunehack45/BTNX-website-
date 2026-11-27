@@ -989,106 +989,41 @@ export default function UserProfileModal({
                   </div>
                 </div>
 
-                {/* WhatsApp Concierge & Account Linking */}
+                {/* WhatsApp Concierge & Bot Status */}
                 <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 space-y-4 bg-[#FAF9F7]/60 dark:bg-[#111110]/70">
-                  <div className="flex items-center justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
                         <MessageSquare className="w-4 h-4" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-semibold block">
-                          WhatsApp Integration
+                          WhatsApp Concierge
                         </span>
-                        <h3 className="font-display text-base font-medium text-[#141413] dark:text-[#F3F1EC]">
-                          Account &amp; Phone Linking
+                        <h3 className="font-display text-base font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                          Direct Order &amp; Payment Desk
                         </h3>
                       </div>
                     </div>
-                    {userData?.whatsappPhone ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono rounded-full font-medium">
-                        <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                        Phone Linked
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] uppercase tracking-wider">
-                        Unlinked
-                      </span>
-                    )}
+                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-mono uppercase tracking-wider rounded-full font-medium">
+                      Bot Paused
+                    </span>
                   </div>
 
                   <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-                    Link your WhatsApp phone number to your BTNX account to check order status, view signed luxury invoices, and track parcels directly from WhatsApp.
+                    Our automated WhatsApp bot is currently paused during development. Direct WhatsApp Checkout &amp; Concierge payment assistance is active on{" "}
+                    <strong className="font-mono text-[#141413] dark:text-[#F3F1EC]">+234 902 006 0736</strong>. Save your delivery details above to enable instant 1-click autofill at checkout.
                   </p>
 
-                  {userData?.whatsappPhone ? (
-                    <div className="p-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-xs flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <span className="text-[9px] font-mono uppercase text-[#66625B] dark:text-[#A7A299] font-semibold">
-                          Linked Phone Number
-                        </span>
-                        <p className="font-mono text-sm font-semibold text-[#141413] dark:text-[#FAF9F7]">
-                          {userData.whatsappPhone}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleUnlinkWhatsApp}
-                        disabled={isUnlinkingWhatsApp}
-                        className="text-[10px] font-mono uppercase tracking-wider text-red-600 dark:text-red-400 hover:underline cursor-pointer disabled:opacity-50"
-                      >
-                        {isUnlinkingWhatsApp ? "Unlinking..." : "Unlink Phone"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {whatsappChallengeCode ? (
-                        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 rounded-sm space-y-3 text-center">
-                          <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-800 dark:text-emerald-300 font-bold block">
-                            Your 6-Digit Link Code
-                          </span>
-                          <div className="font-mono text-3xl font-extrabold tracking-[0.25em] text-[#966830] dark:text-[#C89B62]">
-                            {whatsappChallengeCode}
-                          </div>
-                          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed max-w-sm mx-auto">
-                            Send message <strong className="font-mono bg-white dark:bg-[#141413] px-1.5 py-0.5 rounded border border-emerald-200">LINK {whatsappChallengeCode}</strong> to our WhatsApp assistant to instantly verify your account.
-                          </p>
-                          <div className="flex items-center justify-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(`LINK ${whatsappChallengeCode}`);
-                                setCopiedChallenge(true);
-                                onAddToast("Copied verification message!", "info");
-                                setTimeout(() => setCopiedChallenge(false), 3000);
-                              }}
-                              className="px-4 py-2 bg-[#141413] dark:bg-[#FAF9F7] text-white dark:text-[#141413] text-[10px] font-mono font-semibold uppercase tracking-wider rounded-xs cursor-pointer flex items-center gap-1.5"
-                            >
-                              {copiedChallenge ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                              <span>{copiedChallenge ? "Copied" : `Copy "LINK ${whatsappChallengeCode}"`}</span>
-                            </button>
-                          </div>
-                          <span className="text-[10px] font-mono text-[#8C877D] block">
-                            Code expires in 10 minutes &middot; Single use
-                          </span>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleGenerateWhatsAppChallenge}
-                          disabled={isGeneratingChallenge}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] rounded-sm hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
-                        >
-                          {isGeneratingChallenge ? (
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Phone className="w-3.5 h-3.5" />
-                          )}
-                          <span>Generate WhatsApp Link Code</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
+                  <a
+                    href="https://wa.me/2349020060736"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] text-[11px] font-semibold uppercase tracking-[0.14em] rounded-sm transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Message Concierge (+234 902 006 0736)</span>
+                  </a>
                 </div>
               </motion.div>
             )}

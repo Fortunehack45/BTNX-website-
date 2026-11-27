@@ -110,7 +110,16 @@ async function resolveSenderAccount(phone: string): Promise<McpAuthenticatedUser
   return null;
 }
 
+export const WHATSAPP_BOT_PAUSED = process.env.WHATSAPP_BOT_ENABLED !== "true";
+
 export async function processWhatsAppMessage(payload: WhatsAppMessagePayload): Promise<WhatsAppResponse> {
+  if (WHATSAPP_BOT_PAUSED) {
+    return {
+      replyText:
+        "BTNX Automated WhatsApp Bot is temporarily paused for development. For direct orders and payment assistance, please message our WhatsApp Concierge at +234 902 006 0736.",
+      suggestedActions: ["Visit https://btnx-website-k3he.vercel.app"],
+    };
+  }
   const customerPhone = cleanPhoneNumber(payload.from);
   const rawText = payload.text.trim();
   const lowerText = rawText.toLowerCase();

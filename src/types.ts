@@ -6,12 +6,17 @@ export interface User {
   createdAt: string;
   phone?: string;
   birthday?: string;
+  address?: string;
   shippingStreet?: string;
   shippingCity?: string;
+  shippingState?: string;
   shippingZip?: string;
   shippingCountry?: string;
   whatsappPhone?: string;
   mcpToken?: string;
+  connectedMcp?: boolean;
+  mcpClients?: string[];
+  lastMcpActiveAt?: string;
 }
 
 export interface Product {
@@ -75,9 +80,42 @@ export interface OrderItem {
 export interface Order {
   id: string;
   userId?: string;
+  userEmail?: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  phone?: string;
+  shippingStreet?: string;
+  shippingCity?: string;
+  shippingState?: string;
+  shippingZip?: string;
+  shippingCountry?: string;
+  shippingAddress?: string;
+  deliveryNotes?: string;
+  subtotal?: number;
+  discountAmount?: number;
+  shippingFee?: number;
+  promoCode?: string;
+  paymentMethod?: string;
+  whatsappUrl?: string;
+  source?: string;
   items: OrderItem[];
   total: number;
-  status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled" | "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled" | "Processing" | "In Transit";
+  status:
+    | "pending"
+    | "confirmed"
+    | "shipped"
+    | "delivered"
+    | "cancelled"
+    | "awaiting_payment"
+    | "Pending"
+    | "Awaiting Payment"
+    | "Confirmed"
+    | "Shipped"
+    | "Delivered"
+    | "Cancelled"
+    | "Processing"
+    | "In Transit";
   date: string;
   promoCodeId?: string;
   createdAt?: any;
@@ -126,5 +164,3 @@ export interface Review {
   createdAt: string;
   avatar?: string;
 }
-
-

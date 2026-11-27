@@ -45,12 +45,27 @@ const BASE_STYLES = `
   }
 `;
 
+function resolveSafeTemplateImageUrl(product: any, storeOrigin: string): string {
+  const rawImg =
+    product?.fullImage ||
+    product?.image ||
+    (Array.isArray(product?.images) && product.images[0]) ||
+    product?.imageUrl ||
+    product?.heroImage ||
+    "";
+  if (rawImg && rawImg.startsWith("data:image/")) return rawImg;
+  if (rawImg && (rawImg.startsWith("http://") || rawImg.startsWith("https://")) && !rawImg.includes("/src/assets/")) {
+    return rawImg;
+  }
+  const pid = String(product?.id || "ny-1").trim();
+  return `${storeOrigin}/og/${encodeURIComponent(pid)}.jpg`;
+}
+
 // 1. PRODUCT CARD RENDERER
-export function renderProductCardHtml(product: any, storeOrigin = "http://localhost:3000"): string {
+export function renderProductCardHtml(product: any, storeOrigin = "https://btnx-website-mcp.vercel.app"): string {
   const p = product || { id: "not-found", name: "Product Not Found", price: 0, category: "Atelier" };
-  const rawImg = p.fullImage || p.image;
-  const imgUrl = rawImg?.startsWith("http") ? rawImg : `${storeOrigin}/${rawImg?.replace(/^\//, "")}`;
-  const checkoutUrl = `${storeOrigin}/?product=${encodeURIComponent(p.id)}`;
+  const imgUrl = resolveSafeTemplateImageUrl(p, storeOrigin);
+  const checkoutUrl = `https://btnx-website-k3he.vercel.app/?product=${encodeURIComponent(p.id)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">

@@ -53,11 +53,11 @@ function normalizeOrderQuery(raw: string): string {
 export function getOrderActiveStageIndex(status: Order["status"]): number {
   const s = (status || "").toLowerCase();
   if (s === "cancelled") return -1;
-  if (s === "pending") return 0;
+  if (s === "pending" || s === "awaiting payment" || s === "awaiting_payment") return 0;
   if (s === "confirmed" || s === "processing") return 1;
   if (s === "shipped" || s === "in transit") return 2;
   if (s === "delivered") return 3;
-  return 1;
+  return 0;
 }
 
 function buildTrackingStages(order: Order, destinationLabel: string): TrackingStage[] {

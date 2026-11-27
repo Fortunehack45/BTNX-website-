@@ -28,11 +28,11 @@ export default function ShareProductModal({
       window.location.hostname === "127.0.0.1" ||
       window.location.hostname.startsWith("192.168."));
 
-  // In production, use dedicated high-performance OpenGraph and image server
+  // Use canonical storefront product URL (served via Vercel Edge OpenGraph with unique product photo)
   const shareBaseUrl = isLocalhost
     ? (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000")
-    : ((typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PREVIEW_URL) ||
-       "https://btnx-website-mcp.vercel.app");
+    : ((typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PUBLIC_URL) ||
+       (typeof window !== "undefined" ? window.location.origin : "https://btnx-website-k3he.vercel.app"));
 
   // Clean canonical product link for social sharing (WhatsApp, Twitter, Telegram, Facebook, iMessage)
   const shareUrl = `${shareBaseUrl}/product/${encodeURIComponent(product.id)}`;

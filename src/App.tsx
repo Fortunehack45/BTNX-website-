@@ -19,6 +19,7 @@ import UserProfileModal from "./components/UserProfileModal";
 import AuthModal from "./components/AuthModal";
 import InvoiceModal from "./components/InvoiceModal";
 import Support from "./pages/Support";
+import AdminPortal from "./pages/AdminPortal";
 import Notification, { Toast } from "./components/Notification";
 import MobileBottomNav from "./components/MobileBottomNav";
 import { AppBootSkeleton } from "./components/StoreSkeleton";
@@ -98,8 +99,20 @@ export default function App() {
         })) as Order[];
 
         fetchedOrders.sort((a: any, b: any) => {
-          const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : a.date ? new Date(a.date).getTime() : 0;
-          const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : b.date ? new Date(b.date).getTime() : 0;
+          const timeA = a.createdAt?.toMillis
+            ? a.createdAt.toMillis()
+            : typeof a.createdAt === "string"
+            ? Date.parse(a.createdAt) || 0
+            : a.date
+            ? new Date(a.date).getTime()
+            : 0;
+          const timeB = b.createdAt?.toMillis
+            ? b.createdAt.toMillis()
+            : typeof b.createdAt === "string"
+            ? Date.parse(b.createdAt) || 0
+            : b.date
+            ? new Date(b.date).getTime()
+            : 0;
           return timeB - timeA;
         });
 
@@ -438,35 +451,49 @@ export default function App() {
   };
 
   const handlePlaceOrder = async (newOrder: Order) => {
-    if (currentUser) {
-      const orderPath = `orders/${newOrder.id}`;
+    const orderPath = `orders/${newOrder.id}`;
+    setOrders((prev) => {
+      const next = [newOrder, ...prev.filter((o) => o.id !== newOrder.id)];
       try {
-        const orderData = {
-          ...newOrder,
-          userId: currentUser.uid,
-          userEmail: currentUser.email || "",
-          createdAt: new Date(),
-        };
-        await setDoc(doc(db, "orders", newOrder.id), orderData);
+        localStorage.setItem("btnx_orders", JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
 
+    try {
+      const fallbackGuestId =
+        newOrder.userId && newOrder.userId.startsWith("guest_")
+          ? newOrder.userId
+          : `guest_${Date.now()}`;
+      const cleanPayload = JSON.parse(
+        JSON.stringify({
+          ...newOrder,
+          userId: currentUser?.uid || fallbackGuestId,
+          userEmail: currentUser?.email || newOrder.customerEmail || newOrder.userEmail || "",
+          source: newOrder.source || "whatsapp-checkout",
+          createdAt: newOrder.createdAt || new Date().toISOString(),
+        })
+      );
+      await setDoc(doc(db, "orders", newOrder.id), cleanPayload);
+
+      if (currentUser?.uid) {
         try {
           await addDoc(collection(db, "notifications"), {
             userId: currentUser.uid,
-            title: "Order Confirmed",
-            message: `Your order #${newOrder.id} (${formatNaira(newOrder.total)}) has been received and is being prepared for shipping.`,
+            title: `Order #${newOrder.id} Submitted`,
+            message: `Your order #${newOrder.id} (${formatNaira(newOrder.total)}) has been prepared for WhatsApp payment confirmation.`,
             type: "order_status",
             isRead: false,
             createdAt: new Date().toISOString(),
           });
         } catch (notifErr) {
-          handleFirestoreError(notifErr, OperationType.CREATE, "notifications");
+          console.warn("[Order Notification Sync Notice]:", notifErr);
         }
-      } catch (err) {
-        handleAddToast("Failed to save order to cloud database.", "error");
-        handleFirestoreError(err, OperationType.CREATE, orderPath);
       }
-    } else {
-      setOrders((prev) => [newOrder, ...prev]);
+    } catch (err) {
+      console.warn(`[Order Cloud Sync Notice] (${orderPath}):`, err);
     }
   };
 
@@ -773,6 +800,7 @@ export default function App() {
                   onAddToast={handleAddToast}
                   onPlaceOrder={handlePlaceOrder}
                   currentUser={currentUser}
+                  userData={userData}
                   onOpenAuth={() => setIsAuthOpen(true)}
                   onOpenProduct={setActiveProduct}
                   appliedDiscount={appliedDiscount}
@@ -859,6 +887,8 @@ export default function App() {
               )
             }
           />
+          <Route path="/admin/*" element={<AdminPortal />} />
+          <Route path="/admin" element={<AdminPortal />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         )}

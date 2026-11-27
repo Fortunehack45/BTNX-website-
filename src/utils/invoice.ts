@@ -1,5 +1,6 @@
 import { Order } from "../types";
 import { formatNaira } from "./currency";
+import { BTNX_WHATSAPP_DISPLAY } from "./whatsappCheckout";
 
 export interface InvoiceClientInfo {
   name?: string;
@@ -7,6 +8,7 @@ export interface InvoiceClientInfo {
   phone?: string;
   shippingStreet?: string;
   shippingCity?: string;
+  shippingState?: string;
   shippingZip?: string;
   shippingCountry?: string;
 }
@@ -28,22 +30,37 @@ function escapeHtml(str: string): string {
 export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): void {
   const invoiceNumber = `INV-${order.id}`;
   const trackingNumber = `TRK-${order.id.replace(/^(KB-|BX-)/, "")}`;
-  const computedSubtotal = order.items.reduce(
-    (sum, item) => sum + (item.product?.price || 0) * item.quantity,
-    0
-  );
-  const voucherDiscount = Math.max(0, computedSubtotal - order.total);
+  const computedSubtotal =
+    typeof order.subtotal === "number"
+      ? order.subtotal
+      : order.items.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0);
+  const shippingFee = typeof order.shippingFee === "number" ? order.shippingFee : 0;
+  const voucherDiscount =
+    typeof order.discountAmount === "number"
+      ? order.discountAmount
+      : Math.max(0, computedSubtotal + shippingFee - order.total);
 
-  const clientName = client?.name?.trim() || "Customer";
-  const clientEmail = client?.email?.trim() || "customer@btnx.store";
-  const addressParts = [
-    client?.shippingStreet,
-    client?.shippingCity,
-    client?.shippingZip,
-    client?.shippingCountry,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const clientName = order.customerName?.trim() || client?.name?.trim() || "BTNX Customer";
+  const clientEmail =
+    order.customerEmail?.trim() ||
+    order.userEmail?.trim() ||
+    client?.email?.trim() ||
+    "customer@btnx.store";
+  const clientPhone = order.customerPhone?.trim() || order.phone?.trim() || client?.phone?.trim() || "";
+  const addressParts =
+    order.shippingAddress?.trim() ||
+    [
+      order.shippingStreet || client?.shippingStreet,
+      order.shippingCity || client?.shippingCity,
+      order.shippingState || client?.shippingState,
+      order.shippingZip || client?.shippingZip,
+      order.shippingCountry || client?.shippingCountry,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+  const paymentLabel =
+    order.paymentMethod || `WhatsApp Concierge (${BTNX_WHATSAPP_DISPLAY})`;
 
   const rowsHtml = order.items
     .map(
@@ -86,7 +103,7 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
     <div class="header">
       <div>
         <div class="brand">BTNX STORE</div>
-        <div style="font-size:12px;color:#66625B;margin-top:6px;">Osun &middot; Nationwide<br/>hello@btnx.store</div>
+        <div style="font-size:12px;color:#66625B;margin-top:6px;">Osun &middot; Nationwide<br/>WhatsApp Concierge: ${escapeHtml(BTNX_WHATSAPP_DISPLAY)}</div>
       </div>
       <div style="text-align:right;">
         <div class="muted">Order Invoice</div>
@@ -97,18 +114,19 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
 
     <div class="grid">
       <div class="box">
-        <div class="muted" style="margin-bottom:6px;">Billed To</div>
+        <div class="muted" style="margin-bottom:6px;">Billed &amp; Shipped To</div>
         <div style="font-weight:600;font-size:14px;">${escapeHtml(clientName)}</div>
         <div style="font-size:12px;color:#66625B;margin-top:4px;">${escapeHtml(clientEmail)}</div>
-        ${client?.phone ? `<div style="font-size:12px;color:#66625B;margin-top:2px;">${escapeHtml(client.phone)}</div>` : ""}
+        ${clientPhone ? `<div style="font-size:12px;color:#66625B;margin-top:2px;">${escapeHtml(clientPhone)}</div>` : ""}
         ${addressParts ? `<div style="font-size:12px;color:#66625B;margin-top:6px;line-height:1.4;">${escapeHtml(addressParts)}</div>` : ""}
+        ${order.deliveryNotes ? `<div style="font-size:11px;color:#966830;margin-top:6px;">Note: ${escapeHtml(order.deliveryNotes)}</div>` : ""}
       </div>
       <div class="box">
         <div class="muted" style="margin-bottom:6px;">Order Summary</div>
         <div style="font-size:12px;margin-bottom:4px;"><strong>Order ID:</strong> <span style="font-family:monospace;">${escapeHtml(order.id)}</span></div>
         <div style="font-size:12px;margin-bottom:4px;"><strong>Tracking:</strong> <span style="font-family:monospace;">${escapeHtml(trackingNumber)}</span></div>
         <div style="font-size:12px;margin-bottom:4px;"><strong>Status:</strong> ${escapeHtml(order.status)}</div>
-        <div style="font-size:12px;"><strong>Payment:</strong> Paid &middot; Verified</div>
+        <div style="font-size:12px;"><strong>Channel:</strong> ${escapeHtml(paymentLabel)}</div>
       </div>
     </div>
 
@@ -134,17 +152,17 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
       ${
         voucherDiscount > 0
           ? `<div class="totals-row" style="color:#966830;">
-               <span>Promo Discount</span>
+               <span>Promo Discount${order.promoCode ? ` (${escapeHtml(order.promoCode)})` : ""}</span>
                <span style="font-family:monospace;">-${escapeHtml(formatNaira(voucherDiscount))}</span>
              </div>`
           : ""
       }
       <div class="totals-row">
-        <span>Express Shipping</span>
-        <span style="color:#141413;">Free</span>
+        <span>Nationwide Delivery</span>
+        <span style="font-family:monospace;color:#141413;">${shippingFee === 0 ? "Free" : escapeHtml(formatNaira(shippingFee))}</span>
       </div>
       <div class="totals-grand">
-        <span>Total Paid</span>
+        <span>Total Amount</span>
         <span style="font-family:monospace;">${escapeHtml(formatNaira(order.total))}</span>
       </div>
     </div>

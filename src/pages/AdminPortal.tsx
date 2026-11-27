@@ -29,6 +29,8 @@ import {
   Star,
   Palette,
   Upload,
+  MessageCircle,
+  ExternalLink,
 } from "lucide-react";
 import { Product, Order, StoreShippingSettings } from "../types";
 import CustomDropdown from "../components/CustomDropdown";
@@ -48,6 +50,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   addDoc,
   updateDoc,
@@ -86,6 +89,7 @@ type AdminTab =
   | "clients";
 
 const ORDER_STATUSES = [
+  "Awaiting Payment",
   "Pending",
   "Confirmed",
   "Processing",
@@ -509,11 +513,15 @@ export default function AdminPortal() {
               validOrders.sort((a: any, b: any) => {
                 const tA = a.createdAt?.toMillis
                   ? a.createdAt.toMillis()
+                  : typeof a.createdAt === "string"
+                  ? Date.parse(a.createdAt) || 0
                   : a.date
                   ? new Date(a.date).getTime()
                   : 0;
                 const tB = b.createdAt?.toMillis
                   ? b.createdAt.toMillis()
+                  : typeof b.createdAt === "string"
+                  ? Date.parse(b.createdAt) || 0
                   : b.date
                   ? new Date(b.date).getTime()
                   : 0;
@@ -1121,6 +1129,8 @@ export default function AdminPortal() {
       return prev;
     });
 
+    let syncedToCloud = false;
+    const nowIso = new Date().toISOString();
     try {
       await setDoc(doc(db, "products", prodId), {
         id: prodId,
@@ -1148,26 +1158,35 @@ export default function AdminPortal() {
         heroSubheadline: newProd.heroSubheadline || null,
         heroLookNumber: newProd.heroLookNumber || null,
         heroImage: newProd.heroImage || null,
-        updatedAt: new Date().toISOString(),
+        createdAt: (editingProduct as any)?.createdAt || nowIso,
+        updatedAt: nowIso,
       });
+      syncedToCloud = true;
     } catch {
       // Saved in local state seamlessly
     }
 
     try {
-      await fetch("/api/admin/products", {
+      const res = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newProd),
       });
+      if (res.ok) syncedToCloud = true;
     } catch {}
 
     setIsProductModalOpen(false);
-    showToast(
-      editingProduct
-        ? `Updated "${newProd.name}".`
-        : `Added "${newProd.name}" to catalog.`
-    );
+    if (!syncedToCloud && !isFirebaseAdmin) {
+      showToast(
+        `Saved "${newProd.name}" locally. Sign in with your Admin Google/Email account to publish live.`
+      );
+    } else {
+      showToast(
+        editingProduct
+          ? `Updated "${newProd.name}".`
+          : `Added "${newProd.name}" to catalog.`
+      );
+    }
   };
 
   const handleDeleteProduct = async (id: string, name: string) => {
@@ -1257,11 +1276,16 @@ export default function AdminPortal() {
     });
 
     try {
-      await deleteDoc(doc(db, "promos", promoCode));
+      await deleteDoc(doc(db, "promoCodes", promoId));
     } catch {}
+    if (promoCode && promoCode !== promoId) {
+      try {
+        await deleteDoc(doc(db, "promoCodes", promoCode));
+      } catch {}
+    }
 
     try {
-      await fetch(`/api/admin/promos/${encodeURIComponent(promoCode)}`, { method: "DELETE" });
+      await fetch(`/api/admin/promos/${encodeURIComponent(promoId)}`, { method: "DELETE" });
     } catch {}
 
     showToast(`Deleted promo code "${promoCode}".`);
@@ -1333,6 +1357,9 @@ export default function AdminPortal() {
     const next = [...batch, ...promos];
     setPromos(next);
     localStorage.setItem("klamby_promo_codes", JSON.stringify(next));
+    await Promise.allSettled(
+      batch.map((record) => setDoc(doc(db, "promoCodes", record.id), record))
+    );
     showToast(`Generated ${qty} batch voucher codes (${pct}% off).`);
   };
 
@@ -1590,7 +1617,11 @@ export default function AdminPortal() {
     const matchesQuery =
       !cleanQ ||
       o.id.toLowerCase().includes(cleanQ) ||
-      (o.userId || "").toLowerCase().includes(cleanQ);
+      (o.userId || "").toLowerCase().includes(cleanQ) ||
+      (o.customerName || "").toLowerCase().includes(cleanQ) ||
+      (o.customerPhone || "").toLowerCase().includes(cleanQ) ||
+      (o.customerEmail || "").toLowerCase().includes(cleanQ) ||
+      (o.shippingAddress || "").toLowerCase().includes(cleanQ);
     return matchesStatus && matchesQuery;
   });
 
@@ -1739,6 +1770,23 @@ export default function AdminPortal() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 max-w-[1440px] w-full mx-auto space-y-8">
+        {studioUnlocked && !isFirebaseAdmin && (
+          <div className="p-3.5 bg-[#FAF3EA] dark:bg-[#231C14] border border-[#C89B62]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Shield className="w-4 h-4 text-[#966830] dark:text-[#C89B62] shrink-0 mt-0.5 sm:mt-0" />
+              <span className="text-[#141413] dark:text-[#F3F1EC]">
+                <strong className="font-semibold">Local Preview Mode:</strong> Sign in with your Admin Google/Email account so live WhatsApp orders, client records, and catalog updates sync directly with Cloud Firestore &amp; MCP.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogleAdminLogin}
+              className="h-8 px-3.5 bg-[#141413] dark:bg-[#C89B62] text-[#FAF9F7] dark:text-[#111110] font-mono text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0 cursor-pointer"
+            >
+              Connect Admin Cloud
+            </button>
+          </div>
+        )}
         {isProductModalOpen ? (
           <div className="space-y-8 animate-fadeIn">
             {/* Top Navigation & Action Header */}
@@ -2501,8 +2549,15 @@ export default function AdminPortal() {
                           <td className="px-5 py-3.5 font-mono font-semibold">
                             #{ord.id}
                           </td>
-                          <td className="px-5 py-3.5 text-[#66625B] dark:text-[#A7A299] max-w-[180px] truncate">
-                            {ord.userId || "Walk-in / Guest"}
+                          <td className="px-5 py-3.5 text-[#66625B] dark:text-[#A7A299] max-w-[200px] truncate">
+                            <span className="block font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                              {ord.customerName || ord.customerEmail || ord.userId || "Walk-in / Guest"}
+                            </span>
+                            {ord.customerPhone && (
+                              <span className="block font-mono text-[10px] text-[#66625B] dark:text-[#A7A299]">
+                                {ord.customerPhone}
+                              </span>
+                            )}
                           </td>
                           <td className="px-5 py-3.5 font-mono font-medium tabular-nums">
                             {formatNaira(ord.total)}
@@ -3313,9 +3368,16 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#66625B] dark:text-[#A7A299] truncate max-w-[190px]">
-                          {ord.userId || "Guest Checkout"}
-                        </span>
+                        <div className="min-w-0 max-w-[200px]">
+                          <span className="font-medium text-[#141413] dark:text-[#F3F1EC] truncate block">
+                            {ord.customerName || ord.customerEmail || ord.userId || "Guest Checkout"}
+                          </span>
+                          {ord.customerPhone && (
+                            <span className="font-mono text-[10px] text-[#66625B] dark:text-[#A7A299] truncate block">
+                              {ord.customerPhone}
+                            </span>
+                          )}
+                        </div>
                         <div className="text-right">
                           <span className="font-mono font-bold text-[#141413] dark:text-[#F3F1EC] block tabular-nums">
                             {formatNaira(ord.total)}
@@ -3403,8 +3465,15 @@ export default function AdminPortal() {
                         <td className="px-5 py-4 font-mono text-[#66625B] dark:text-[#A7A299]">
                           {ord.date || "Recent"}
                         </td>
-                        <td className="px-5 py-4 max-w-[200px] truncate">
-                          {ord.userId || "Guest Checkout"}
+                        <td className="px-5 py-4 max-w-[220px] truncate">
+                          <span className="block font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                            {ord.customerName || ord.customerEmail || ord.userId || "Guest Checkout"}
+                          </span>
+                          {ord.customerPhone && (
+                            <span className="block font-mono text-[10px] text-[#66625B] dark:text-[#A7A299]">
+                              {ord.customerPhone}
+                            </span>
+                          )}
                         </td>
                         <td className="px-5 py-4 font-mono">
                           {count} {count === 1 ? "piece" : "pieces"}
@@ -3828,14 +3897,18 @@ export default function AdminPortal() {
                         <span>Expires {new Date(p.expiresAt).toLocaleDateString()}</span>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            const nextActive = p.isActive === false ? true : false;
                             const next = promos.map((item) =>
                               item.id === p.id
-                                ? { ...item, isActive: item.isActive === false ? true : false }
+                                ? { ...item, isActive: nextActive }
                                 : item
                             );
                             setPromos(next);
                             localStorage.setItem("klamby_promo_codes", JSON.stringify(next));
+                            try {
+                              await setDoc(doc(db, "promoCodes", p.id), { ...p, isActive: nextActive }, { merge: true });
+                            } catch {}
                           }}
                           className="font-mono uppercase underline text-[11px]"
                         >
@@ -3917,12 +3990,13 @@ export default function AdminPortal() {
                         <td className="px-5 py-3.5">
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={async () => {
+                              const nextActive = p.isActive === false ? true : false;
                               const next = promos.map((item) =>
                                 item.id === p.id
-                                    ? {
+                                  ? {
                                       ...item,
-                                      isActive: item.isActive === false ? true : false,
+                                      isActive: nextActive,
                                     }
                                   : item
                               );
@@ -3931,6 +4005,9 @@ export default function AdminPortal() {
                                 "klamby_promo_codes",
                                 JSON.stringify(next)
                               );
+                              try {
+                                await setDoc(doc(db, "promoCodes", p.id), { ...p, isActive: nextActive }, { merge: true });
+                              } catch {}
                             }}
                             className="font-mono text-[11px] uppercase underline cursor-pointer"
                           >
@@ -4691,16 +4768,16 @@ export default function AdminPortal() {
       {inspectedOrder && (
         <div
           onClick={() => setInspectedOrder(null)}
-          className="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] max-w-lg w-full p-6 space-y-5"
+            className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] max-w-xl w-full p-6 space-y-5 my-8 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#966830] block">
-                  Official Order Dossier
+                  Official Order Dossier &middot; {inspectedOrder.paymentMethod || "WhatsApp Concierge"}
                 </span>
                 <h3 className="font-display text-2xl font-medium">
                   Order #{inspectedOrder.id}
@@ -4716,13 +4793,50 @@ export default function AdminPortal() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
-                <span className="text-[#66625B]">Client Reference</span>
-                <span className="font-mono">
-                  {inspectedOrder.userId || "Guest Client"}
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26]">
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] block mb-1">
+                    Client Details
+                  </span>
+                  <p className="font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                    {inspectedOrder.customerName || "Valued Client"}
+                  </p>
+                  {inspectedOrder.customerPhone && (
+                    <p className="font-mono text-[11px] text-[#966830] dark:text-[#C89B62] mt-0.5">
+                      {inspectedOrder.customerPhone}
+                    </p>
+                  )}
+                  {(inspectedOrder.customerEmail || inspectedOrder.userId) && (
+                    <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] break-all mt-0.5">
+                      {inspectedOrder.customerEmail || inspectedOrder.userId}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] block mb-1">
+                    Delivery Destination
+                  </span>
+                  <p className="text-[#141413] dark:text-[#F3F1EC] leading-relaxed">
+                    {inspectedOrder.shippingAddress ||
+                      [
+                        inspectedOrder.shippingStreet,
+                        inspectedOrder.shippingCity,
+                        inspectedOrder.shippingState,
+                        inspectedOrder.shippingCountry || "Nigeria",
+                      ]
+                        .filter(Boolean)
+                        .join(", ") ||
+                      "Address pending confirmation via WhatsApp"}
+                  </p>
+                  {inspectedOrder.deliveryNotes && (
+                    <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] italic mt-1">
+                      Note: &ldquo;{inspectedOrder.deliveryNotes}&rdquo;
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+
+              <div className="flex justify-between items-center py-1.5 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
                 <span className="text-[#66625B]">Dispatch Stage</span>
                 <span className="font-mono font-semibold text-[#966830]">
                   {inspectedOrder.status}
@@ -4730,44 +4844,106 @@ export default function AdminPortal() {
               </div>
 
               <div className="space-y-2 pt-2">
-                {inspectedOrder.items?.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between gap-3 py-2 border-b border-[#E6E2DA] dark:border-[#2C2A26]"
-                  >
-                    <div>
-                      <p className="font-medium">{item.product?.name}</p>
-                      <p className="font-mono text-[10px] text-[#66625B]">
-                        Qty {item.quantity} · Size {item.size} · {item.color}
-                      </p>
+                {inspectedOrder.items?.map((item, idx) => {
+                  const prodId = item.product?.id || (item as any).productId;
+                  return (
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between gap-3 py-2 border-b border-[#E6E2DA] dark:border-[#2C2A26]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium truncate">
+                            {item.product?.name || (item as any).productName || "BTNX Piece"}
+                          </p>
+                          {prodId && (
+                            <a
+                              href={`/product/${encodeURIComponent(prodId)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 text-[10px] font-mono text-[#966830] dark:text-[#C89B62] hover:underline shrink-0"
+                              title="Open product preview link"
+                            >
+                              <span>Link</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          )}
+                        </div>
+                        <p className="font-mono text-[10px] text-[#66625B]">
+                          Qty {item.quantity} · Size {item.size} · {item.color}
+                        </p>
+                      </div>
+                      <span className="font-mono tabular-nums shrink-0">
+                        {formatNaira(
+                          ((item.product?.price ?? (item as any).price) || 0) *
+                            (item.quantity || 1)
+                        )}
+                      </span>
                     </div>
-                    <span className="font-mono tabular-nums">
-                      {formatNaira((item.product?.price || 0) * (item.quantity || 1))}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
+              {typeof inspectedOrder.shippingFee === "number" && (
+                <div className="flex justify-between text-[11px] text-[#66625B] pt-1">
+                  <span>Shipping Fee</span>
+                  <span className="font-mono">
+                    {inspectedOrder.shippingFee > 0
+                      ? formatNaira(inspectedOrder.shippingFee)
+                      : "FREE"}
+                  </span>
+                </div>
+              )}
+
+              {inspectedOrder.discountAmount && inspectedOrder.discountAmount > 0 ? (
+                <div className="flex justify-between text-[11px] text-[#15803d] pt-0.5">
+                  <span>
+                    Discount {inspectedOrder.promoCode ? `(${inspectedOrder.promoCode})` : ""}
+                  </span>
+                  <span className="font-mono">
+                    -{formatNaira(inspectedOrder.discountAmount)}
+                  </span>
+                </div>
+              ) : null}
+
               <div className="flex justify-between items-baseline pt-3 text-sm font-semibold">
-                <span>Total Paid</span>
+                <span>Order Total</span>
                 <span className="font-mono text-base tabular-nums">
                   {formatNaira(inspectedOrder.total)}
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+              {inspectedOrder.customerPhone && (
+                <a
+                  href={`https://wa.me/${inspectedOrder.customerPhone.replace(/[^0-9]/g, "").replace(/^0/, "234")}?text=${encodeURIComponent(
+                    `Hello ${inspectedOrder.customerName || "there"}, this is BTNX Osun Atelier regarding your Order #${inspectedOrder.id} (${formatNaira(inspectedOrder.total)}).`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 bg-[#25D366] text-[#0B141A] text-[11px] font-semibold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Message Client</span>
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() =>
                   downloadOrderInvoice(inspectedOrder, {
-                    email: inspectedOrder.userId || "client@btnx.store",
+                    name: inspectedOrder.customerName,
+                    email:
+                      inspectedOrder.customerEmail ||
+                      inspectedOrder.userId ||
+                      "client@btnx.store",
+                    phone: inspectedOrder.customerPhone,
                   })
                 }
                 className="h-9 px-4 border border-[#E6E2DA] dark:border-[#2C2A26] text-[11px] font-medium uppercase inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download HTML Invoice</span>
+                <span>Download Invoice</span>
               </button>
               <button
                 type="button"

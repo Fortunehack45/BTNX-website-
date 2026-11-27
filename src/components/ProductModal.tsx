@@ -377,6 +377,11 @@ export default function ProductModal({
     if (variantQty === 0) {
       onAddToBag(product, selectedSize, selectedColor);
     }
+    try {
+      sessionStorage.setItem("btnx_checkout_step", "payment");
+    } catch {
+      // ignore
+    }
     if (onOpenCart) {
       onOpenCart();
     } else {

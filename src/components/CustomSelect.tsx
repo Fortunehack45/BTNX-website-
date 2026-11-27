@@ -83,7 +83,7 @@ export default function CustomSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.985 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 right-0 mt-1.5 m3-haze-surface border border-[#E6E2DA]/90 dark:border-[#2C2A26]/90 rounded-md p-1.5 z-50 overflow-hidden space-y-0.5"
+            className="absolute left-0 right-0 mt-1.5 m3-haze-surface border border-[#E6E2DA]/90 dark:border-[#2C2A26]/90 rounded-md p-1.5 z-50 max-h-60 overflow-y-auto space-y-0.5"
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;

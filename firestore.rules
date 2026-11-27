@@ -46,7 +46,7 @@ service cloud.firestore {
     //   - category: string (required, size 1..100)
     //   - price: number (required, >= 0)
     //   - originalPrice: number (optional, >= 0)
-    //   - image: string (required, size 1..2000)
+    //   - image: string (required, size 1..1048576)
     //   - images: list of string (optional, size <= 20)
     //   - badge: string (optional, size <= 80)
     //   - description: string (optional, size <= 5000)
@@ -67,7 +67,9 @@ service cloud.firestore {
     //   - heroHeadline: string (optional, size <= 200)
     //   - heroSubheadline: string (optional, size <= 200)
     //   - heroLookNumber: string (optional, size <= 60)
-    //   - heroImage: string (optional, size <= 2000)
+    //   - heroImage: string (optional, size <= 1048576)
+    //   - createdAt: string | timestamp (optional, size <= 64 if string)
+    //   - updatedAt: string | timestamp (optional, size <= 64 if string)
     //
     // Collection: orders
     // Document ID: orderId
@@ -75,10 +77,11 @@ service cloud.firestore {
     //   - id: string (required, must equal orderId)
     //   - userId: string (required, size 1..128)
     //   - items: list (required, size 1..100)
-    //   - total: number (required, >= 0)
+    //   - total: number (required, > 0)
     //   - status: string (required, enum)
     //   - customerEmail, userEmail, email, customerPhone, phone, customerName: optional strings
-    //   - shippingStreet, shippingCity, shippingZip, shippingCountry, shippingAddress: optional strings
+    //   - shippingStreet, shippingCity, shippingState, shippingZip, shippingCountry, shippingAddress: optional strings
+    //   - deliveryNotes, paymentMethod, whatsappUrl, promoCode: optional strings
     //   - subtotal, discountAmount, shippingFee: optional numbers
     //   - date, promoCodeId, source: optional strings
     //   - createdAt: optional string | timestamp
@@ -186,12 +189,12 @@ service cloud.firestore {
           'badge', 'description', 'sizes', 'colors', 'collectionId', 'stock', 'cartCount',
           'fabricAndCare', 'fitDetails', 'deliveryTimeline', 'packagingType', 'returnPolicy',
           'shippingFee', 'isFreeShipping', 'isPinnedHero', 'heroOrder', 'heroHeadline',
-          'heroSubheadline', 'heroLookNumber', 'heroImage'
+          'heroSubheadline', 'heroLookNumber', 'heroImage', 'createdAt', 'updatedAt'
         ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
         data.price is number && data.price >= 0 &&
-        data.image is string && data.image.size() >= 1 && data.image.size() <= 2000 &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 1048576 &&
         (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
         (!('originalPrice' in data) || data.originalPrice == null || (data.originalPrice is number && data.originalPrice >= 0)) &&
         (!('badge' in data) || data.badge == null || (data.badge is string && data.badge.size() <= 80)) &&
@@ -214,7 +217,9 @@ service cloud.firestore {
         (!('heroHeadline' in data) || data.heroHeadline == null || (data.heroHeadline is string && data.heroHeadline.size() <= 200)) &&
         (!('heroSubheadline' in data) || data.heroSubheadline == null || (data.heroSubheadline is string && data.heroSubheadline.size() <= 200)) &&
         (!('heroLookNumber' in data) || data.heroLookNumber == null || (data.heroLookNumber is string && data.heroLookNumber.size() <= 60)) &&
-        (!('heroImage' in data) || data.heroImage == null || (data.heroImage is string && data.heroImage.size() <= 2000));
+        (!('heroImage' in data) || data.heroImage == null || (data.heroImage is string && data.heroImage.size() <= 1048576)) &&
+        (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
     function isValidOrder(data, orderId) {
@@ -222,7 +227,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'userId', 'userEmail', 'customerEmail', 'email',
           'phone', 'customerPhone', 'customerName',
-          'shippingStreet', 'shippingCity', 'shippingZip', 'shippingCountry',
+          'shippingStreet', 'shippingCity', 'shippingState', 'shippingZip', 'shippingCountry',
+          'deliveryNotes', 'paymentMethod', 'whatsappUrl', 'promoCode',
           'items', 'total', 'status', 'date', 'promoCodeId', 'createdAt',
           'source', 'shippingAddress', 'subtotal', 'discountAmount', 'shippingFee'
         ]) &&
@@ -236,18 +242,23 @@ service cloud.firestore {
         (!('customerName' in data) || data.customerName == null || (data.customerName is string && data.customerName.size() <= 120)) &&
         (!('shippingStreet' in data) || data.shippingStreet == null || (data.shippingStreet is string && data.shippingStreet.size() <= 250)) &&
         (!('shippingCity' in data) || data.shippingCity == null || (data.shippingCity is string && data.shippingCity.size() <= 120)) &&
+        (!('shippingState' in data) || data.shippingState == null || (data.shippingState is string && data.shippingState.size() <= 120)) &&
         (!('shippingZip' in data) || data.shippingZip == null || (data.shippingZip is string && data.shippingZip.size() <= 32)) &&
         (!('shippingCountry' in data) || data.shippingCountry == null || (data.shippingCountry is string && data.shippingCountry.size() <= 120)) &&
+        (!('deliveryNotes' in data) || data.deliveryNotes == null || (data.deliveryNotes is string && data.deliveryNotes.size() <= 1000)) &&
+        (!('paymentMethod' in data) || data.paymentMethod == null || (data.paymentMethod is string && data.paymentMethod.size() <= 64)) &&
+        (!('whatsappUrl' in data) || data.whatsappUrl == null || (data.whatsappUrl is string && data.whatsappUrl.size() <= 4000 && data.whatsappUrl.matches('^https://(wa\\.me|api\\.whatsapp\\.com)/.*'))) &&
+        (!('promoCode' in data) || data.promoCode == null || (data.promoCode is string && data.promoCode.size() <= 64)) &&
         (!('source' in data) || data.source == null || (data.source is string && data.source.size() <= 64)) &&
         (!('shippingAddress' in data) || data.shippingAddress == null || (data.shippingAddress is string && data.shippingAddress.size() <= 500)) &&
         (!('subtotal' in data) || data.subtotal == null || (data.subtotal is number && data.subtotal >= 0)) &&
         (!('discountAmount' in data) || data.discountAmount == null || (data.discountAmount is number && data.discountAmount >= 0)) &&
         (!('shippingFee' in data) || data.shippingFee == null || (data.shippingFee is number && data.shippingFee >= 0)) &&
         data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
-        data.total is number && data.total >= 0 &&
+        data.total is number && data.total > 0 &&
         data.status is string && data.status in [
-          'Pending', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered', 'Cancelled',
-          'pending', 'confirmed', 'shipped', 'delivered', 'cancelled'
+          'Pending', 'Awaiting Payment', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered', 'Cancelled',
+          'pending', 'awaiting_payment', 'confirmed', 'shipped', 'delivered', 'cancelled'
         ] &&
         (!('date' in data) || data.date == null || (data.date is string && data.date.size() <= 64)) &&
         (!('promoCodeId' in data) || data.promoCodeId == null || (data.promoCodeId is string && data.promoCodeId.size() <= 64)) &&
@@ -404,8 +415,16 @@ service cloud.firestore {
       );
       allow create: if isValidId(orderId) && isValidOrder(incoming(), orderId) && (
         isAdmin() ||
-        (isSignedIn() && incoming().userId == request.auth.uid) ||
-        (incoming().source in ['mcp-agent', 'mcp-server', 'remote-mcp', 'storefront', 'btnx-storefront', 'checkout'])
+        (
+          isSignedIn() &&
+          incoming().userId == request.auth.uid &&
+          incoming().status in ['Pending', 'Awaiting Payment', 'pending', 'awaiting_payment']
+        ) ||
+        (
+          'source' in incoming() &&
+          incoming().source in ['mcp-agent', 'mcp-server', 'remote-mcp', 'storefront', 'btnx-storefront', 'checkout', 'whatsapp-checkout'] &&
+          incoming().status in ['Pending', 'Awaiting Payment', 'pending', 'awaiting_payment']
+        )
       );
       allow update: if isValidId(orderId) && (isAdmin() || isSupport()) &&
         incoming().id == existing().id &&
@@ -413,8 +432,8 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
         incoming().status is string &&
         incoming().status in [
-          'Pending', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered', 'Cancelled',
-          'pending', 'confirmed', 'shipped', 'delivered', 'cancelled'
+          'Pending', 'Awaiting Payment', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered', 'Cancelled',
+          'pending', 'awaiting_payment', 'confirmed', 'shipped', 'delivered', 'cancelled'
         ];
       allow delete: if isValidId(orderId) && isAdmin();
     }
@@ -503,19 +522,22 @@ service cloud.firestore {
     match /promoCodes/{promoCodeId} {
       allow get: if isValidId(promoCodeId);
       allow list: if true;
-      allow create, update, delete: if isValidId(promoCodeId) && isAdmin() && isValidPromoCode(incoming());
+      allow create, update: if isValidId(promoCodeId) && isAdmin() && isValidPromoCode(incoming());
+      allow delete: if isValidId(promoCodeId) && isAdmin();
     }
 
     match /collections/{collectionId} {
       allow get: if isValidId(collectionId);
       allow list: if true;
-      allow create, update, delete: if isValidId(collectionId) && isAdmin() && isValidCollection(incoming());
+      allow create, update: if isValidId(collectionId) && isAdmin() && isValidCollection(incoming());
+      allow delete: if isValidId(collectionId) && isAdmin();
     }
 
     match /socials/{socialId} {
       allow get: if isValidId(socialId);
       allow list: if true;
-      allow create, update, delete: if isValidId(socialId) && isAdmin() && isValidSocial(incoming());
+      allow create, update: if isValidId(socialId) && isAdmin() && isValidSocial(incoming());
+      allow delete: if isValidId(socialId) && isAdmin();
     }
 
     match /newsletters/{newsletterId} {
@@ -526,7 +548,8 @@ service cloud.firestore {
 
     match /siteContent/{contentId} {
       allow get, list: if true;
-      allow create, update, delete: if isValidId(contentId) && isAdmin() && isValidSiteContent(incoming());
+      allow create, update: if isValidId(contentId) && isAdmin() && isValidSiteContent(incoming());
+      allow delete: if isValidId(contentId) && isAdmin();
     }
 
     // ------------------------------------------------------------------------

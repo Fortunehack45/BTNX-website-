@@ -7,18 +7,20 @@ import {
   Minus,
   Check,
   ArrowRight,
-  CreditCard,
+  MessageCircle,
   Tag,
   X,
   ArrowLeft,
   FileText,
   Download,
   Truck,
+  ExternalLink,
 } from "lucide-react";
 import { CartItem, Order, Product, StoreShippingSettings } from "../types";
 import { formatNaira } from "../utils/currency";
 import GalleryImage from "../components/GalleryImage";
-import BrandLogo from "../components/BrandLogo";
+import WhatsAppCheckoutForm from "../components/WhatsAppCheckoutForm";
+import { BTNX_WHATSAPP_DISPLAY } from "../utils/whatsappCheckout";
 import { db } from "../lib/firebase";
 import { doc, onSnapshot } from "firebase/firestore";
 
@@ -30,6 +32,7 @@ interface BagProps {
   onAddToast: (message: string, type: "success" | "error" | "info") => void;
   onPlaceOrder?: (order: Order) => void;
   currentUser: any | null;
+  userData?: any | null;
   onOpenAuth: () => void;
   onOpenProduct: (product: Product) => void;
   appliedDiscount: number;
@@ -49,20 +52,20 @@ export default function Bag({
   onAddToast,
   onPlaceOrder,
   currentUser,
+  userData,
   onOpenAuth,
   onOpenProduct,
   appliedDiscount,
   appliedCode,
   onApplyVoucher,
   onRemoveVoucher,
-  onOpenOrders,
   onViewInvoice,
   onDownloadInvoice,
 }: BagProps) {
   const navigate = useNavigate();
   const [voucherInput, setVoucherInput] = useState("");
   const [isApplyingVoucher, setIsApplyingVoucher] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState<"cart" | "payment" | "processing" | "success">(() => {
+  const [checkoutStep, setCheckoutStep] = useState<"cart" | "payment" | "success">(() => {
     try {
       const saved = sessionStorage.getItem("btnx_checkout_step");
       if (saved === "payment" && cart.length > 0) return "payment";
@@ -72,11 +75,7 @@ export default function Bag({
     return "cart";
   });
   const [lastPlacedOrder, setLastPlacedOrder] = useState<Order | null>(null);
-  const [cardHolder, setCardHolder] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvv, setCardCvv] = useState("");
-  const [processingMsg, setProcessingMsg] = useState("");
+  const [lastWhatsappUrl, setLastWhatsappUrl] = useState<string>("");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -141,14 +140,15 @@ export default function Bag({
     subtotal >= shippingSettings.freeShippingThreshold ||
     (cart.length > 0 && cart.every((item) => item.product.isFreeShipping || item.product.shippingFee === 0));
 
-  const shippingFee = cart.length === 0
-    ? 0
-    : isEligibleForFreeShipping
-    ? 0
-    : Math.max(
-        ...cart.map((item) => item.product.shippingFee ?? shippingSettings.defaultShippingFee),
-        shippingSettings.defaultShippingFee
-      );
+  const shippingFee =
+    cart.length === 0
+      ? 0
+      : isEligibleForFreeShipping
+      ? 0
+      : Math.max(
+          ...cart.map((item) => item.product.shippingFee ?? shippingSettings.defaultShippingFee),
+          shippingSettings.defaultShippingFee
+        );
 
   const finalTotal = Math.max(0, subtotal - discountAmount) + shippingFee;
   const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -166,79 +166,21 @@ export default function Bag({
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
-    if (!currentUser) {
-      onAddToast("Please sign in to place your order.", "info");
-      onOpenAuth();
-      return;
-    }
     setCheckoutStep("payment");
   };
 
-  const handleFormatExpiry = (raw: string) => {
-    const digits = raw.replace(/\D/g, "").slice(0, 4);
-    if (digits.length >= 3) {
-      return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    }
-    return digits;
-  };
-
-  const handleProcessPayment = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!cardHolder.trim() || cardNumber.length < 12 || cardExpiry.length < 4 || cardCvv.length < 3) {
-      onAddToast("Please complete all payment details accurately.", "error");
-      return;
-    }
-
-    setCheckoutStep("processing");
-    const messages = [
-      "Checking payment details...",
-      "Confirming stock availability...",
-      "Finishing your order...",
-    ];
-
-    let idx = 0;
-    setProcessingMsg(messages[0]);
-
-    const interval = setInterval(() => {
-      idx++;
-      if (idx < messages.length) {
-        setProcessingMsg(messages[idx]);
-      } else {
-        clearInterval(interval);
-        const randomId = `BX-${Math.floor(100000 + Math.random() * 900000)}`;
-        const newOrder: Order = {
-          id: randomId,
-          date: new Date().toLocaleDateString("en-US", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          }),
-          createdAt: new Date().toISOString(),
-          total: finalTotal,
-          status: "Processing",
-          items: cart.map((item) => ({
-            product: item.product,
-            quantity: item.quantity,
-            size: item.selectedSize || "M",
-            color: item.selectedColor || "Default",
-          })),
-        };
-        onPlaceOrder?.(newOrder);
-        setLastPlacedOrder(newOrder);
-        setCheckoutStep("success");
-        onAddToast(`Order ${randomId} confirmed.`, "success");
-      }
-    }, 650);
+  const handleOrderCreated = (newOrder: Order, whatsappUrl: string) => {
+    onPlaceOrder?.(newOrder);
+    setLastPlacedOrder(newOrder);
+    setLastWhatsappUrl(whatsappUrl);
+    setCheckoutStep("success");
+    onRemoveVoucher();
+    onClearCart();
+    onAddToast(`Order #${newOrder.id} created! Complete payment on WhatsApp.`, "success");
   };
 
   const handleSuccessReset = (targetPath: string) => {
     setCheckoutStep("cart");
-    setCardHolder("");
-    setCardNumber("");
-    setCardExpiry("");
-    setCardCvv("");
-    onRemoveVoucher();
-    onClearCart();
     navigate(targetPath);
   };
 
@@ -250,13 +192,13 @@ export default function Bag({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
               <span className="text-[11px] uppercase tracking-[0.18em] text-[#966830] dark:text-[#C89B62] font-medium block">
-                Checkout
+                {checkoutStep === "payment" ? "WhatsApp Concierge Checkout" : "Checkout"}
               </span>
               <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#141413] dark:text-[#F3F1EC] tracking-[-0.015em]">
                 {checkoutStep === "payment"
-                  ? "Payment Details"
+                  ? "Delivery & Order Details"
                   : checkoutStep === "success"
-                  ? "Order Confirmed"
+                  ? "Order Dispatched to WhatsApp"
                   : "Shopping Bag"}
               </h1>
             </div>
@@ -296,25 +238,39 @@ export default function Bag({
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12 lg:py-14">
         {checkoutStep === "success" ? (
           <div className="max-w-lg mx-auto bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-8 sm:p-10 text-center space-y-6">
-            <div className="w-12 h-12 border border-[#141413] dark:border-[#F3F1EC] rounded-sm flex items-center justify-center mx-auto">
-              <Check className="w-5 h-5 text-[#141413] dark:text-[#F3F1EC]" />
+            <div className="w-12 h-12 bg-[#25D366]/15 border border-[#25D366] rounded-sm flex items-center justify-center mx-auto">
+              <Check className="w-5 h-5 text-[#15803D] dark:text-[#4ADE80]" />
             </div>
 
             <div className="space-y-2">
               <span className="text-[11px] uppercase tracking-[0.18em] text-[#966830] dark:text-[#C89B62] font-medium block">
-                Preparing Shipment
+                WhatsApp Concierge · {BTNX_WHATSAPP_DISPLAY}
               </span>
               <h2 className="font-display text-3xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                Order {lastPlacedOrder?.id} Confirmed
+                Order #{lastPlacedOrder?.id} Ready
               </h2>
               <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-                Confirmation dispatched to{" "}
-                <span className="font-mono text-[#141413] dark:text-[#F3F1EC]">
-                  {currentUser?.email || "your registered email"}
-                </span>
-                .
+                Your order summary, product links, and delivery information for{" "}
+                <strong className="text-[#141413] dark:text-[#F3F1EC]">
+                  {lastPlacedOrder?.customerName || "your delivery address"}
+                </strong>{" "}
+                have been prepared for WhatsApp. Send the pre-filled WhatsApp message to{" "}
+                <span className="font-mono text-[#141413] dark:text-[#F3F1EC]">{BTNX_WHATSAPP_DISPLAY}</span> to complete payment.
               </p>
             </div>
+
+            {lastWhatsappUrl && (
+              <a
+                href={lastWhatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[48px] px-5 py-3.5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] font-semibold text-xs uppercase tracking-[0.14em] rounded-sm inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>Open WhatsApp Chat ({BTNX_WHATSAPP_DISPLAY})</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
 
             {lastPlacedOrder && (
               <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -362,14 +318,6 @@ export default function Bag({
               </button>
             </div>
           </div>
-        ) : checkoutStep === "processing" ? (
-          <div className="max-w-md mx-auto bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-12 text-center space-y-4">
-            <div className="w-10 h-10 border-2 border-[#E6E2DA] dark:border-[#2C2A26] border-t-[#141413] dark:border-t-[#F3F1EC] rounded-full animate-spin mx-auto" />
-            <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
-              Securing Order
-            </h2>
-            <p className="text-xs text-[#66625B] dark:text-[#A7A299]">{processingMsg}</p>
-          </div>
         ) : cart.length === 0 ? (
           <div className="py-20 px-6 text-center bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm">
             <ShoppingBag className="w-8 h-8 text-[#66625B] dark:text-[#A7A299] mx-auto mb-3 stroke-[1.25]" />
@@ -394,104 +342,34 @@ export default function Bag({
             </div>
           </div>
         ) : checkoutStep === "payment" ? (
-          <div className="max-w-lg mx-auto bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 sm:p-8 space-y-6">
-            <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4 flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                Order Total
-              </span>
-              <span className="font-mono text-xl font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+          <div className="max-w-2xl mx-auto bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-5 sm:p-8 space-y-6">
+            <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4 flex items-baseline justify-between gap-4">
+              <div>
+                <span className="text-xs uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
+                  Total Order Amount ({totalCount} {totalCount === 1 ? "Piece" : "Pieces"})
+                </span>
+                <span className="text-[11px] text-[#966830] dark:text-[#C89B62]">
+                  {shippingFee === 0 ? "Includes Complimentary Delivery" : `Includes ${formatNaira(shippingFee)} Nationwide Delivery`}
+                </span>
+              </div>
+              <span className="font-mono text-2xl font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums shrink-0">
                 {formatNaira(finalTotal)}
               </span>
             </div>
 
-            <form onSubmit={handleProcessPayment} className="space-y-4">
-              <div className="p-5 bg-[#141413] dark:bg-[#111110] dark:border dark:border-[#3A3731] text-[#FAF9F7] dark:text-[#F3F1EC] space-y-5 rounded-sm">
-                <div className="flex justify-between items-center">
-                  <BrandLogo className="h-4 w-auto text-[#FAF9F7]" />
-                  <CreditCard className="w-4 h-4 text-[#C69B62]" />
-                </div>
-                <p className="font-mono text-sm tracking-[0.18em] tabular-nums">
-                  {cardNumber
-                    ? cardNumber.replace(/(\d{4})/g, "$1 ").trim().slice(0, 19)
-                    : "•••• •••• •••• ••••"}
-                </p>
-                <div className="flex justify-between text-[11px] font-mono">
-                  <span className="truncate max-w-[160px] uppercase">
-                    {cardHolder || "CARDHOLDER"}
-                  </span>
-                  <span>{cardExpiry || "MM/YY"}</span>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                    Cardholder Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Full name"
-                    value={cardHolder}
-                    onChange={(e) => setCardHolder(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                    Card Number
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={16}
-                    placeholder="4242 4242 4242 4242"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, ""))}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm font-mono text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                      Expiration
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={5}
-                      placeholder="MM/YY"
-                      value={cardExpiry}
-                      onChange={(e) => setCardExpiry(handleFormatExpiry(e.target.value))}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm font-mono text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                      CVV
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      maxLength={3}
-                      placeholder="•••"
-                      value={cardCvv}
-                      onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ""))}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm font-mono text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full min-h-[48px] py-3.5 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[#FAF9F7] dark:text-[#141413] text-xs font-medium uppercase tracking-[0.14em] rounded-sm transition-colors cursor-pointer"
-              >
-                Authorize {formatNaira(finalTotal)}
-              </button>
-            </form>
+            <WhatsAppCheckoutForm
+              cart={cart}
+              subtotal={subtotal}
+              discountAmount={discountAmount}
+              appliedCode={appliedCode}
+              shippingFee={shippingFee}
+              finalTotal={finalTotal}
+              currentUser={currentUser}
+              userData={userData}
+              onOpenAuth={onOpenAuth}
+              onAddToast={onAddToast}
+              onOrderCreated={handleOrderCreated}
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -727,8 +605,8 @@ export default function Bag({
                 onClick={handleCheckout}
                 className="w-full min-h-[48px] py-3.5 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[#FAF9F7] dark:text-[#141413] text-xs font-medium uppercase tracking-[0.14em] rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
-                <CreditCard className="w-3.5 h-3.5" />
-                <span>Proceed to Checkout</span>
+                <MessageCircle className="w-4 h-4 text-[#25D366] dark:text-[#15803D]" />
+                <span>Proceed to WhatsApp Checkout</span>
               </button>
             </aside>
           </div>

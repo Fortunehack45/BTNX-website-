@@ -79,6 +79,12 @@ app.get("/api/whatsapp/webhook", (req: Request, res: Response) => {
 
 // Meta WhatsApp Cloud API incoming message handler
 app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
+  if (process.env.WHATSAPP_BOT_ENABLED !== "true") {
+    return res.status(200).json({
+      status: "paused",
+      message: "WhatsApp automated bot is currently paused for development.",
+    });
+  }
   try {
     const appSecret = process.env.META_APP_SECRET;
     if (!appSecret) {

@@ -218,7 +218,8 @@ app.delete("/api/admin/orders/:id", requireAdminAuth, async (req: Request, res: 
 app.delete("/api/admin/promos/:code", requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const { code } = req.params;
-    await deleteDoc(doc(db, "promos", code));
+    await deleteDoc(doc(db, "promoCodes", code)).catch(() => {});
+    await deleteDoc(doc(db, "promos", code)).catch(() => {});
     res.json({ success: true, message: `Promo code ${code} deleted.` });
   } catch (err: any) {
     res.status(500).json({ error: "Failed to delete promo", details: err.message });
@@ -498,6 +499,12 @@ app.get("/api/whatsapp/webhook", (req: Request, res: Response) => {
 });
 
 app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
+  if (process.env.WHATSAPP_BOT_ENABLED !== "true") {
+    return res.status(200).json({
+      status: "paused",
+      message: "WhatsApp automated bot is currently paused for development. Direct WhatsApp concierge checkout (+234 902 006 0736) remains active.",
+    });
+  }
   try {
     // Cryptographic validation of webhook payload from Meta
     if (process.env.META_APP_SECRET) {
