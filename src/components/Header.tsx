@@ -508,7 +508,7 @@ export default function Header({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="fixed inset-x-3 top-28 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-68 rounded-[20px] cc-glass-drawer p-2 z-50 overflow-hidden"
+                    className="fixed inset-x-3 top-28 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-68 rounded-[20px] cc-capsule-dark p-2 z-50 overflow-hidden"
                   >
                     <div className="px-3.5 py-3 border-b border-white/12">
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
