@@ -348,6 +348,78 @@
     background-size: 200% 100%;
   }
 
+  /* ZTTW Scroll-Linked Sticky Hero & Rising Sheet Effect */
+  .cc-hero-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 0;
+  }
+
+  .cc-hero {
+    --p: 0;
+    position: relative;
+    width: 100%;
+    height: calc(100svh - 44px);
+    min-height: 560px;
+    overflow: clip;
+    background: #0B0B0C;
+    color: #FFFFFF;
+    touch-action: pan-y;
+  }
+
+  .cc-hero.is-covered {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cc-hero__frame {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: inset(
+      calc(var(--p) * 5%)
+      calc(var(--p) * 3%)
+      calc(var(--p) * 5%)
+      round calc(var(--p) * 28px)
+    );
+    will-change: clip-path;
+  }
+
+  .cc-hero__media {
+    position: absolute;
+    inset: 0;
+    transform: scale(calc(1.1 - var(--p) * 0.1));
+    will-change: transform;
+  }
+
+  .cc-hero__content {
+    opacity: calc(1 - var(--p) * 1.6);
+    transform: translate3d(0, calc(var(--p) * -60px), 0);
+    will-change: transform, opacity;
+  }
+
+  .cc-hero__nav {
+    opacity: calc(1 - var(--p) * 2);
+    will-change: opacity;
+  }
+
+  .cc-tape-wrap {
+    position: relative;
+    z-index: 3;
+    margin-block: -26px;
+    padding-block: 26px;
+    pointer-events: none;
+    overflow-x: clip;
+  }
+
+  .cc-sheet {
+    position: relative;
+    z-index: 1;
+    margin-top: -28px;
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+  }
+
   /* Diagonal Strikethrough for Sold-Out Size Chips (Exact ZTTW Style) */
   .cc-size-soldout {
     position: relative;
@@ -440,6 +512,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cc-hero-sticky {
+    position: relative;
+  }
+  .cc-hero {
+    --p: 0 !important;
+  }
+  .cc-hero.is-covered {
+    opacity: 1;
+    pointer-events: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

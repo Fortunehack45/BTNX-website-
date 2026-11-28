@@ -76,6 +76,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
 
   const { slides, map: pinnedProductsMap } = useMemo(() => computeSlides(products), [products]);
 
@@ -92,6 +93,42 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
     return () => clearInterval(timer);
   }, [isPaused, totalSlides]);
 
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionQuery.matches) {
+      heroEl.style.setProperty("--p", "0");
+      heroEl.classList.remove("is-covered");
+      return;
+    }
+
+    let rafId: number | null = null;
+    const updateProgress = () => {
+      rafId = null;
+      const height = heroEl.offsetHeight || window.innerHeight || 1;
+      const p = Math.max(0, Math.min(1, window.scrollY / height));
+      heroEl.style.setProperty("--p", p.toFixed(4));
+      heroEl.classList.toggle("is-covered", p >= 0.999);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, []);
+
   const handleInspectSlide = () => {
     if (currentSlide.productId && onOpenProduct) {
       const target =
@@ -106,47 +143,51 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
   };
 
   return (
-    <div className="relative bg-[#0B0B0C] -mt-[70px] sm:-mt-[78px]">
-      {/* 1. Exact ZTTW Fullscreen Bleed Hero Carousel (GPU Composited, Priority LCP) */}
-      <section
-        id="hero-section"
-        onTouchStart={(e) => {
-          touchStartX.current = e.touches[0].clientX;
-        }}
-        onTouchEnd={(e) => {
-          if (touchStartX.current !== null) {
-            const delta = e.changedTouches[0].clientX - touchStartX.current;
-            if (Math.abs(delta) > 40) {
-              if (delta < 0) setActiveIndex((prev) => (prev + 1) % totalSlides);
-              else setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+    <>
+      <div className="cc-hero-sticky -mt-[70px] sm:-mt-[78px] bg-[#0B0B0C]">
+        {/* 1. Exact ZTTW Sticky Scroll-Inset Hero Carousel */}
+        <section
+          ref={heroRef}
+          id="hero-section"
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0].clientX;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current !== null) {
+              const delta = e.changedTouches[0].clientX - touchStartX.current;
+              if (Math.abs(delta) > 40) {
+                if (delta < 0) setActiveIndex((prev) => (prev + 1) % totalSlides);
+                else setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+              }
             }
-          }
-          touchStartX.current = null;
-        }}
-        className="relative w-full h-[84vh] sm:h-[90vh] lg:h-[93vh] min-h-[540px] bg-[#0B0B0C] overflow-hidden select-none"
-        aria-roledescription="carousel"
-        aria-label="BTNX featured drops"
-      >
-        <div onClick={handleInspectSlide} className="absolute inset-0 cursor-pointer">
-          <GalleryImage
-            key={currentSlide.id}
-            priority
-            src={currentSlide.image}
-            fallbackSrc={
-              currentSlide.productId ? LOCAL_PRODUCT_IMAGES[currentSlide.productId] : undefined
-            }
-            alt={currentSlide.alt}
-            id="hero-bg-img"
-            className="w-full h-full object-cover object-center"
-          />
-        </div>
+            touchStartX.current = null;
+          }}
+          className="cc-hero select-none"
+          aria-roledescription="carousel"
+          aria-label="BTNX featured drops"
+        >
+          <div onClick={handleInspectSlide} className="cc-hero__frame cursor-pointer">
+            <div className="cc-hero__media">
+              <GalleryImage
+                key={currentSlide.id}
+                priority
+                src={currentSlide.image}
+                fallbackSrc={
+                  currentSlide.productId ? LOCAL_PRODUCT_IMAGES[currentSlide.productId] : undefined
+                }
+                alt={currentSlide.alt}
+                id="hero-bg-img"
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
 
-        {/* Subtle Dark Editorial Scrims */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/80 via-[#0B0B0C]/18 to-[#0B0B0C]/25 pointer-events-none" />
+            {/* Subtle Dark Editorial Scrims */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/80 via-[#0B0B0C]/18 to-[#0B0B0C]/25 pointer-events-none" />
+          </div>
 
-        {/* Bottom-Left Headline + ZTTW Coin Pill CTA & Bottom-Right Progress Scrub Bars */}
-        <div className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1720px] mx-auto px-4 sm:px-7 lg:px-10 pb-12 sm:pb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="space-y-3 sm:space-y-4 max-w-2xl">
+          {/* Bottom-Left Headline + ZTTW Coin Pill CTA & Bottom-Right Progress Scrub Bars */}
+          <div className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1720px] mx-auto px-4 sm:px-7 lg:px-10 pb-12 sm:pb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="cc-hero__content space-y-3 sm:space-y-4 max-w-2xl">
             <div className="space-y-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">
                 {currentSlide.subtitle}
@@ -176,7 +217,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
           {/* ZTTW Bottom-Right 4-Bar Progress Scrubs + Pause Button */}
           {totalSlides > 1 && (
-            <div className="flex items-center gap-3 self-start sm:self-end">
+            <div className="cc-hero__nav flex items-center gap-3 self-start sm:self-end">
               <div className="flex items-center gap-2" role="group" aria-label="Hero slides">
                 {visibleSlides.map((slide, idx) => {
                   const active = idx === safeIndex;
@@ -216,13 +257,14 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
           )}
         </div>
       </section>
+      </div>
 
-      {/* 2. Exact ZTTW Tilted Brand Tape Marquee Overlapping the Hero/Sheet Seam */}
+      {/* 2. Exact ZTTW Tilted Brand Tape Marquee Gliding Over the Sticky Hero/Sheet Seam */}
       <div
         id="hero-marquee-bar"
-        className="relative z-20 -mt-5 -mb-5 overflow-hidden py-3 pointer-events-auto cc-marquee-wrap"
+        className="cc-tape-wrap cc-marquee-wrap"
       >
-        <div className="w-[106%] -ml-[3%] -rotate-[1.35deg] bg-[#0B0B0C] border-y border-white/15 py-2.5 sm:py-3 shadow-lg will-change-transform">
+        <div className="w-[106%] -ml-[3%] -rotate-[1.4deg] bg-[#0B0B0C] border-y border-white/15 py-2.5 sm:py-3 shadow-lg pointer-events-auto will-change-transform">
           <div className="cc-marquee-track items-center" style={{ ["--marquee-dur" as any]: "28s" }}>
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center shrink-0" aria-hidden={dup === 1}>
@@ -242,6 +284,6 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

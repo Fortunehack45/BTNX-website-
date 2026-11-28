@@ -242,7 +242,7 @@ export default function ZttwHomeSections({
   };
 
   return (
-    <div className="relative z-10 rounded-t-[28px] bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] overflow-hidden">
+    <div className="cc-sheet bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] overflow-x-clip">
       {/* SECTION 3: BEST SELLERS (4-Col ZTTW Square Grid) */}
       <section
         id="new-arrivals"
