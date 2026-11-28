@@ -63,7 +63,7 @@ export default function WhatsAppCheckoutForm({
   const [email, setEmail] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [city, setCity] = useState("");
-  const [stateRegion, setStateRegion] = useState("Osun State");
+  const [stateRegion, setStateRegion] = useState("Lagos State");
   const [postalCode, setPostalCode] = useState("");
   const [country, setCountry] = useState("Nigeria");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -112,11 +112,9 @@ export default function WhatsAppCheckoutForm({
     const resolvedState =
       userData?.shippingState ||
       saved?.state ||
-      (resolvedCity.toLowerCase().includes("lagos")
-        ? "Lagos State"
-        : resolvedCity.toLowerCase().includes("abuja")
+      (resolvedCity.toLowerCase().includes("abuja")
         ? "Abuja (FCT)"
-        : "Osun State");
+        : "Lagos State");
     const resolvedZip =
       userData?.shippingZip ||
       saved?.postalCode ||
@@ -202,7 +200,7 @@ export default function WhatsAppCheckoutForm({
       email: email.trim() || currentUser?.email || "",
       streetAddress: streetAddress.trim(),
       city: city.trim(),
-      state: stateRegion.trim() || "Osun State",
+      state: stateRegion.trim() || "Lagos State",
       postalCode: postalCode.trim(),
       country: country.trim() || "Nigeria",
       deliveryNotes: deliveryNotes.trim(),
@@ -376,8 +374,8 @@ export default function WhatsAppCheckoutForm({
       {/* Customer & Delivery Information Inputs */}
       <div className="space-y-3.5">
         <div>
-          <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-            <UserIcon className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+          <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
+            <UserIcon className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
             <span>Full Name *</span>
           </label>
           <input
@@ -388,14 +386,14 @@ export default function WhatsAppCheckoutForm({
             placeholder="e.g. Fortune Esho"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+            className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
           />
         </div>
 
         <div className={compact ? "space-y-3.5" : "grid grid-cols-1 sm:grid-cols-2 gap-3.5"}>
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-              <Phone className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+            <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
+              <Phone className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
               <span>Phone / WhatsApp Number *</span>
             </label>
             <input
@@ -406,13 +404,13 @@ export default function WhatsAppCheckoutForm({
               placeholder="e.g. +234 801 234 5678"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm font-mono text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+              className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm font-mono text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
             />
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-              <Mail className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+            <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
+              <Mail className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
               <span>Email Address</span>
             </label>
             <input
@@ -422,14 +420,14 @@ export default function WhatsAppCheckoutForm({
               placeholder="you@example.com (for receipt)"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+              className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-            <MapPin className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+          <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
+            <MapPin className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
             <span>Delivery Street Address &amp; Landmark *</span>
           </label>
           <input
@@ -440,13 +438,13 @@ export default function WhatsAppCheckoutForm({
             placeholder="House number, street name, nearest landmark"
             value={streetAddress}
             onChange={(e) => setStreetAddress(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+            className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
           />
         </div>
 
         <div className={compact ? "space-y-3.5" : "grid grid-cols-1 sm:grid-cols-2 gap-3.5"}>
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+            <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
               City / Town *
             </label>
             <input
@@ -454,15 +452,15 @@ export default function WhatsAppCheckoutForm({
               name="address-level2"
               autoComplete="address-level2"
               required
-              placeholder="e.g. Osogbo, Lekki, Ikeja"
+              placeholder="e.g. Lekki, Ikeja, Abuja"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+              className="w-full min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+            <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
               State / Location *
             </label>
             <CustomSelect
@@ -476,21 +474,21 @@ export default function WhatsAppCheckoutForm({
 
         <div className="grid grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+            <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
               Postal Code (Optional)
             </label>
             <input
               type="text"
               name="postal-code"
               autoComplete="postal-code"
-              placeholder="e.g. 230212"
+              placeholder="e.g. 100001"
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
-              className="w-full min-h-[42px] px-3.5 py-2 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-xs font-mono text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none"
+              className="w-full min-h-[42px] px-4 py-2 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-xs font-mono text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+            <label className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
               Country
             </label>
             <input
@@ -499,14 +497,14 @@ export default function WhatsAppCheckoutForm({
               autoComplete="country-name"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
-              className="w-full min-h-[42px] px-3.5 py-2 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+              className="w-full min-h-[42px] px-4 py-2 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-xs text-[#0B0B0C] dark:text-[#F3F2EE] outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-            <FileText className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+          <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5">
+            <FileText className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
             <span>Delivery Notes / Instructions (Optional)</span>
           </label>
           <textarea
@@ -514,16 +512,16 @@ export default function WhatsAppCheckoutForm({
             placeholder="Preferred delivery window, gate pass instructions, or gift note..."
             value={deliveryNotes}
             onChange={(e) => setDeliveryNotes(e.target.value)}
-            className="w-full p-3 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-xs text-[#141413] dark:text-[#F3F1EC] placeholder-[#8C877D] outline-none resize-none"
+            className="w-full p-3.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-xs text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B]/70 dark:placeholder-white/40 outline-none resize-none"
           />
         </div>
       </div>
 
       {/* Attached Product Links Summary */}
-      <div className="p-3.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm space-y-2">
-        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62]">
-          <span>Attached Product Links ({cart.length})</span>
-          <span>Included in WhatsApp Message</span>
+      <div className="p-3.5 bg-[#EFEBE3] dark:bg-white/[0.05] border border-[#D8D5CD] dark:border-white/12 rounded-2xl space-y-2">
+        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.1em] text-[#62605B] dark:text-white/65">
+          <span>ATTACHED PRODUCT LINKS ({cart.length})</span>
+          <span>INCLUDED IN WHATSAPP</span>
         </div>
         <div className="space-y-1.5 max-h-28 overflow-y-auto">
           {cart.map((item) => (
@@ -531,14 +529,14 @@ export default function WhatsAppCheckoutForm({
               key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
               className="flex items-center justify-between gap-2 text-xs"
             >
-              <span className="truncate text-[#141413] dark:text-[#F3F1EC] font-medium">
+              <span className="truncate text-[#0B0B0C] dark:text-[#F3F2EE] font-medium">
                 {item.quantity}× {item.product.name} ({item.selectedSize || "M"} · {item.selectedColor || "Default"})
               </span>
               <a
                 href={buildProductShareUrl(item.product.id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[10px] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] shrink-0"
+                className="inline-flex items-center gap-1 font-mono text-[10px] text-[#62605B] dark:text-white/60 hover:text-[#0B0B0C] dark:hover:text-white shrink-0"
               >
                 <span>/product/{item.product.id}</span>
                 <ExternalLink className="w-2.5 h-2.5" />
@@ -549,16 +547,16 @@ export default function WhatsAppCheckoutForm({
       </div>
 
       {/* Save for Future Autofill Toggle */}
-      <label className="flex items-center gap-2.5 text-xs text-[#66625B] dark:text-[#A7A299] cursor-pointer select-none">
+      <label className="flex items-center gap-2.5 text-xs text-[#62605B] dark:text-white/70 cursor-pointer select-none">
         <button
           type="button"
           role="checkbox"
           aria-checked={saveForNextTime}
           onClick={() => setSaveForNextTime((v) => !v)}
-          className={`w-4 h-4 rounded-xs border flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+          className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
             saveForNextTime
-              ? "bg-[#141413] dark:bg-[#F3F1EC] border-[#141413] dark:border-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413]"
-              : "bg-white dark:bg-[#191816] border-[#C8C3B8] dark:border-[#3A3731]"
+              ? "bg-[#0B0B0C] dark:bg-[#F3F2EE] border-[#0B0B0C] dark:border-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C]"
+              : "bg-white dark:bg-[#141416] border-[#D8D5CD] dark:border-white/25"
           }`}
         >
           {saveForNextTime && <Check className="w-3 h-3" />}
@@ -576,8 +574,8 @@ export default function WhatsAppCheckoutForm({
         <span>SUBMIT &amp; PAY ON WHATSAPP ({formatNaira(finalTotal)})</span>
       </button>
 
-      <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] text-center">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#966830] dark:text-[#C89B62] shrink-0" />
+      <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#62605B] dark:text-white/55 text-center">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0" />
         <span>Redirects to Official BTNX Concierge · {BTNX_WHATSAPP_DISPLAY}</span>
       </div>
     </form>

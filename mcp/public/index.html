@@ -3,118 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BTNX Store — Remote Model Context Protocol (MCP) Server</title>
+  <title>BTNX — Remote Model Context Protocol (MCP) Server</title>
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #111110;
-      color: #F3F1EC;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0B0B0C;
+      color: #F3F2EE;
+      font-family: 'Karla', -apple-system, BlinkMacSystemFont, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 24px 16px;
       line-height: 1.5;
     }
     .card {
       max-width: 720px;
       width: 100%;
-      background: #191816;
-      border: 1px solid #2C2A26;
-      border-radius: 4px;
-      padding: 36px 32px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 36px 30px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
     }
     .header-sub {
-      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
       text-transform: uppercase;
-      letter-spacing: 0.18em;
-      color: #C89B62;
+      letter-spacing: 0.14em;
+      color: #FFCF00;
       font-weight: 600;
       margin-bottom: 6px;
     }
     h1 {
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-      color: #FAF9F7;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      margin-bottom: 10px;
+      color: #F3F2EE;
     }
     p.lead {
-      font-size: 13px;
-      color: #A7A299;
-      margin-bottom: 24px;
+      font-size: 13.5px;
+      color: rgba(243, 242, 238, 0.72);
+      margin-bottom: 22px;
     }
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(37, 211, 102, 0.12);
-      border: 1px solid rgba(37, 211, 102, 0.3);
-      color: #25D366;
-      font-size: 11px;
+      background: #F3F2EE;
+      color: #0B0B0C;
+      font-size: 10.5px;
+      font-weight: 700;
       font-family: 'IBM Plex Mono', monospace;
-      padding: 6px 12px;
-      border-radius: 2px;
+      padding: 6px 14px;
+      border-radius: 999px;
       margin-bottom: 24px;
     }
     .status-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #25D366;
-      box-shadow: 0 0 10px #25D366;
+      background: #16a34a;
     }
     .section-title {
-      font-size: 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
       text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: #A7A299;
+      letter-spacing: 0.14em;
+      color: rgba(243, 242, 238, 0.55);
       font-weight: 600;
       margin-top: 24px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #2C2A26;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       padding-bottom: 6px;
     }
-    .code-container {
-      position: relative;
-      margin-bottom: 16px;
-    }
+    .code-container { position: relative; margin-bottom: 16px; }
     .code-block {
-      background: #111110;
-      border: 1px solid #2C2A26;
-      border-radius: 3px;
-      padding: 14px;
+      background: #0B0B0C;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
       font-family: 'IBM Plex Mono', monospace;
       font-size: 12px;
-      color: #FAF9F7;
+      color: #F3F2EE;
       overflow-x: auto;
     }
     .copy-btn {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      background: #2C2A26;
-      border: 1px solid #444;
-      color: #FAF9F7;
+      top: 10px;
+      right: 10px;
+      background: #F3F2EE;
+      border: none;
+      color: #0B0B0C;
       font-size: 10px;
-      padding: 4px 8px;
-      border-radius: 2px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
       cursor: pointer;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      font-family: inherit;
+      letter-spacing: 0.08em;
+      font-family: 'IBM Plex Mono', monospace;
     }
-    .copy-btn:hover {
-      background: #C89B62;
-      color: #111110;
-    }
+    .copy-btn:hover { background: #FFCF00; }
     .tool-list {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -123,79 +122,94 @@
     }
     @media (max-width: 600px) {
       .tool-list { grid-template-columns: 1fr; }
-      .card { padding: 24px 20px; }
+      .card { padding: 26px 20px; }
+      h1 { font-size: 26px; }
     }
     .tool-item {
-      background: #141413;
-      border: 1px solid #2C2A26;
-      padding: 12px 14px;
-      border-radius: 2px;
+      background: #0B0B0C;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 14px;
+      border-radius: 16px;
       font-size: 12px;
       font-family: 'IBM Plex Mono', monospace;
-      color: #C89B62;
+      color: #F3F2EE;
+      font-weight: 600;
     }
     .tool-desc {
       display: block;
-      font-size: 11px;
-      color: #A7A299;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      margin-top: 3px;
+      font-size: 11.5px;
+      color: rgba(243, 242, 238, 0.65);
+      font-family: 'Karla', sans-serif;
+      font-weight: 400;
+      margin-top: 4px;
     }
     .footer-link {
-      display: inline-block;
-      margin-top: 16px;
-      color: #C89B62;
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      background: #F3F2EE;
+      color: #0B0B0C;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 11.5px;
       text-decoration: none;
-      font-weight: 600;
-      letter-spacing: 0.05em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
     }
-    .footer-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="header-sub">BTNX Store · Osun Atelier &amp; Logistics</div>
-    <h1>Remote Model Context Protocol (MCP) Server</h1>
-    <p class="lead">Connect your AI assistants (Claude, Cursor, ChatGPT) directly to the BTNX fashion inventory, real-time tracking, customer service desk, and order management engine.</p>
+    <div class="header-sub">BTNX TO THE WORLD · REMOTE MCP CONNECTOR</div>
+    <h1>BTNX AI COMMERCE SERVER</h1>
+    <p class="lead">Connect Claude, ChatGPT, and Cursor directly to the live BTNX catalog, bi-directional shopping bag, official digital receipts, and nationwide shipment tracking.</p>
     
     <div class="status-badge">
       <span class="status-dot"></span>
-      <span>ACTIVE &amp; OPERATIONAL · VERCEL SERVERLESS</span>
+      <span>ACTIVE &amp; OPERATIONAL · STREAMABLE HTTP + OAUTH</span>
     </div>
 
-    <div class="section-title">Available Agentic Tools</div>
+    <div class="section-title">AVAILABLE AGENTIC TOOLS</div>
     <div class="tool-list">
       <div class="tool-item">
         btnx_list_catalog
-        <span class="tool-desc">Search pieces, stock levels &amp; prices in ₦ Naira</span>
+        <span class="tool-desc">Search all BTNX pieces, stock levels &amp; prices in ₦ Naira</span>
       </div>
       <div class="tool-item">
-        btnx_track_parcel
-        <span class="tool-desc">Live dispatch &amp; courier status from Osun hub</span>
+        btnx_get_cart / btnx_add_to_cart
+        <span class="tool-desc">Bi-directional shopping bag synced live with BTNX Store</span>
       </div>
       <div class="tool-item">
         btnx_create_customer_order
-        <span class="tool-desc">Authorize &amp; stage orders with instant invoices</span>
+        <span class="tool-desc">Stage WhatsApp Concierge orders with instant digital receipts</span>
       </div>
       <div class="tool-item">
-        btnx_query_client_support
-        <span class="tool-desc">Read and update live customer care tickets</span>
+        btnx_get_invoice / btnx_list_my_orders
+        <span class="tool-desc">Interactive BTNX order &amp; receipt cards</span>
       </div>
       <div class="tool-item">
-        btnx_get_invoice
-        <span class="tool-desc">Generate official VAT &amp; dispatch invoices</span>
+        btnx_track_parcel
+        <span class="tool-desc">Live 4-stage nationwide courier tracking</span>
       </div>
       <div class="tool-item">
         btnx_check_promo_code
-        <span class="tool-desc">Validate vouchers &amp; eligible discounts</span>
+        <span class="tool-desc">Validate promo codes &amp; eligible discounts</span>
       </div>
     </div>
 
-    <div class="section-title">Claude Desktop &amp; Cursor Config</div>
-    <p style="font-size: 11px; color: #A7A299; margin-bottom: 8px;">Add to your <code>claude_desktop_config.json</code> (%APPDATA%\Claude\claude_desktop_config.json):</p>
+    <div class="section-title">CLAUDE.AI &amp; CHATGPT CUSTOM CONNECTOR</div>
+    <div class="code-block" style="margin-bottom: 16px;">
+      <span style="opacity: 0.65;">Name:</span> BTNX Luxury Store<br />
+      <span style="opacity: 0.65;">Server URL:</span> <strong style="color: #FFCF00;">https://btnx-website-mcp.vercel.app/mcp</strong><br />
+      <span style="opacity: 0.65;">Transport:</span> Streamable HTTP (OAuth 2.0 + Personal AI Key)
+    </div>
+
+    <div class="section-title">CLAUDE DESKTOP &amp; CURSOR CONFIG</div>
     <div class="code-container">
-      <button class="copy-btn" onclick="copyConfig()">Copy JSON</button>
+      <button class="copy-btn" onclick="copyConfig()">COPY JSON</button>
       <pre class="code-block" id="configJson">{
   "mcpServers": {
     "btnx-store": {
@@ -203,24 +217,14 @@
       "args": [
         "-y",
         "mcp-remote@latest",
-        "https://btnx-website-mcp.vercel.app/sse"
+        "https://btnx-website-mcp.vercel.app/mcp"
       ]
     }
   }
 }</pre>
     </div>
 
-    <div class="section-title">Claude.ai (Web) Custom Connector</div>
-    <p style="font-size: 11px; color: #A7A299; margin-bottom: 8px;">In Claude.ai &rarr; Settings &rarr; Connectors &rarr; Add Custom Connector:</p>
-    <div class="code-block" style="margin-bottom: 16px;">
-      <span style="color: #A7A299;">Name:</span> BTNX Store<br />
-      <span style="color: #A7A299;">Server URL:</span> <strong style="color: #C89B62;">https://btnx-website-mcp.vercel.app/mcp</strong><br />
-      <span style="color: #A7A299;">Transport:</span> Streamable HTTP or SSE (<code>https://btnx-website-mcp.vercel.app/sse</code>)
-    </div>
-
-    <div style="text-align: center; margin-top: 16px;">
-      <a href="/" class="footer-link">&larr; Return to BTNX Storefront</a>
-    </div>
+    <a href="https://btnx-website-k3he.vercel.app" class="footer-link">OPEN BTNX STOREFRONT &rarr;</a>
   </div>
 
   <script>
@@ -228,7 +232,7 @@
       var text = document.getElementById('configJson').innerText;
       navigator.clipboard.writeText(text);
       var btn = document.querySelector('.copy-btn');
-      btn.innerText = 'COPIED!';
+      btn.innerText = 'COPIED';
       setTimeout(function() { btn.innerText = 'COPY JSON'; }, 2000);
     }
   </script>

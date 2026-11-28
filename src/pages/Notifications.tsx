@@ -21,6 +21,7 @@ import {
 import { AppNotification, isNotificationUnread } from "../hooks/useNotifications";
 import { Order } from "../types";
 import { formatNaira } from "../utils/currency";
+import { LOCAL_PRODUCT_IMAGES } from "../data";
 import GalleryImage from "../components/GalleryImage";
 import { NotificationRowSkeleton, SkeletonBlock } from "../components/StoreSkeleton";
 
@@ -43,11 +44,11 @@ interface NotificationsProps {
 type FilterKey = "all" | "unread" | "order_status" | "promo" | "new_arrival";
 
 const FILTER_TABS: { key: FilterKey; label: string; mobileLabel: string }[] = [
-  { key: "all", label: "All", mobileLabel: "All" },
-  { key: "unread", label: "Unread", mobileLabel: "Unread" },
-  { key: "order_status", label: "Orders", mobileLabel: "Orders" },
-  { key: "promo", label: "Promos", mobileLabel: "Promos" },
-  { key: "new_arrival", label: "Drops", mobileLabel: "New" },
+  { key: "all", label: "ALL", mobileLabel: "ALL" },
+  { key: "unread", label: "UNREAD", mobileLabel: "NEW" },
+  { key: "order_status", label: "ORDERS", mobileLabel: "ORDERS" },
+  { key: "promo", label: "CODES", mobileLabel: "CODES" },
+  { key: "new_arrival", label: "DROPS", mobileLabel: "DROPS" },
 ];
 
 export default function Notifications({
@@ -104,7 +105,11 @@ export default function Notifications({
   }, [selectedId, notifications, filteredNotifications]);
 
   useEffect(() => {
-    if (selectedNotification && currentUser && isNotificationUnread(selectedNotification, currentUser.uid)) {
+    if (
+      selectedNotification &&
+      currentUser &&
+      isNotificationUnread(selectedNotification, currentUser.uid)
+    ) {
       onMarkAsRead(selectedNotification);
     }
   }, [selectedNotification, currentUser, onMarkAsRead]);
@@ -121,25 +126,13 @@ export default function Notifications({
   const getTypeMeta = (type: string) => {
     switch (type) {
       case "order_status":
-        return {
-          label: "Order Update",
-          icon: <Truck className="w-4 h-4 text-[#141413] dark:text-[#F3F1EC]" />,
-        };
+        return { label: "ORDER UPDATE", icon: <Truck className="w-4 h-4" /> };
       case "promo":
-        return {
-          label: "Promo Offer",
-          icon: <Percent className="w-4 h-4 text-[#966830] dark:text-[#C89B62]" />,
-        };
+        return { label: "PROMO CODE", icon: <Percent className="w-4 h-4" /> };
       case "new_arrival":
-        return {
-          label: "New Drop",
-          icon: <Tag className="w-4 h-4 text-[#141413] dark:text-[#F3F1EC]" />,
-        };
+        return { label: "NEW DROP", icon: <Tag className="w-4 h-4" /> };
       default:
-        return {
-          label: "Store Notice",
-          icon: <Bell className="w-4 h-4 text-[#66625B] dark:text-[#A7A299]" />,
-        };
+        return { label: "BTNX ALERT", icon: <Bell className="w-4 h-4" /> };
     }
   };
 
@@ -164,7 +157,7 @@ export default function Notifications({
   const formatFullDateTime = (dateString: string) => {
     try {
       const date = new Date(dateString);
-      if (Number.isNaN(date.getTime())) return "Recent Dispatch";
+      if (Number.isNaN(date.getTime())) return "Recent";
       return date.toLocaleString("en-GB", {
         day: "2-digit",
         month: "short",
@@ -173,7 +166,7 @@ export default function Notifications({
         minute: "2-digit",
       });
     } catch {
-      return "Recent Dispatch";
+      return "Recent";
     }
   };
 
@@ -207,94 +200,84 @@ export default function Notifications({
     const promoCode = extractPromoCode(notif);
 
     return (
-      <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm overflow-hidden">
-        {/* Inspector Header */}
-        <div className="p-5 sm:p-7 border-b border-[#E6E2DA] dark:border-[#2C2A26] space-y-4">
+      <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[22px] overflow-hidden">
+        <div className="p-5 sm:p-7 border-b border-[#D8D5CD] dark:border-white/10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 border border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#22211E] rounded-sm flex items-center justify-center">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#EFEBE3] dark:bg-white/10 flex items-center justify-center">
                 {meta.icon}
               </div>
               <div>
-                <span className="text-[10px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block">
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 block">
                   {meta.label}
                 </span>
-                <span className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299]">
+                <span className="font-mono text-[11px] text-[#62605B] dark:text-white/50">
                   {formatRelativeTime(notif.createdAt)}
                 </span>
               </div>
             </div>
 
             <span
-              className={`px-3 py-1 rounded-sm font-mono text-[10px] uppercase tracking-[0.12em] border ${
+              className={`px-3 py-1 rounded-full font-mono text-[10px] font-bold uppercase ${
                 isUnread
-                  ? "border-[#966830]/40 dark:border-[#C89B62]/40 bg-[#FAF9F7] dark:bg-[#22211E] text-[#966830] dark:text-[#C89B62]"
-                  : "border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#22211E] text-[#66625B] dark:text-[#A7A299]"
+                  ? "bg-[#FFCF00] text-[#0B0B0C]"
+                  : "bg-[#EFEBE3] dark:bg-white/10 text-[#62605B] dark:text-white/60"
               }`}
             >
-              {isUnread ? "Unread" : "Read"}
+              {isUnread ? "UNREAD" : "READ"}
             </span>
           </div>
 
-          <h2 className="font-display text-2xl sm:text-3xl font-medium text-[#141413] dark:text-[#F3F1EC] leading-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em] leading-tight">
             {notif.title}
           </h2>
         </div>
 
-        {/* Full Message & Metadata Grid */}
         <div className="p-5 sm:p-7 space-y-6">
-          <div className="p-5 bg-[#FAF9F7] dark:bg-[#111110] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm">
-            <p className="text-sm sm:text-[15px] text-[#141413] dark:text-[#F3F1EC] leading-relaxed">
-              {notif.message}
-            </p>
+          <div className="p-5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/10 rounded-2xl">
+            <p className="text-sm sm:text-[15px] leading-relaxed">{notif.message}</p>
           </div>
 
-          {/* Complete Technical Details */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7]/60 dark:bg-[#22211E]/60 space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
+            <div className="p-3.5 rounded-2xl border border-[#D8D5CD] dark:border-white/10 bg-[#F3F2EE]/50 dark:bg-white/[0.03] space-y-1">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55">
                 <Clock className="w-3 h-3" />
-                Received
+                RECEIVED
               </span>
-              <p className="font-mono text-[#141413] dark:text-[#F3F1EC] text-[11px]">
-                {formatFullDateTime(notif.createdAt)}
-              </p>
+              <p className="font-mono text-[11px]">{formatFullDateTime(notif.createdAt)}</p>
             </div>
 
-            <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7]/60 dark:bg-[#22211E]/60 space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
+            <div className="p-3.5 rounded-2xl border border-[#D8D5CD] dark:border-white/10 bg-[#F3F2EE]/50 dark:bg-white/[0.03] space-y-1">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55">
                 <Radio className="w-3 h-3" />
-                Channel
+                CHANNEL
               </span>
-              <p className="text-[#141413] dark:text-[#F3F1EC] font-medium">
-                {notif.userId === "broadcast" ? "Store Announcement" : "Account Alert"}
+              <p className="font-display text-xs font-bold uppercase">
+                {notif.userId === "broadcast" ? "DROP BROADCAST" : "ACCOUNT ALERT"}
               </p>
             </div>
 
-            <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7]/60 dark:bg-[#22211E]/60 space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
+            <div className="p-3.5 rounded-2xl border border-[#D8D5CD] dark:border-white/10 bg-[#F3F2EE]/50 dark:bg-white/[0.03] space-y-1">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55">
                 <ShieldCheck className="w-3 h-3" />
-                Notice ID
+                NOTICE ID
               </span>
-              <p className="font-mono text-[#141413] dark:text-[#F3F1EC] text-[11px] truncate">
-                {notif.id}
-              </p>
+              <p className="font-mono text-[11px] truncate">{notif.id}</p>
             </div>
           </div>
 
-          {/* Enriched Order Context Card */}
           {matchedOrder ? (
-            <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-5 space-y-4 bg-[#FAF9F7] dark:bg-[#22211E]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3.5">
+            <div className="border border-[#D8D5CD] dark:border-white/12 rounded-2xl p-5 space-y-4 bg-[#F3F2EE]/60 dark:bg-[#0B0B0C]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D5CD] dark:border-white/10 pb-3.5">
                 <div>
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62] font-medium block">
-                    Linked Order Record
+                  <span className="font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55 block">
+                    LINKED ORDER
                   </span>
-                  <p className="font-mono text-sm font-semibold text-[#141413] dark:text-[#F3F1EC] mt-0.5">
+                  <p className="font-mono text-sm font-bold mt-0.5">
                     #{matchedOrder.id} · {matchedOrder.status}
                   </p>
                 </div>
-                <span className="font-mono text-sm font-semibold text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+                <span className="font-mono text-sm font-bold tabular-nums">
                   {formatNaira(matchedOrder.total)}
                 </span>
               </div>
@@ -302,139 +285,127 @@ export default function Notifications({
               <div className="space-y-3">
                 {matchedOrder.items.map((item, idx) => (
                   <div key={`${item.product?.id || idx}-${idx}`} className="flex items-center gap-3.5">
-                    <div className="w-12 h-14 bg-[#F4F1EC] dark:bg-[#191816] rounded-sm overflow-hidden shrink-0">
+                    <div className="w-14 h-14 bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden shrink-0">
                       <GalleryImage
                         src={item.product?.image || ""}
-                        alt={item.product?.name || "Garment"}
+                        fallbackSrc={
+                          item.product?.id ? LOCAL_PRODUCT_IMAGES[item.product.id] : undefined
+                        }
+                        alt={item.product?.name || "Piece"}
                         className="w-full h-full object-cover"
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                      <p className="font-display text-xs font-bold uppercase truncate">
                         {item.product?.name}
                       </p>
-                      <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] mt-0.5">
-                        Size {item.size} · {item.color} · Qty {item.quantity}
+                      <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 mt-0.5">
+                        SIZE {item.size} · {item.color} · QTY {item.quantity}
                       </p>
                     </div>
-                    <span className="font-mono text-xs text-[#141413] dark:text-[#F3F1EC] tabular-nums shrink-0">
+                    <span className="font-mono text-xs font-bold tabular-nums shrink-0">
                       {formatNaira((item.product?.price || 0) * item.quantity)}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex flex-wrap gap-2.5">
+              <div className="pt-3 border-t border-[#D8D5CD] dark:border-white/10 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => navigate(`/track?order=${encodeURIComponent(matchedOrder.id)}`)}
-                  className="min-h-[42px] px-4 py-2 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Truck className="w-3.5 h-3.5" />
-                  <span>Track Shipment</span>
+                  <span>TRACK PARCEL</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onViewInvoice(matchedOrder)}
-                  className="min-h-[42px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  <span>View Invoice</span>
+                  <span>RECEIPT</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onDownloadInvoice(matchedOrder)}
-                  className="min-h-[42px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
+                  <span>DOWNLOAD</span>
                 </button>
                 <button
                   type="button"
                   onClick={onOpenOrders}
-                  className="min-h-[42px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-white dark:bg-[#191816] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-10 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Order History</span>
+                  <span>ALL ORDERS</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           ) : orderRef ? (
-            <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-4 bg-[#FAF9F7] dark:bg-[#22211E] flex flex-wrap items-center justify-between gap-3">
+            <div className="border border-[#D8D5CD] dark:border-white/12 rounded-2xl p-4 bg-[#F3F2EE] dark:bg-[#0B0B0C] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                  Order Reference
+                <span className="font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55 block">
+                  ORDER REF
                 </span>
-                <span className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC]">
-                  #{orderRef} · Tracking TRK-{orderRef.replace(/^(KB-|BX-)/, "")}
+                <span className="font-mono text-xs font-bold">
+                  #{orderRef} · TRK-{orderRef.replace(/^(KB-|BX-)/, "")}
                 </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/track?order=${encodeURIComponent(orderRef)}`)}
+                className="h-9 px-4 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Truck className="w-3.5 h-3.5" />
+                <span>TRACK</span>
+              </button>
+            </div>
+          ) : null}
+
+          {promoCode && (
+            <div className="rounded-2xl p-5 bg-[#0B0B0C] text-[#F3F2EE] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[#FFCF00] block">
+                  ACTIVE VOUCHER CODE
+                </span>
+                <p className="font-mono text-lg font-bold tracking-[0.12em] mt-1">{promoCode}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate(`/track?order=${encodeURIComponent(orderRef)}`)}
-                  className="min-h-[38px] px-4 py-2 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Truck className="w-3.5 h-3.5" />
-                  <span>Track Shipment</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenOrders}
-                  className="min-h-[38px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Orders</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Promo Action Context */}
-          {promoCode && (
-            <div className="border border-[#966830]/35 dark:border-[#C89B62]/35 rounded-sm p-5 bg-[#FAF9F7] dark:bg-[#22211E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-[10px] uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62] font-medium block">
-                  Promo Code
-                </span>
-                <p className="font-mono text-base font-semibold text-[#141413] dark:text-[#F3F1EC] tracking-[0.14em] mt-1">
-                  {promoCode}
-                </p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
                   onClick={() => handleCopyCode(promoCode)}
-                  className="min-h-[42px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-4 rounded-full border border-white/25 hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedCode === promoCode ? (
-                    <Check className="w-3.5 h-3.5 text-[#966830] dark:text-[#C89B62]" />
+                    <Check className="w-3.5 h-3.5 text-[#FFCF00]" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
-                  <span>{copiedCode === promoCode ? "Copied" : "Copy"}</span>
+                  <span>{copiedCode === promoCode ? "COPIED" : "COPY"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onApplyPromoToBag(promoCode)}
-                  className="min-h-[42px] px-4 py-2 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-4 rounded-full bg-[#FFCF00] text-[#0B0B0C] font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Apply to Bag</span>
+                  <span>APPLY TO BAG</span>
                 </button>
               </div>
             </div>
           )}
 
-          {/* New Arrival Action */}
           {notif.type === "new_arrival" && (
-            <div className="pt-2">
-              <Link
-                to="/shop"
-                className="min-h-[44px] px-5 py-2.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-xs font-medium uppercase tracking-[0.14em] rounded-sm inline-flex items-center gap-2 transition-colors"
-              >
-                <span>Explore Seasonal Catalog</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+            <div className="pt-1">
+              <Link to="/shop" className="cc-btn-dark dark:bg-[#F3F2EE] dark:text-[#0B0B0C]">
+                <span>CHECK OUT THE DROP</span>
+                <span className="cc-coin dark:!bg-[#0B0B0C] dark:!text-[#F3F2EE]">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
               </Link>
             </div>
           )}
@@ -444,36 +415,35 @@ export default function Notifications({
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] pb-20 lg:pb-0">
-      {/* ZTTW Page Header */}
-      <div className="border-b border-[#D8D5CD] dark:border-white/14">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] pb-20 lg:pb-16">
+      <div className="border-b border-[#D8D5CD] dark:border-white/12">
         <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 sm:pt-10 sm:pb-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
             <div className="space-y-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 block">
-                CLIENT UPDATES
+                BTNX INBOX · LIVE ALERTS
               </span>
               <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[-0.035em] leading-none">
-                NOTIFICATIONS
+                DROP ALERTS &amp; UPDATES
               </h1>
               <p className="text-sm text-[#62605B] dark:text-white/65 max-w-lg leading-relaxed">
-                Real-time order confirmations, courier dispatch milestones, and seasonal release alerts.
+                Live order updates, tracking pings, and early-access promo codes in one feed.
               </p>
             </div>
 
             {currentUser && (
               <div className="flex items-center gap-3 shrink-0">
-                <span className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                  <strong className="text-[#141413] dark:text-[#F3F1EC]">{unreadCount}</strong> Unread
+                <span className="font-mono text-xs text-[#62605B] dark:text-white/60 tabular-nums">
+                  <strong className="text-[#0B0B0C] dark:text-white">{unreadCount}</strong> UNREAD
                 </span>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={onMarkAllAsRead}
-                    className="min-h-[40px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-[#FAF9F7] dark:bg-[#22211E] text-xs font-medium uppercase tracking-[0.12em] text-[#141413] dark:text-[#F3F1EC] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-10 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
-                    <span>Mark All Read</span>
+                    <span>MARK ALL READ</span>
                   </button>
                 )}
               </div>
@@ -482,66 +452,69 @@ export default function Notifications({
         </div>
       </div>
 
-      {/* Main Inbox Workspace */}
-      <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12">
-        {!currentUser ? (
-          <div className="py-20 px-6 text-center bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm max-w-xl mx-auto space-y-4">
-            <Lock className="w-7 h-7 text-[#66625B] dark:text-[#A7A299] mx-auto stroke-[1.25]" />
-            <h2 className="font-display text-3xl text-[#141413] dark:text-[#F3F1EC]">
-              Client Access Required
-            </h2>
-            <p className="text-sm text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-              Sign in to view your order confirmations, shipping notices, and store offers.
-            </p>
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="min-h-[46px] px-7 py-3 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-xs font-medium uppercase tracking-[0.14em] rounded-sm transition-colors cursor-pointer"
-            >
-              Sign In
-            </button>
-          </div>
-        ) : isLoading && notifications.length === 0 ? (
+      <section className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {isLoading && notifications.length === 0 ? (
           <div className="space-y-6" aria-busy="true" aria-label="Loading notifications">
-            <SkeletonBlock className="h-[44px] w-full sm:w-96" />
+            <SkeletonBlock className="h-[44px] w-full sm:w-96 rounded-full" />
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-              <div className="lg:col-span-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+              <div className="lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] divide-y divide-[#D8D5CD] dark:divide-white/10">
                 {[0, 1, 2, 3].map((row) => (
                   <NotificationRowSkeleton key={row} />
                 ))}
               </div>
-              <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-8 space-y-5">
+              <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] p-8 space-y-5">
                 <SkeletonBlock className="h-3 w-24" />
                 <SkeletonBlock className="h-8 w-3/4" />
                 <div className="space-y-2 pt-2">
                   <SkeletonBlock className="h-3.5 w-full" />
                   <SkeletonBlock className="h-3.5 w-11/12" />
-                  <SkeletonBlock className="h-3.5 w-3/4" />
                 </div>
               </div>
             </div>
           </div>
-        ) : notifications.length === 0 ? (
-          <div className="py-20 px-6 text-center bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm space-y-4">
-            <Bell className="w-8 h-8 text-[#66625B] dark:text-[#A7A299] mx-auto stroke-[1.25]" />
-            <h2 className="font-display text-3xl text-[#141413] dark:text-[#F3F1EC]">
-              All Caught Up
-            </h2>
-            <p className="text-sm text-[#66625B] dark:text-[#A7A299] max-w-md mx-auto">
-              Order updates, delivery tracking, and new drop alerts will show up here.
+        ) : !currentUser ? (
+          <div className="py-20 px-6 text-center bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[22px] max-w-xl mx-auto space-y-4">
+            <Lock className="w-7 h-7 text-[#62605B] dark:text-white/50 mx-auto stroke-[1.5]" />
+            <h2 className="font-display text-3xl font-bold uppercase">SIGN IN TO TAP IN</h2>
+            <p className="text-sm text-[#62605B] dark:text-white/65 leading-relaxed">
+              Log in to see your order updates, tracking pings, and member-only drop codes.
             </p>
-            <button
-              type="button"
-              onClick={() => navigate("/shop")}
-              className="min-h-[46px] px-7 py-3 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-xs font-medium uppercase tracking-[0.14em] rounded-sm transition-colors cursor-pointer"
-            >
-              Browse Catalog
-            </button>
+            <div>
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="cc-btn-dark dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+              >
+                <span>SIGN IN</span>
+                <span className="cc-coin dark:!bg-[#0B0B0C] dark:!text-[#F3F2EE]">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="py-20 px-6 text-center bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[22px] space-y-4">
+            <Bell className="w-8 h-8 text-[#62605B] dark:text-white/50 mx-auto stroke-[1.5]" />
+            <h2 className="font-display text-3xl font-bold uppercase">ALL CAUGHT UP</h2>
+            <p className="text-sm text-[#62605B] dark:text-white/65 max-w-md mx-auto">
+              Order updates, courier scans, and new drop alerts will land right here.
+            </p>
+            <div>
+              <button
+                type="button"
+                onClick={() => navigate("/shop")}
+                className="cc-btn-dark dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+              >
+                <span>SHOP THE DROP</span>
+                <span className="cc-coin dark:!bg-[#0B0B0C] dark:!text-[#F3F2EE]">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Slim Category Filter Strip */}
-            <div className="grid grid-cols-5 sm:inline-flex sm:items-center gap-1 p-1 bg-[#F4F1EC] dark:bg-[#22211E] border border-[#E6E2DA]/70 dark:border-[#2C2A26] rounded-sm w-full sm:w-auto">
+            <div className="grid grid-cols-5 sm:inline-flex sm:items-center gap-1 p-1 bg-[#E6E3DC] dark:bg-white/[0.06] rounded-full w-full sm:w-auto">
               {FILTER_TABS.map((tab) => {
                 const isActive = activeFilter === tab.key;
                 return (
@@ -552,10 +525,10 @@ export default function Notifications({
                       setActiveFilter(tab.key);
                       setMobileDetailOpen(false);
                     }}
-                    className={`min-h-[36px] px-1 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium rounded-sm whitespace-nowrap flex items-center justify-center transition-all cursor-pointer ${
+                    className={`h-9 px-2 sm:px-4 font-display text-[11px] font-bold uppercase tracking-[0.05em] rounded-full whitespace-nowrap flex items-center justify-center transition-all cursor-pointer ${
                       isActive
-                        ? "bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] shadow-xs"
-                        : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                        ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                        : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white"
                     }`}
                   >
                     <span className="sm:hidden">{tab.mobileLabel}</span>
@@ -566,9 +539,8 @@ export default function Notifications({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-              {/* Left Inbox List (hidden on mobile when inspecting a detail) */}
               <div
-                className={`lg:col-span-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] overflow-hidden ${
+                className={`lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[22px] divide-y divide-[#D8D5CD] dark:divide-white/10 overflow-hidden ${
                   mobileDetailOpen && selectedNotification ? "hidden lg:block" : "block"
                 }`}
               >
@@ -585,37 +557,31 @@ export default function Notifications({
                         onClick={() => handleSelectNotification(notif)}
                         className={`w-full text-left p-4 sm:p-5 flex items-start gap-3.5 transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-[#FAF9F7] dark:bg-[#22211E] ring-1 ring-inset ring-[#966830]/40 dark:ring-[#C89B62]/40"
-                            : isUnread
-                            ? "bg-[#F4F1EC]/55 dark:bg-[#22211E]/55 hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
-                            : "hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
+                            ? "bg-[#EFEBE3] dark:bg-white/[0.08]"
+                            : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
                         }`}
                       >
-                        <div className="w-8 h-8 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] rounded-sm flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-full bg-[#F3F2EE] dark:bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
                           {meta.icon}
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-baseline justify-between gap-2 mb-1">
-                            <span
-                              className={`text-xs text-[#141413] dark:text-[#F3F1EC] truncate ${
-                                isUnread ? "font-semibold" : "font-medium"
-                              }`}
-                            >
+                            <span className="font-display text-xs sm:text-sm font-bold uppercase truncate">
                               {notif.title}
                             </span>
-                            <span className="font-mono text-[10px] text-[#66625B] dark:text-[#A7A299] tabular-nums shrink-0">
+                            <span className="font-mono text-[10px] text-[#62605B] dark:text-white/55 tabular-nums shrink-0">
                               {formatRelativeTime(notif.createdAt)}
                             </span>
                           </div>
-                          <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed line-clamp-2">
+                          <p className="text-xs text-[#62605B] dark:text-white/65 leading-relaxed line-clamp-2">
                             {notif.message}
                           </p>
                         </div>
 
                         {isUnread && (
                           <span
-                            className="w-2 h-2 rounded-full bg-[#966830] dark:bg-[#C89B62] shrink-0 mt-2"
+                            className="w-2.5 h-2.5 rounded-full bg-[#FFCF00] ring-2 ring-[#0B0B0C]/10 shrink-0 mt-2"
                             aria-label="Unread"
                           />
                         )}
@@ -624,17 +590,16 @@ export default function Notifications({
                   })
                 ) : (
                   <div className="p-10 text-center space-y-2">
-                    <p className="text-sm font-medium text-[#141413] dark:text-[#F3F1EC]">
-                      No notifications in this view
+                    <p className="font-display text-base font-bold uppercase">
+                      NO ALERTS IN THIS TAB
                     </p>
-                    <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
-                      Switch tabs above to view all client updates.
+                    <p className="text-xs text-[#62605B] dark:text-white/60">
+                      Switch tabs above to view all updates.
                     </p>
                   </div>
                 )}
               </div>
 
-              {/* Right Detail Inspector */}
               <div
                 className={`lg:col-span-7 lg:sticky lg:top-24 space-y-4 ${
                   mobileDetailOpen && selectedNotification ? "block" : "hidden lg:block"
@@ -647,19 +612,19 @@ export default function Notifications({
                       setMobileDetailOpen(false);
                       setSearchParams({}, { replace: true });
                     }}
-                    className="lg:hidden min-h-[42px] inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                    className="lg:hidden h-9 px-3.5 rounded-full border border-[#D8D5CD] dark:border-white/20 inline-flex items-center gap-2 font-mono text-[11px] uppercase cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>All Notifications</span>
+                    <span>ALL ALERTS</span>
                   </button>
                 )}
 
                 {selectedNotification ? (
                   renderDetailInspector(selectedNotification)
                 ) : (
-                  <div className="p-12 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm text-center">
-                    <p className="text-sm text-[#66625B] dark:text-[#A7A299]">
-                      Select any alert from the list to inspect full dispatch details.
+                  <div className="p-12 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 rounded-[22px] text-center">
+                    <p className="text-sm text-[#62605B] dark:text-white/60">
+                      Tap any alert on the left to inspect full details.
                     </p>
                   </div>
                 )}

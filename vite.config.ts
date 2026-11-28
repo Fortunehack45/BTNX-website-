@@ -119,6 +119,13 @@ export default defineConfig(() => {
           admin: path.resolve(__dirname, 'admin/index.html'),
           support: path.resolve(__dirname, 'support/index.html'),
         },
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+            'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+            'vendor-motion': ['motion/react', 'lucide-react'],
+          },
+        },
       },
     },
     server: {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import {
   Routes,
@@ -13,26 +13,26 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import ZttwHomeSections from "./components/ZttwHomeSections";
 import Footer from "./components/Footer";
-import ProductModal from "./components/ProductModal";
-import QuickAddDrawer from "./components/QuickAddDrawer";
-import CartDrawer from "./components/CartDrawer";
 import FloatingConciergeWidget from "./components/FloatingConciergeWidget";
-import Shop from "./pages/Shop";
-import Promos from "./pages/Promos";
-import Saved from "./pages/Saved";
-import Bag from "./pages/Bag";
-import Gallery from "./pages/Gallery";
-import About from "./pages/About";
-import Notifications from "./pages/Notifications";
-import TrackOrder from "./pages/TrackOrder";
-import UserProfileModal from "./components/UserProfileModal";
-import AuthModal from "./components/AuthModal";
-import InvoiceModal from "./components/InvoiceModal";
-import Support from "./pages/Support";
-import AdminPortal from "./pages/AdminPortal";
 import Notification, { Toast } from "./components/Notification";
-import { AppBootSkeleton } from "./components/StoreSkeleton";
 import SeoManager from "./components/SeoManager";
+
+const ProductModal = lazy(() => import("./components/ProductModal"));
+const QuickAddDrawer = lazy(() => import("./components/QuickAddDrawer"));
+const CartDrawer = lazy(() => import("./components/CartDrawer"));
+const Shop = lazy(() => import("./pages/Shop"));
+const Promos = lazy(() => import("./pages/Promos"));
+const Saved = lazy(() => import("./pages/Saved"));
+const Bag = lazy(() => import("./pages/Bag"));
+const Gallery = lazy(() => import("./pages/Gallery"));
+const About = lazy(() => import("./pages/About"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const TrackOrder = lazy(() => import("./pages/TrackOrder"));
+const UserProfileModal = lazy(() => import("./components/UserProfileModal"));
+const AuthModal = lazy(() => import("./components/AuthModal"));
+const InvoiceModal = lazy(() => import("./components/InvoiceModal"));
+const Support = lazy(() => import("./pages/Support"));
+const AdminPortal = lazy(() => import("./pages/AdminPortal"));
 import { Product, CartItem, Order } from "./types";
 import { LOCAL_PRODUCT_IMAGES, NEW_YEAR_PRODUCTS } from "./data";
 import { useAuth } from "./context/AuthContext";
@@ -72,7 +72,7 @@ function DirectProductRoute({
 }
 
 export default function App() {
-  const { currentUser, userData, loading } = useAuth();
+  const { currentUser, userData, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -106,10 +106,21 @@ export default function App() {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [hasLoadedCartDrawer, setHasLoadedCartDrawer] = useState(false);
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
+  const [hasLoadedQuickAdd, setHasLoadedQuickAdd] = useState(false);
+
+  useEffect(() => {
+    if (isCartDrawerOpen) setHasLoadedCartDrawer(true);
+  }, [isCartDrawerOpen]);
+
+  useEffect(() => {
+    if (quickAddProduct) setHasLoadedQuickAdd(true);
+  }, [quickAddProduct]);
 
   const isApplyingRemoteCartRef = useRef(false);
   const cartLoadedFromCloudRef = useRef<string | null>(null);
+  const modifiedDuringAuthBootRef = useRef(false);
 
   useEffect(() => {
     if (!currentUser) {
@@ -307,7 +318,17 @@ export default function App() {
 
             setProducts(fetched.length > 0 ? fetched : NEW_YEAR_PRODUCTS);
             try {
-              localStorage.setItem("btnx_cloud_products", JSON.stringify(fetched));
+              const slimCache = fetched.map((p) => {
+                const safeImg =
+                  p.image && p.image.startsWith("data:") && p.image.length > 80000
+                    ? LOCAL_PRODUCT_IMAGES[p.id] || `/og/${encodeURIComponent(p.id)}.jpg`
+                    : p.image;
+                const safeImages = Array.isArray(p.images)
+                  ? p.images.filter((img) => !(img && img.startsWith("data:") && img.length > 80000))
+                  : undefined;
+                return { ...p, image: safeImg, images: safeImages };
+              });
+              localStorage.setItem("btnx_cloud_products", JSON.stringify(slimCache));
             } catch {}
           }
         },
@@ -459,6 +480,7 @@ export default function App() {
         }
 
         const data = snap.data();
+        const isFirstCloudSyncForUid = cartLoadedFromCloudRef.current !== uid;
         cartLoadedFromCloudRef.current = uid;
 
         if (
@@ -467,7 +489,7 @@ export default function App() {
           snap.metadata.hasPendingWrites === false
         ) {
           const remoteItemsRaw = Array.isArray(data.items) ? data.items : [];
-          const mappedRemoteCart: CartItem[] = remoteItemsRaw
+          let mappedRemoteCart: CartItem[] = remoteItemsRaw
             .filter((it: any) => it && (it.product || it.productId))
             .map((it: any) => {
               const pid = it.product?.id || it.productId;
@@ -476,7 +498,7 @@ export default function App() {
                 ...(it.product || {}),
                 id: pid,
                 name: it.product?.name || it.productName || "BTNX Piece",
-                category: it.product?.category || "Atelier Collection",
+                category: it.product?.category || "BTNX Drop",
                 price: Number(it.product?.price ?? it.price ?? 75000),
                 image:
                   LOCAL_PRODUCT_IMAGES[pid] ||
@@ -491,6 +513,24 @@ export default function App() {
                 selectedColor: it.selectedColor || it.color || "Default",
               };
             });
+
+          // Preserve any items the user added while Firebase Auth was still booting
+          if (isFirstCloudSyncForUid && modifiedDuringAuthBootRef.current) {
+            modifiedDuringAuthBootRef.current = false;
+            const merged = [...mappedRemoteCart];
+            for (const loc of latestCartRef.current) {
+              const idx = merged.findIndex(
+                (m) =>
+                  m.product.id === loc.product.id &&
+                  m.selectedSize === loc.selectedSize &&
+                  m.selectedColor === loc.selectedColor
+              );
+              if (idx === -1) {
+                merged.push(loc);
+              }
+            }
+            mappedRemoteCart = merged;
+          }
 
           const localSig = JSON.stringify(
             latestCartRef.current.map(
@@ -723,6 +763,7 @@ export default function App() {
   };
 
   const handleAddToBag = (product: Product, size?: string, color?: string) => {
+    if (!currentUser) modifiedDuringAuthBootRef.current = true;
     const chosenSize = size || product.sizes?.[0] || "M";
     const chosenColor = color || product.colors?.[0] || "Default";
 
@@ -898,9 +939,7 @@ export default function App() {
         )}
 
         <main className="flex-grow">
-          {loading ? (
-            <AppBootSkeleton />
-          ) : (
+          <Suspense fallback={<div className="min-h-[60vh]" />}>
             <Routes>
               <Route
                 path="/"
@@ -1052,7 +1091,7 @@ export default function App() {
                     <Notifications
                       notifications={notifications}
                       unreadCount={unreadCount}
-                      isLoading={isNotificationsLoading}
+                      isLoading={isNotificationsLoading || authLoading}
                       currentUser={currentUser}
                       orders={orders}
                       onMarkAsRead={markAsRead}
@@ -1124,7 +1163,7 @@ export default function App() {
               <Route path="/admin" element={<AdminPortal />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          )}
+          </Suspense>
         </main>
 
         {!isChatPage && !isSupportStaff && !isAdmin && (
@@ -1138,82 +1177,96 @@ export default function App() {
           />
         )}
 
-        {/* ZTTW Floating Quick-Add Glass Drawer */}
-        <QuickAddDrawer
-          product={quickAddProduct}
-          onClose={() => setQuickAddProduct(null)}
-          onAddToBag={handleAddToBag}
-          onOpenCartDrawer={() => setIsCartDrawerOpen(true)}
-          onOpenFullDetails={(prod) => setActiveProduct(prod)}
-        />
+        {/* ZTTW Floating Quick-Add Glass Drawer (lazy-loaded on first trigger) */}
+        {(hasLoadedQuickAdd || quickAddProduct) && (
+          <Suspense fallback={null}>
+            <QuickAddDrawer
+              product={quickAddProduct}
+              onClose={() => setQuickAddProduct(null)}
+              onAddToBag={handleAddToBag}
+              onOpenCartDrawer={() => setIsCartDrawerOpen(true)}
+              onOpenFullDetails={(prod) => setActiveProduct(prod)}
+            />
+          </Suspense>
+        )}
 
-        {/* ZTTW Floating Inset Cart Glass Drawer */}
-        <CartDrawer
-          isOpen={isCartDrawerOpen}
-          onClose={() => setIsCartDrawerOpen(false)}
-          cart={cart}
-          onUpdateQuantity={handleUpdateQuantity}
-          onRemoveItem={handleRemoveItem}
-          onClearCart={handleClearCart}
-          onAddToast={handleAddToast}
-          onPlaceOrder={handlePlaceOrder}
-          currentUser={currentUser}
-          userData={userData}
-          onOpenAuth={() => setIsAuthOpen(true)}
-          appliedDiscount={appliedDiscount}
-          appliedCode={appliedCode}
-          onApplyVoucher={handleApplyVoucher}
-          onRemoveVoucher={handleRemoveVoucher}
-        />
+        {/* ZTTW Floating Inset Cart Glass Drawer (lazy-loaded on first trigger) */}
+        {(hasLoadedCartDrawer || isCartDrawerOpen) && (
+          <Suspense fallback={null}>
+            <CartDrawer
+              isOpen={isCartDrawerOpen}
+              onClose={() => setIsCartDrawerOpen(false)}
+              cart={cart}
+              onUpdateQuantity={handleUpdateQuantity}
+              onRemoveItem={handleRemoveItem}
+              onClearCart={handleClearCart}
+              onAddToast={handleAddToast}
+              onPlaceOrder={handlePlaceOrder}
+              currentUser={currentUser}
+              userData={userData}
+              onOpenAuth={() => setIsAuthOpen(true)}
+              appliedDiscount={appliedDiscount}
+              appliedCode={appliedCode}
+              onApplyVoucher={handleApplyVoucher}
+              onRemoveVoucher={handleRemoveVoucher}
+            />
+          </Suspense>
+        )}
 
         {/* ZTTW Bottom-Right Floating "Chat with us" Concierge Widget */}
         {!isChatPage && !isSupportStaff && !isAdmin && !location.pathname.startsWith("/support") && (
           <FloatingConciergeWidget onOpenSupport={() => handleOpenSupport()} />
         )}
 
-        <AnimatePresence>
-          {isAuthOpen && (
-            <AuthModal key="auth-modal" isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
-          )}
-        </AnimatePresence>
+        <Suspense fallback={null}>
+          <AnimatePresence>
+            {isAuthOpen && (
+              <AuthModal key="auth-modal" isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+            )}
+          </AnimatePresence>
+        </Suspense>
 
-        <AnimatePresence>
-          {isProfileOpen && (
-            <UserProfileModal
-              key="user-profile-modal"
-              isOpen={isProfileOpen}
-              onClose={handleCloseProfileModal}
-              orders={orders}
-              products={products}
-              wishlist={wishlist}
-              onToggleWishlist={handleToggleWishlist}
-              onOpenProduct={(product) => setActiveProduct(product)}
-              onAddToast={handleAddToast}
-              onAddToBag={handleAddToBag}
-              onOpenCart={handleOpenCart}
-              onViewInvoice={(order) => setInvoiceOrder(order)}
-              onTrackOrder={(order) => {
-                handleCloseProfileModal();
-                navigate(`/track?order=${encodeURIComponent(order.id)}`);
-              }}
-              onOpenSupport={handleOpenSupport}
-              initialTab={activeProfileTab}
-              onTabChange={(tab) => handleOpenProfileModal(tab)}
-            />
-          )}
-        </AnimatePresence>
+        <Suspense fallback={null}>
+          <AnimatePresence>
+            {isProfileOpen && (
+              <UserProfileModal
+                key="user-profile-modal"
+                isOpen={isProfileOpen}
+                onClose={handleCloseProfileModal}
+                orders={orders}
+                products={products}
+                wishlist={wishlist}
+                onToggleWishlist={handleToggleWishlist}
+                onOpenProduct={(product) => setActiveProduct(product)}
+                onAddToast={handleAddToast}
+                onAddToBag={handleAddToBag}
+                onOpenCart={handleOpenCart}
+                onViewInvoice={(order) => setInvoiceOrder(order)}
+                onTrackOrder={(order) => {
+                  handleCloseProfileModal();
+                  navigate(`/track?order=${encodeURIComponent(order.id)}`);
+                }}
+                onOpenSupport={handleOpenSupport}
+                initialTab={activeProfileTab}
+                onTabChange={(tab) => handleOpenProfileModal(tab)}
+              />
+            )}
+          </AnimatePresence>
+        </Suspense>
 
-        <AnimatePresence>
-          {invoiceOrder && (
-            <InvoiceModal
-              key={invoiceOrder.id}
-              order={invoiceOrder}
-              clientInfo={clientInfo}
-              onClose={() => setInvoiceOrder(null)}
-              onAddToast={handleAddToast}
-            />
-          )}
-        </AnimatePresence>
+        <Suspense fallback={null}>
+          <AnimatePresence>
+            {invoiceOrder && (
+              <InvoiceModal
+                key={invoiceOrder.id}
+                order={invoiceOrder}
+                clientInfo={clientInfo}
+                onClose={() => setInvoiceOrder(null)}
+                onAddToast={handleAddToast}
+              />
+            )}
+          </AnimatePresence>
+        </Suspense>
       </div>
     </MotionConfig>
   );

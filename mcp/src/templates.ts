@@ -14,91 +14,81 @@ function formatNaira(amount: number): string {
 }
 
 const BASE_STYLES = `
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Karla:wght@400;500;700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    background: #FAF9F7;
-    color: #141413;
-    padding: 24px 16px;
+    font-family: 'Karla', -apple-system, sans-serif;
+    font-weight: 400;
+    background: #F3F2EE;
+    color: #0B0B0C;
+    padding: 20px 16px;
     -webkit-font-smoothing: antialiased;
   }
-  .luxury-serif { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
-  .font-mono { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
-  .btnx-gold { color: #966830; }
-  .btnx-gold-bg { background-color: #966830; }
-  .btnx-border { border-color: #E6E2DA; }
-  .btnx-dark { background-color: #141413; color: #FAF9F7; font-weight: 700; }
+  .zttw-display { font-family: 'DM Sans', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: -0.03em; }
+  .font-mono { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+  .btnx-border { border-color: #D8D5CD; }
+  .btnx-dark { background-color: #0B0B0C; color: #F3F2EE; font-family: 'DM Sans', sans-serif; font-weight: 700; border-radius: 999px; }
   .btnx-card {
     background: #FFFFFF;
-    border: 1px solid #E6E2DA;
-    border-radius: 2px;
-    box-shadow: 0 4px 20px -2px rgba(20,20,19,0.06);
+    border: 1px solid #D8D5CD;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px -12px rgba(11,11,12,0.16);
   }
   @media (prefers-color-scheme: dark) {
-    body { background: #111110; color: #F3F1EC; }
-    .btnx-card { background: #191816; border-color: #2C2A26; }
-    .btnx-border { border-color: #2C2A26; }
-    .btnx-dark { background-color: #FAF9F7; color: #141413; }
+    body { background: #0B0B0C; color: #F3F2EE; }
+    .btnx-card { background: #141416; border-color: rgba(255,255,255,0.14); }
+    .btnx-border { border-color: rgba(255,255,255,0.14); }
+    .btnx-dark { background-color: #F3F2EE; color: #0B0B0C; }
+    .logo-ink { color: #F3F2EE !important; }
+    .stone-frame { background: #1A1A1D !important; }
+    .soft-box { background: rgba(255,255,255,0.05) !important; border-color: rgba(255,255,255,0.12) !important; }
   }
 `;
 
-export function renderProductCardHtml(product: any, storeOrigin = "http://localhost:3000"): string {
+export function renderProductCardHtml(product: any, storeOrigin = "https://btnx-website-k3he.vercel.app"): string {
   const p = product;
   const imgUrl = p.image?.startsWith("http") ? p.image : `${storeOrigin}/${p.image?.replace(/^\//, "")}`;
-  const checkoutUrl = `${storeOrigin}/?product=${encodeURIComponent(p.id)}`;
+  const checkoutUrl = `${storeOrigin}/product/${encodeURIComponent(p.id)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(p.name)} — BTNX Atelier</title>
+  <title>${escapeHtml(p.name)} — BTNX</title>
   <style>${BASE_STYLES}</style>
 </head>
 <body>
   <div style="max-width: 440px; margin: 0 auto;" class="btnx-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid #E6E2DA;">
-      <div style="height: 20px; width: auto; max-width: 64px; color: #141413;">
-        ${BTNX_LOGO_SVG}
-      </div>
-      <span style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.16em; color: #966830; font-weight: 600;">Authentic Atelier</span>
-    </div>
-
-    <div style="position: relative; aspect-ratio: 4/5; overflow: hidden; background: #EDEAE5;">
-      <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://images.unsplash.com/photo-1544441893-675973e31985?w=800&q=80'" />
-      ${p.badge ? `<span style="position: absolute; top: 12px; left: 12px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; background: #141413; color: #FAF9F7; padding: 4px 8px; border-radius: 1px;">${escapeHtml(p.badge)}</span>` : ""}
-      <span style="position: absolute; bottom: 12px; right: 12px; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; background: rgba(250,249,247,0.92); color: #141413; padding: 4px 8px; backdrop-filter: blur(4px); border: 1px solid #E6E2DA;">Osun Atelier &middot; Express</span>
+    <div style="position: relative; aspect-ratio: 1/1; overflow: hidden; background: #EFEBE3;" class="stone-frame">
+      <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+      <span class="font-mono" style="position: absolute; top: 14px; left: 14px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; background: #0B0B0C; color: #F3F2EE; padding: 5px 10px; border-radius: 2px;">${escapeHtml(p.badge || "BTNX ARCHIVE")}</span>
     </div>
 
     <div style="padding: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-        <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #966830; font-weight: 600;">${escapeHtml(p.category || "Apparel")}</span>
-        <span class="font-mono" style="font-size: 15px; font-weight: 600;">${formatNaira(p.price)}</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div class="logo-ink" style="height: 20px; width: auto; max-width: 68px; color: #0B0B0C;">${BTNX_LOGO_SVG}</div>
+        <span class="font-mono" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.65;">${escapeHtml(p.category || "Apparel")}</span>
       </div>
 
-      <h2 class="luxury-serif" style="font-size: 18px; font-weight: 600; margin-bottom: 8px; line-height: 1.3;">${escapeHtml(p.name)}</h2>
-      <p style="font-size: 12px; color: #66625B; line-height: 1.5; margin-bottom: 16px;">${escapeHtml(p.description || "Contemporary structured silhouette tailored with refined finishes.")}</p>
+      <h2 class="zttw-display" style="font-size: 22px; margin-bottom: 6px; line-height: 1.05;">${escapeHtml(p.name)}</h2>
+      <div class="font-mono" style="font-size: 17px; margin-bottom: 12px;">${formatNaira(p.price)}</div>
+      <p style="font-size: 12.5px; opacity: 0.72; line-height: 1.5; margin-bottom: 16px;">${escapeHtml(p.description || "Contemporary heavyweight silhouette engineered by BTNX.")}</p>
 
-      <div style="border-top: 1px solid #E6E2DA; padding-top: 14px; margin-bottom: 16px;">
-        <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 8px;">
-          <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Available Sizes:</span>
-          <span style="font-weight: 600;">${(p.sizes || ["S", "M", "L", "XL"]).join(" &middot; ")}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 8px;">
-          <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Delivery:</span>
-          <span>${escapeHtml(p.deliveryTimeline || "2-4 Business Days")}</span>
+      <div style="border-top: 1px solid #D8D5CD; padding-top: 14px; margin-bottom: 18px;" class="btnx-border">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
+          <span class="font-mono" style="opacity: 0.65; text-transform: uppercase;">SIZES</span>
+          <span class="font-mono">${(p.sizes || ["S", "M", "L", "XL"]).join(" · ")}</span>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 11px;">
-          <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Packaging:</span>
-          <span>${escapeHtml(p.packagingType || "Cotton Garment Box")}</span>
+          <span class="font-mono" style="opacity: 0.65; text-transform: uppercase;">DELIVERY</span>
+          <span>${escapeHtml(p.deliveryTimeline || "2–4 Business Days Nationwide")}</span>
         </div>
       </div>
 
-      <a href="${escapeHtml(checkoutUrl)}" target="_blank" class="btnx-dark" style="display: block; text-align: center; text-decoration: none; padding: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em; border-radius: 1px; transition: opacity 0.2s;">
-        Inspect &amp; Express Checkout &rarr;
+      <a href="${escapeHtml(checkoutUrl)}" target="_blank" class="btnx-dark" style="display: block; text-align: center; text-decoration: none; padding: 13px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;">
+        VIEW ON BTNX STORE &rarr;
       </a>
     </div>
   </div>
@@ -112,14 +102,14 @@ export function renderInvoiceHtml(order: any): string {
   const dateStr = order.date || new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const clientName = order.customerName || order.clientName || "Valued Customer";
   const clientEmail = order.customerEmail || order.userEmail || "customer@btnx.store";
-  const shippingAddress = order.shippingAddress || "Osun State, Nigeria";
+  const shippingAddress = order.shippingAddress || "Nationwide Express Delivery, Nigeria";
   const total = Number(order.total || 0);
   const subtotal = Number(order.subtotal || total);
   const discountAmount = Number(order.discountAmount || 0);
   const shippingFee = Number(order.shippingFee || 0);
 
   const rows = items.map((it: any) => {
-    const pName = it.product?.name || it.productName || "BTNX Luxury Garment";
+    const pName = it.product?.name || it.productName || "BTNX Piece";
     const size = it.size || it.selectedSize || "M";
     const color = it.color || it.selectedColor || "Standard";
     const price = Number(it.product?.price || it.price || 0);
@@ -127,13 +117,12 @@ export function renderInvoiceHtml(order: any): string {
     const lineTotal = price * qty;
     return `
       <tr>
-        <td style="padding: 12px; border-bottom: 1px solid #E6E2DA;">
-          <div style="font-weight: 600; font-size: 13px;">${escapeHtml(pName)}</div>
-          <div style="color: #66625B; font-size: 11px; margin-top: 2px;">Size ${escapeHtml(size)} &middot; ${escapeHtml(color)}</div>
+        <td style="padding: 12px 8px; border-bottom: 1px solid #D8D5CD;" class="btnx-border">
+          <div class="zttw-display" style="font-size: 13px;">${escapeHtml(pName)}</div>
+          <div class="font-mono" style="opacity: 0.65; font-size: 10.5px; margin-top: 2px;">SIZE ${escapeHtml(size)} &middot; ${escapeHtml(color)}</div>
         </td>
-        <td style="padding: 12px; border-bottom: 1px solid #E6E2DA; text-align: center; font-family: monospace;">${qty}</td>
-        <td style="padding: 12px; border-bottom: 1px solid #E6E2DA; text-align: right; font-family: monospace;">${formatNaira(price)}</td>
-        <td style="padding: 12px; border-bottom: 1px solid #E6E2DA; text-align: right; font-family: monospace; font-weight: 600;">${formatNaira(lineTotal)}</td>
+        <td class="font-mono btnx-border" style="padding: 12px 8px; border-bottom: 1px solid #D8D5CD; text-align: center; font-size: 12px;">${qty}</td>
+        <td class="font-mono btnx-border" style="padding: 12px 8px; border-bottom: 1px solid #D8D5CD; text-align: right; font-size: 12px;">${formatNaira(lineTotal)}</td>
       </tr>
     `;
   }).join("");
@@ -147,68 +136,65 @@ export function renderInvoiceHtml(order: any): string {
   <style>${BASE_STYLES}</style>
 </head>
 <body>
-  <div style="max-width: 680px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E6E2DA; padding: 32px;" class="btnx-card">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #141413; padding-bottom: 18px; margin-bottom: 24px;">
+  <div style="max-width: 560px; margin: 0 auto; padding: 28px 24px;" class="btnx-card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #D8D5CD; padding-bottom: 18px; margin-bottom: 20px;" class="btnx-border">
       <div>
-        <div style="height: 26px; width: auto; max-width: 90px; color: #141413; margin-bottom: 6px;">
-          ${BTNX_LOGO_SVG}
-        </div>
-        <p style="font-size: 10px; color: #66625B; text-transform: uppercase; letter-spacing: 0.14em;">Haute Tailoring &middot; Osun, Nigeria</p>
+        <div class="logo-ink" style="height: 24px; width: auto; max-width: 85px; color: #0B0B0C; margin-bottom: 6px;">${BTNX_LOGO_SVG}</div>
+        <p class="font-mono" style="font-size: 10px; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.1em;">BTNX TO THE WORLD &middot; DIGITAL RECEIPT</p>
       </div>
       <div style="text-align: right;">
-        <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #966830; font-weight: 600;">Official Receipt</span>
-        <div class="font-mono" style="font-size: 14px; font-weight: 700; margin-top: 2px;">#INV-${escapeHtml(orderId)}</div>
-        <div style="font-size: 11px; color: #66625B; margin-top: 2px;">${escapeHtml(dateStr)}</div>
+        <span class="font-mono" style="font-size: 10px; padding: 3px 9px; border-radius: 999px; background: #0B0B0C; color: #FFCF00; text-transform: uppercase;">RECEIPT</span>
+        <div class="font-mono" style="font-size: 14px; margin-top: 6px;">#INV-${escapeHtml(orderId)}</div>
+        <div style="font-size: 11px; opacity: 0.65; margin-top: 2px;">${escapeHtml(dateStr)}</div>
       </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #FAF9F7; border: 1px solid #E6E2DA; padding: 16px; margin-bottom: 24px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; background: #F3F2EE; border: 1px solid #D8D5CD; border-radius: 14px; padding: 14px; margin-bottom: 20px;" class="soft-box">
       <div>
-        <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B; font-weight: 600; display: block; margin-bottom: 4px;">Billed To:</span>
-        <div style="font-size: 13px; font-weight: 600;">${escapeHtml(clientName)}</div>
-        <div style="font-size: 11px; color: #66625B; margin-top: 2px;">${escapeHtml(clientEmail)}</div>
+        <span class="font-mono" style="font-size: 9.5px; text-transform: uppercase; opacity: 0.6; display: block; margin-bottom: 4px;">BILLED TO</span>
+        <div class="zttw-display" style="font-size: 13px;">${escapeHtml(clientName)}</div>
+        <div class="font-mono" style="font-size: 10.5px; opacity: 0.7; margin-top: 2px; word-break: break-all;">${escapeHtml(clientEmail)}</div>
       </div>
       <div>
-        <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B; font-weight: 600; display: block; margin-bottom: 4px;">Destination:</span>
-        <div style="font-size: 12px; color: #141413; line-height: 1.4;">${escapeHtml(shippingAddress)}</div>
+        <span class="font-mono" style="font-size: 9.5px; text-transform: uppercase; opacity: 0.6; display: block; margin-bottom: 4px;">DESTINATION</span>
+        <div style="font-size: 12px; line-height: 1.4;">${escapeHtml(shippingAddress)}</div>
       </div>
     </div>
 
-    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px;">
       <thead>
-        <tr style="border-bottom: 1px solid #141413;">
-          <th style="padding: 8px 12px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B;">Garment</th>
-          <th style="padding: 8px 12px; text-align: center; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B;">Qty</th>
-          <th style="padding: 8px 12px; text-align: right; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B;">Price</th>
-          <th style="padding: 8px 12px; text-align: right; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #66625B;">Total</th>
+        <tr style="border-bottom: 1px solid #D8D5CD;" class="btnx-border">
+          <th class="font-mono" style="padding: 8px; text-align: left; font-size: 10px; text-transform: uppercase; opacity: 0.65;">PIECE</th>
+          <th class="font-mono" style="padding: 8px; text-align: center; font-size: 10px; text-transform: uppercase; opacity: 0.65;">QTY</th>
+          <th class="font-mono" style="padding: 8px; text-align: right; font-size: 10px; text-transform: uppercase; opacity: 0.65;">AMOUNT</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
 
-    <div style="max-width: 280px; margin-left: auto; border-top: 1px solid #E6E2DA; padding-top: 12px; margin-bottom: 24px;">
-      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #66625B; margin-bottom: 4px;">
+    <div style="max-width: 280px; margin-left: auto; margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.75; margin-bottom: 4px;">
         <span>Subtotal</span>
         <span class="font-mono">${formatNaira(subtotal)}</span>
       </div>
       ${discountAmount > 0 ? `
-      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #966830; margin-bottom: 4px;">
-        <span>Privilege Discount${order.promoCode ? ` (${escapeHtml(order.promoCode)})` : ""}</span>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #15803d; margin-bottom: 4px;">
+        <span>Discount${order.promoCode ? ` (${escapeHtml(order.promoCode)})` : ""}</span>
         <span class="font-mono">-${formatNaira(discountAmount)}</span>
       </div>` : ""}
-      <div style="display: flex; justify-content: space-between; font-size: 12px; color: #66625B; margin-bottom: 8px;">
-        <span>Shipping &amp; Logistics</span>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; opacity: 0.75; margin-bottom: 8px;">
+        <span>Nationwide Delivery</span>
         <span class="font-mono">${shippingFee > 0 ? formatNaira(shippingFee) : "FREE"}</span>
       </div>
-      <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; border-top: 1px solid #141413; padding-top: 8px;">
-        <span>Grand Total</span>
+      <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; border-top: 1px solid #D8D5CD; padding-top: 10px;" class="btnx-border">
+        <span class="zttw-display">TOTAL</span>
         <span class="font-mono">${formatNaira(total)}</span>
       </div>
     </div>
 
-    <div style="border-top: 1px dashed #E6E2DA; padding-top: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">
-      <span>Status: <strong style="color: #141413;">${escapeHtml(order.status || "CONFIRMED")}</strong></span>
-      <span>Authentic Nigerian Craftsmanship &middot; Osogbo</span>
+    <div style="border-top: 1px solid #D8D5CD; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; opacity: 0.65;" class="font-mono btnx-border">
+      <span>STATUS: ${escapeHtml(order.status || "CONFIRMED")}</span>
+      <span>BTNX STORE &middot; NIGERIA</span>
     </div>
   </div>
 </body>
@@ -226,21 +212,20 @@ export function renderTrackingStepperHtml(order: any): string {
   const isDelivered = status.includes("deliver");
 
   const steps = [
-    { title: "Order Confirmed", desc: "Payment verified & ticket opened", active: isConfirmed },
-    { title: "Atelier Inspection", desc: "Garment hand-checked & packed in Cotton Box", active: isInspected },
-    { title: "Courier Dispatch", desc: "Package in transit from Osogbo dispatch hub", active: isDispatched },
-    { title: "Client Handover", desc: "Signature verified delivery to door", active: isDelivered },
+    { title: "Order Confirmed", desc: "Order verified with BTNX Concierge", active: isConfirmed },
+    { title: "Inspected & Packed", desc: "Garment checked & packed in signature cotton box", active: isInspected },
+    { title: "In Transit Nationwide", desc: "Dispatched via express courier", active: isDispatched },
+    { title: "Delivered", desc: "Handed over at destination", active: isDelivered },
   ];
 
   const stepsHtml = steps.map((s, idx) => `
-    <div style="display: flex; gap: 14px; position: relative; padding-bottom: ${idx === 3 ? "0" : "24px"};">
-      ${idx < 3 ? `<div style="position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: ${s.active ? "#141413" : "#E6E2DA"};"></div>` : ""}
-      <div style="width: 24px; height: 24px; border-radius: 50%; background: ${s.active ? "#141413" : "#FAF9F7"}; border: 2px solid ${s.active ? "#141413" : "#E6E2DA"}; color: ${s.active ? "#FAF9F7" : "#66625B"}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; shrink-0; z-index: 2;">
+    <div style="display: flex; gap: 14px; position: relative; padding-bottom: ${idx === 3 ? "0" : "22px"};">
+      <div class="font-mono" style="width: 24px; height: 24px; border-radius: 50%; background: ${s.active ? "#0B0B0C" : "transparent"}; border: 2px solid ${s.active ? "#0B0B0C" : "#9E9B94"}; color: ${s.active ? "#FFCF00" : "#62605B"}; display: flex; align-items: center; justify-content: center; font-size: 10.5px; flex-shrink: 0;">
         ${s.active ? "✓" : idx + 1}
       </div>
       <div>
-        <h4 style="font-size: 13px; font-weight: 600; margin-bottom: 2px; ${s.active ? "color: #141413;" : "color: #66625B;"}">${s.title}</h4>
-        <p style="font-size: 11px; color: #66625B;">${s.desc}</p>
+        <h4 class="zttw-display" style="font-size: 13px; margin-bottom: 2px; opacity: ${s.active ? "1" : "0.55"};">${s.title}</h4>
+        <p style="font-size: 11.5px; opacity: 0.68;">${s.desc}</p>
       </div>
     </div>
   `).join("");
@@ -254,40 +239,24 @@ export function renderTrackingStepperHtml(order: any): string {
   <style>${BASE_STYLES}</style>
 </head>
 <body>
-  <div style="max-width: 520px; margin: 0 auto; padding: 24px;" class="btnx-card">
-    <div style="border-bottom: 1px solid #E6E2DA; padding-bottom: 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="height: 22px; width: auto; max-width: 70px; color: #141413;">
-          ${BTNX_LOGO_SVG}
-        </div>
-        <div style="border-left: 1px solid #E6E2DA; padding-left: 12px;">
-          <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.16em; color: #966830; font-weight: 600;">Dispatch Intelligence</span>
-          <h2 class="luxury-serif" style="font-size: 18px; font-weight: 600; margin-top: 1px;">Shipment Tracking</h2>
-        </div>
-      </div>
-      <div class="font-mono" style="font-size: 13px; font-weight: 700;">#${escapeHtml(orderId)}</div>
+  <div style="max-width: 500px; margin: 0 auto; padding: 26px 24px;" class="btnx-card">
+    <div style="border-bottom: 1px solid #D8D5CD; padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center;" class="btnx-border">
+      <div class="logo-ink" style="height: 22px; width: auto; max-width: 75px; color: #0B0B0C;">${BTNX_LOGO_SVG}</div>
+      <span class="font-mono" style="font-size: 10.5px; padding: 4px 10px; border-radius: 999px; background: #0B0B0C; color: #FFCF00; text-transform: uppercase;">${escapeHtml(order.status || "PROCESSING")}</span>
     </div>
 
-    <div style="background: #FAF9F7; border: 1px solid #E6E2DA; padding: 14px; margin-bottom: 24px;">
+    <div style="background: #F3F2EE; border: 1px solid #D8D5CD; border-radius: 14px; padding: 14px; margin-bottom: 22px;" class="soft-box">
       <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
-        <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Current Status:</span>
-        <span style="font-weight: 700; text-transform: uppercase; color: #966830;">${escapeHtml(order.status || "Processing")}</span>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px;">
-        <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Origin Hub:</span>
-        <span>Osogbo Atelier, Osun State</span>
+        <span class="font-mono" style="opacity: 0.65;">ORDER REF</span>
+        <span class="font-mono">#${escapeHtml(orderId)}</span>
       </div>
       <div style="display: flex; justify-content: space-between; font-size: 11px;">
-        <span style="color: #66625B; text-transform: uppercase; letter-spacing: 0.12em;">Destination:</span>
-        <span style="font-weight: 500;">${escapeHtml(address)}</span>
+        <span class="font-mono" style="opacity: 0.65;">DESTINATION</span>
+        <span style="font-weight: 600;">${escapeHtml(address)}</span>
       </div>
     </div>
 
-    <div style="padding-left: 6px;">${stepsHtml}</div>
-
-    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #E6E2DA; text-align: center;">
-      <span style="font-size: 11px; color: #66625B;">Complimentary Size Exchanges: 14-Day Free Returns</span>
-    </div>
+    <div style="padding-left: 4px;">${stepsHtml}</div>
   </div>
 </body>
 </html>`;
@@ -302,8 +271,8 @@ export function renderSupportTicketHtml(ticket: any): string {
     const isClient = m.sender === "client";
     return `
       <div style="display: flex; flex-direction: column; align-items: ${isClient ? "flex-end" : "flex-start"}; margin-bottom: 12px;">
-        <span style="font-size: 10px; color: #66625B; margin-bottom: 2px;">${isClient ? "You (Client)" : escapeHtml(m.senderName || "BTNX Support Bot")} &middot; ${new Date(m.timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-        <div style="max-width: 80%; padding: 10px 14px; font-size: 12px; line-height: 1.4; border-radius: 2px; ${isClient ? "background: #141413; color: #FAF9F7;" : "background: #FAF9F7; border: 1px solid #E6E2DA; color: #141413;"}">
+        <span class="font-mono" style="font-size: 9.5px; opacity: 0.6; margin-bottom: 3px;">${isClient ? "YOU" : escapeHtml(m.senderName || "BTNX CONCIERGE")}</span>
+        <div style="max-width: 82%; padding: 10px 14px; font-size: 12.5px; line-height: 1.45; border-radius: 16px; ${isClient ? "background: #0B0B0C; color: #F3F2EE;" : "background: #F3F2EE; border: 1px solid #D8D5CD; color: #0B0B0C;"}" class="${isClient ? "" : "soft-box"}">
           ${escapeHtml(m.text)}
         </div>
       </div>
@@ -319,80 +288,54 @@ export function renderSupportTicketHtml(ticket: any): string {
   <style>${BASE_STYLES}</style>
 </head>
 <body>
-  <div style="max-width: 600px; margin: 0 auto; height: 90vh; display: flex; flex-direction: column;" class="btnx-card">
-    <div style="padding: 16px; border-bottom: 1px solid #E6E2DA; display: flex; justify-content: space-between; align-items: center; shrink-0;">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="height: 20px; width: auto; max-width: 64px; color: #141413;">
-          ${BTNX_LOGO_SVG}
-        </div>
-        <div style="border-left: 1px solid #E6E2DA; padding-left: 12px;">
-          <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: #966830; font-weight: 600;">Client Care Thread</span>
-          <h3 class="luxury-serif" style="font-size: 15px; font-weight: 600;">${escapeHtml(t.topic || "Customer Assistance")}</h3>
-        </div>
-      </div>
-      <div style="text-align: right;">
-        <span class="font-mono" style="font-size: 12px; font-weight: 600;">#${escapeHtml(ticketId)}</span>
-        <div style="font-size: 10px; text-transform: uppercase; color: ${t.mode === "human" ? "#966830" : "#66625B"}; font-weight: 600; margin-top: 2px;">
-          ${t.mode === "human" ? "Human Specialist" : "Automated Bot"}
-        </div>
-      </div>
+  <div style="max-width: 560px; margin: 0 auto; height: 88vh; display: flex; flex-direction: column;" class="btnx-card">
+    <div style="padding: 16px 20px; border-bottom: 1px solid #D8D5CD; display: flex; justify-content: space-between; align-items: center;" class="btnx-border">
+      <div class="logo-ink" style="height: 20px; width: auto; max-width: 68px; color: #0B0B0C;">${BTNX_LOGO_SVG}</div>
+      <span class="font-mono" style="font-size: 11px;">#${escapeHtml(ticketId)}</span>
     </div>
-
-    <div style="flex: 1; padding: 16px; overflow-y: auto;">
-      ${msgsHtml || `<p style="text-align:center;color:#66625B;font-size:12px;margin-top:20px;">No messages in this inquiry thread yet.</p>`}
-    </div>
-
-    <div style="padding: 12px 16px; border-top: 1px solid #E6E2DA; background: #FAF9F7; font-size: 11px; color: #66625B; text-align: center;">
-      Active SLA: Human specialists respond within 15 minutes during operating hours.
+    <div style="flex: 1; padding: 18px; overflow-y: auto;">
+      ${msgsHtml || `<p style="text-align:center;opacity:0.6;font-size:12px;margin-top:20px;">No messages in this thread yet.</p>`}
     </div>
   </div>
 </body>
 </html>`;
 }
 
-// 6. ACCESS RESTRICTED RENDERER
-export function renderAccessDeniedHtml(reason = "Access to this private luxury record requires verified authorization."): string {
+export function renderAccessDeniedHtml(reason = "Access to this private BTNX record requires verified authorization."): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BTNX Atelier — Access Restricted</title>
+  <title>BTNX — Access Restricted</title>
   <style>${BASE_STYLES}</style>
 </head>
 <body style="display:flex;align-items:center;justify-content:center;min-height:90vh;">
-  <div style="max-width: 440px; width: 100%; text-align: center; padding: 40px 32px;" class="btnx-card">
-    <div style="height: 24px; color: #141413; margin-bottom: 24px;">
-      ${BTNX_LOGO_SVG}
-    </div>
-    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #966830; font-weight: 700; margin-bottom: 8px;">Private Document</div>
-    <h1 class="luxury-serif" style="font-size: 20px; font-weight: 700; margin-bottom: 12px;">Access Restricted</h1>
-    <p style="font-size: 13px; color: #66625B; line-height: 1.6; margin-bottom: 28px;">${escapeHtml(reason)}</p>
-    <a href="https://btnx.store" style="display:inline-block;padding:12px 24px;background:#141413;color:#FAF9F7;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.14em;font-weight:700;border-radius:2px;">Return to Store</a>
+  <div style="max-width: 440px; width: 100%; text-align: center; padding: 36px 28px;" class="btnx-card">
+    <div class="logo-ink" style="height: 24px; color: #0B0B0C; margin-bottom: 18px;">${BTNX_LOGO_SVG}</div>
+    <h1 class="zttw-display" style="font-size: 22px; margin-bottom: 10px;">ACCESS RESTRICTED</h1>
+    <p style="font-size: 13px; opacity: 0.72; line-height: 1.55; margin-bottom: 24px;">${escapeHtml(reason)}</p>
+    <a href="https://btnx-website-k3he.vercel.app" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
   </div>
 </body>
 </html>`;
 }
 
-// 7. RECORD NOT FOUND RENDERER
 export function renderNotFoundHtml(resourceType = "Record", id = ""): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BTNX Atelier — ${escapeHtml(resourceType)} Not Found</title>
+  <title>BTNX — ${escapeHtml(resourceType)} Not Found</title>
   <style>${BASE_STYLES}</style>
 </head>
 <body style="display:flex;align-items:center;justify-content:center;min-height:90vh;">
-  <div style="max-width: 440px; width: 100%; text-align: center; padding: 40px 32px;" class="btnx-card">
-    <div style="height: 24px; color: #141413; margin-bottom: 24px;">
-      ${BTNX_LOGO_SVG}
-    </div>
-    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: #966830; font-weight: 700; margin-bottom: 8px;">Archive Record</div>
-    <h1 class="luxury-serif" style="font-size: 20px; font-weight: 700; margin-bottom: 12px;">${escapeHtml(resourceType)} Not Found</h1>
-    <p style="font-size: 13px; color: #66625B; line-height: 1.6; margin-bottom: 28px;">No verified record exists with reference <span class="font-mono" style="font-weight:700;color:#141413;">${escapeHtml(id)}</span> in the BTNX database.</p>
-    <a href="https://btnx.store" style="display:inline-block;padding:12px 24px;background:#141413;color:#FAF9F7;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.14em;font-weight:700;border-radius:2px;">Return to Store</a>
+  <div style="max-width: 440px; width: 100%; text-align: center; padding: 36px 28px;" class="btnx-card">
+    <div class="logo-ink" style="height: 24px; color: #0B0B0C; margin-bottom: 18px;">${BTNX_LOGO_SVG}</div>
+    <h1 class="zttw-display" style="font-size: 22px; margin-bottom: 10px;">${escapeHtml(resourceType)} NOT FOUND</h1>
+    <p style="font-size: 13px; opacity: 0.72; line-height: 1.55; margin-bottom: 24px;">No verified record exists with reference <span class="font-mono">${escapeHtml(id)}</span>.</p>
+    <a href="https://btnx-website-k3he.vercel.app" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
   </div>
 </body>
 </html>`;

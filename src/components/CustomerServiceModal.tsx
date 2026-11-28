@@ -35,12 +35,12 @@ const SUPPORT_TOPICS = [
 
 const FAQ_ITEMS = [
   {
-    q: "How long does nationwide delivery take from Osun?",
-    a: "Orders placed at BTNX Store are inspected, packed, and dispatched from our Osogbo hub within 24 hours. Deliveries within Osun and South-West states arrive in 1 to 2 business days, while nationwide express deliveries across Nigeria arrive within 2 to 4 business days.",
+    q: "How long does nationwide delivery take nationwide?",
+    a: "Orders placed at BTNX Store are inspected, packed, and dispatched from our BTNX hub within 24 hours. Deliveries within Lagos and South-West states arrive in 1 to 2 business days, while nationwide express deliveries across Nigeria arrive within 2 to 4 business days.",
   },
   {
     q: "Can I update my shipping address after placing an order?",
-    a: "Yes. As long as your shipment is still in the 'Order Confirmed' or 'Inspected & Packed' stage at our Osun store, our dispatch team can update your destination address immediately. Submit an Address Update request here with your Order ID.",
+    a: "Yes. As long as your shipment is still in the 'Order Confirmed' or 'Inspected & Packed' stage at our BTNX STORE, our dispatch team can update your destination address immediately. Submit an Address Update request here with your Order ID.",
   },
   {
     q: "How do size exchanges and returns work?",
@@ -118,7 +118,7 @@ export default function CustomerServiceModal({
         animate="visible"
         exit="exit"
         onClick={onClose}
-        className="fixed inset-0 z-[75] bg-[#141413]/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+        className="fixed inset-0 z-[75] bg-[#0B0B0C]/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       >
         <motion.div
           variants={modalPanelVariants}
@@ -126,17 +126,17 @@ export default function CustomerServiceModal({
           animate="visible"
           exit="exit"
           onClick={(e) => e.stopPropagation()}
-          className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-[#141413] dark:text-[#F3F1EC] shadow-[0_24px_64px_-12px_rgba(20,20,19,0.3)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.9)]"
+          className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-[#0B0B0C] dark:text-[#F3F1EC] shadow-[0_24px_64px_-12px_rgba(20,20,19,0.3)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.9)]"
           id="customer-service-modal"
         >
           {/* Header */}
-          <div className="px-5 sm:px-7 py-5 border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-start justify-between gap-4 shrink-0 bg-white dark:bg-[#191816]">
+          <div className="px-5 sm:px-7 py-5 border-b border-[#D8D5CD] dark:border-[#262629] flex items-start justify-between gap-4 shrink-0 bg-white dark:bg-[#141416]">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium">
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] font-medium">
                 <Headphones className="w-3.5 h-3.5" />
-                <span>BTNX Client Care · Osun &amp; Nationwide</span>
+                <span>BTNX Client Care · Nationwide</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-medium text-[#141413] dark:text-[#F3F1EC]">
+              <h2 className="font-display text-2xl sm:text-3xl font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                 Customer Service &amp; Support
               </h2>
             </div>
@@ -144,7 +144,7 @@ export default function CustomerServiceModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-sm text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] hover:bg-[#F3F2EE] dark:hover:bg-[#1A1A1D] transition-colors cursor-pointer"
               aria-label="Close customer service window"
             >
               <X className="w-5 h-5" />
@@ -152,20 +152,20 @@ export default function CustomerServiceModal({
           </div>
 
           {/* Mode Tabs */}
-          <div className="px-5 sm:px-7 border-b border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] flex items-center justify-between gap-4 shrink-0">
+          <div className="px-5 sm:px-7 border-b border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-6">
               <button
                 type="button"
                 onClick={() => setActiveView("contact")}
                 className={`relative py-3 text-xs font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap ${
                   activeView === "contact"
-                    ? "text-[#141413] dark:text-[#F3F1EC]"
-                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                    ? "text-[#0B0B0C] dark:text-[#F3F1EC]"
+                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                 }`}
               >
                 Contact Support
                 <span
-                  className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#141413] dark:bg-[#F3F1EC] transition-opacity ${
+                  className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0B0B0C] dark:bg-[#F3F1EC] transition-opacity ${
                     activeView === "contact" ? "opacity-100" : "opacity-0"
                   }`}
                 />
@@ -176,13 +176,13 @@ export default function CustomerServiceModal({
                 onClick={() => setActiveView("faq")}
                 className={`relative py-3 text-xs font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap ${
                   activeView === "faq"
-                    ? "text-[#141413] dark:text-[#F3F1EC]"
-                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                    ? "text-[#0B0B0C] dark:text-[#F3F1EC]"
+                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                 }`}
               >
                 Delivery &amp; Order FAQs
                 <span
-                  className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#141413] dark:bg-[#F3F1EC] transition-opacity ${
+                  className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#0B0B0C] dark:bg-[#F3F1EC] transition-opacity ${
                     activeView === "faq" ? "opacity-100" : "opacity-0"
                   }`}
                 />
@@ -196,25 +196,25 @@ export default function CustomerServiceModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="p-5 sm:p-7 overflow-y-auto space-y-6 flex-1 bg-white dark:bg-[#191816]">
+          <div className="p-5 sm:p-7 overflow-y-auto space-y-6 flex-1 bg-white dark:bg-[#141416]">
             {activeView === "contact" ? (
               <>
                 {ticketId ? (
-                  <div className="p-6 border border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-4 text-center">
-                    <div className="w-10 h-10 border border-[#141413] dark:border-[#F3F1EC] flex items-center justify-center mx-auto">
-                      <Check className="w-4 h-4 text-[#141413] dark:text-[#F3F1EC]" />
+                  <div className="p-6 border border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-4 text-center">
+                    <div className="w-10 h-10 border border-[#0B0B0C] dark:border-[#F3F1EC] flex items-center justify-center mx-auto">
+                      <Check className="w-4 h-4 text-[#0B0B0C] dark:text-[#F3F1EC]" />
                     </div>
                     <div className="space-y-1">
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block">
+                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] font-medium block">
                         Support Ticket Logged
                       </span>
-                      <h3 className="font-display text-2xl font-medium text-[#141413] dark:text-[#F3F1EC]">
+                      <h3 className="font-display text-2xl font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                         Reference #{ticketId}
                       </h3>
                       <p className="text-xs text-[#66625B] dark:text-[#A7A299] max-w-md mx-auto leading-relaxed">
-                        Our Osun client care team has received your inquiry
+                        Our BTNX client care team has received your inquiry
                         {orderRef ? ` regarding Order #${orderRef}` : ""} and will reply to{" "}
-                        <span className="font-mono text-[#141413] dark:text-[#F3F1EC]">{email}</span>{" "}
+                        <span className="font-mono text-[#0B0B0C] dark:text-[#F3F1EC]">{email}</span>{" "}
                         shortly.
                       </p>
                     </div>
@@ -222,14 +222,14 @@ export default function CustomerServiceModal({
                       <button
                         type="button"
                         onClick={() => setTicketId(null)}
-                        className="h-9 px-4 border border-[#E6E2DA] dark:border-[#2C2A26] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
+                        className="h-9 px-4 border border-[#D8D5CD] dark:border-[#262629] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
                       >
                         Send Another Message
                       </button>
                       <button
                         type="button"
                         onClick={onClose}
-                        className="h-9 px-5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
+                        className="h-9 px-5 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
                       >
                         Done
                       </button>
@@ -256,7 +256,7 @@ export default function CustomerServiceModal({
                           value={orderRef}
                           onChange={(e) => setOrderRef(e.target.value)}
                           placeholder="e.g. BX-849201 or TRK-849201"
-                          className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] text-xs sm:text-sm font-mono text-[#141413] dark:text-[#F3F1EC] placeholder:font-sans placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
+                          className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#1A1A1D] border border-[#D8D5CD] dark:border-[#262629] focus:border-[#0B0B0C] dark:focus:border-[#F3F1EC] text-xs sm:text-sm font-mono text-[#0B0B0C] dark:text-[#F3F1EC] placeholder:font-sans placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
                         />
                       </div>
 
@@ -269,7 +269,7 @@ export default function CustomerServiceModal({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Full name"
-                          className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
+                          className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#1A1A1D] border border-[#D8D5CD] dark:border-[#262629] focus:border-[#0B0B0C] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
                         />
                       </div>
 
@@ -283,7 +283,7 @@ export default function CustomerServiceModal({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
+                          className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#1A1A1D] border border-[#D8D5CD] dark:border-[#262629] focus:border-[#0B0B0C] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none"
                         />
                       </div>
                     </div>
@@ -298,14 +298,14 @@ export default function CustomerServiceModal({
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Share details about your shipment, delivery address update, or exchange request..."
-                        className="w-full p-3 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none resize-none"
+                        className="w-full p-3 bg-[#F3F2EE] dark:bg-[#1A1A1D] border border-[#D8D5CD] dark:border-[#262629] focus:border-[#0B0B0C] dark:focus:border-[#F3F1EC] text-xs sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none resize-none"
                       />
                     </div>
 
                     <div className="flex items-center justify-end pt-1">
                       <button
                         type="submit"
-                        className="h-10 px-6 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:opacity-85 text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-opacity cursor-pointer"
+                        className="h-10 px-6 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] hover:opacity-85 text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-opacity cursor-pointer"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Send Message</span>
@@ -315,7 +315,7 @@ export default function CustomerServiceModal({
                 )}
 
                 {/* Direct Channels Strip */}
-                <div className="pt-5 border-t border-[#E6E2DA] dark:border-[#2C2A26] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div className="pt-5 border-t border-[#D8D5CD] dark:border-[#262629] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="space-y-1">
                     <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] flex items-center gap-1.5">
                       <Mail className="w-3 h-3" />
@@ -324,18 +324,18 @@ export default function CustomerServiceModal({
                     <div className="flex items-center gap-2">
                       <a
                         href="mailto:hello@btnx.store"
-                        className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC] hover:underline"
+                        className="font-mono text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC] hover:underline"
                       >
                         hello@btnx.store
                       </a>
                       <button
                         type="button"
                         onClick={() => handleCopy("hello@btnx.store", "Support email")}
-                        className="text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                        className="text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                         title="Copy email"
                       >
                         {copiedField === "Support email" ? (
-                          <Check className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+                          <Check className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
                         ) : (
                           <Copy className="w-3 h-3" />
                         )}
@@ -349,17 +349,17 @@ export default function CustomerServiceModal({
                       <span>Dispatch Line</span>
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC]">
+                      <span className="font-mono text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                         +234 810 492 0194
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopy("+2348104920194", "Dispatch phone")}
-                        className="text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                        className="text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                         title="Copy phone number"
                       >
                         {copiedField === "Dispatch phone" ? (
-                          <Check className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+                          <Check className="w-3 h-3 text-[#0B0B0C] dark:text-[#FFCF00]" />
                         ) : (
                           <Copy className="w-3 h-3" />
                         )}
@@ -372,14 +372,14 @@ export default function CustomerServiceModal({
                       <MapPin className="w-3 h-3" />
                       <span>Store &amp; Hub</span>
                     </span>
-                    <p className="text-xs font-medium text-[#141413] dark:text-[#F3F1EC]">
-                      Osogbo, Osun · Mon–Sat
+                    <p className="text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
+                      BTNX HQ · Mon–Sat
                     </p>
                   </div>
                 </div>
               </>
             ) : (
-              <div className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] border-t border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="divide-y divide-[#D8D5CD] dark:divide-[#262629] border-t border-b border-[#D8D5CD] dark:border-[#262629]">
                 {FAQ_ITEMS.map((item, idx) => {
                   const isExpanded = openFaqIdx === idx;
                   return (
@@ -389,7 +389,7 @@ export default function CustomerServiceModal({
                         onClick={() => setOpenFaqIdx(isExpanded ? null : idx)}
                         className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
                       >
-                        <span className="text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC]">
+                        <span className="text-xs sm:text-sm font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                           {item.q}
                         </span>
                         {isExpanded ? (

@@ -32,7 +32,7 @@ export default function Gallery({ products, onOpenProduct }: GalleryProps) {
     {
       id: "g-1",
       image: HERO_SLIDES[0]?.image,
-      title: "LOOK 01 · OSUN ATELIER OVERCOAT",
+      title: "LOOK 01 · BTNX ATELIER OVERCOAT",
       product: products[5] || products[0],
     },
     {
@@ -62,7 +62,7 @@ export default function Gallery({ products, onOpenProduct }: GalleryProps) {
     {
       id: "g-6",
       image: ATELIER_BACKDROP.image,
-      title: "LOOK 06 · OSOGBO STUDIO",
+      title: "LOOK 06 · BTNX STUDIO",
       product: products[3] || products[0],
     },
   ].filter((f) => Boolean(f.image));
@@ -75,7 +75,7 @@ export default function Gallery({ products, onOpenProduct }: GalleryProps) {
             LOOKBOOK
           </h1>
           <p className="font-mono text-xs uppercase tracking-[0.1em] text-[#62605B] dark:text-white/60">
-            BTNX SEASONAL EDITORIAL ARCHIVE · OSUN TO THE WORLD
+            BTNX SEASONAL EDITORIAL ARCHIVE · BTNX TO THE WORLD
           </p>
         </header>
 

@@ -27,7 +27,7 @@ export default function FloatingConciergeWidget({ onOpenSupport }: FloatingConci
           >
             <div className="flex items-center justify-between pb-2 border-b border-white/12">
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70">
-                BTNX CONCIERGE · OSUN
+                BTNX · TAP IN WITH US
               </span>
               <button
                 type="button"

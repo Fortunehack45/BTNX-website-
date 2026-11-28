@@ -99,7 +99,7 @@ export default function CustomDropdown({
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413]/40 dark:hover:border-[#F3F1EC]/40 text-xs text-[#141413] dark:text-[#F3F1EC] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left select-none outline-none ${
+        className={`w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C]/40 dark:hover:border-[#F3F1EC]/40 text-xs text-[#0B0B0C] dark:text-[#F3F1EC] flex items-center justify-between gap-2 transition-colors cursor-pointer text-left select-none outline-none ${
           disabled ? "opacity-50 cursor-not-allowed" : ""
         } ${buttonClassName}`}
       >
@@ -108,7 +108,7 @@ export default function CustomDropdown({
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-[#66625B] dark:text-[#A7A299] shrink-0 transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#141413] dark:text-[#F3F1EC]" : ""
+            isOpen ? "rotate-180 text-[#0B0B0C] dark:text-[#F3F1EC]" : ""
           }`}
         />
       </button>
@@ -121,7 +121,7 @@ export default function CustomDropdown({
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15, ease: "easeOut" }}
             role="listbox"
-            className={`absolute left-0 right-0 top-full mt-1 z-50 max-h-64 overflow-y-auto bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm shadow-xl py-1 divide-y divide-[#E6E2DA]/40 dark:divide-[#2C2A26]/40 ${menuClassName}`}
+            className={`absolute left-0 right-0 top-full mt-1 z-50 max-h-64 overflow-y-auto bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl shadow-xl py-1 divide-y divide-[#D8D5CD]/40 dark:divide-[#262629]/40 ${menuClassName}`}
           >
             {normalizedOptions.map((opt) => {
               const isSelected = opt.value === value;
@@ -137,8 +137,8 @@ export default function CustomDropdown({
                   }}
                   className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer select-none ${
                     isSelected
-                      ? "bg-[#FAF9F7] dark:bg-[#22211E] text-[#966830] dark:text-[#C89B62] font-semibold"
-                      : "text-[#141413] dark:text-[#F3F1EC] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
+                      ? "bg-[#F3F2EE] dark:bg-[#1A1A1D] text-[#0B0B0C] dark:text-[#FFCF00] font-semibold"
+                      : "text-[#0B0B0C] dark:text-[#F3F1EC] hover:bg-[#F3F2EE] dark:hover:bg-[#1A1A1D]"
                   }`}
                 >
                   <div className="min-w-0">
@@ -150,7 +150,7 @@ export default function CustomDropdown({
                     )}
                   </div>
                   {isSelected && (
-                    <Check className="w-3.5 h-3.5 text-[#966830] dark:text-[#C89B62] shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0" />
                   )}
                 </button>
               );

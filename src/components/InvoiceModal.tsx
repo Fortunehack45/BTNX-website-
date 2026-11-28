@@ -5,11 +5,7 @@ import { formatNaira } from "../utils/currency";
 import { downloadOrderInvoice, InvoiceClientInfo } from "../utils/invoice";
 import { BTNX_WHATSAPP_DISPLAY, isSafeWhatsAppUrl } from "../utils/whatsappCheckout";
 import BrandLogo from "./BrandLogo";
-import {
-  modalBackdropVariants,
-  modalPanelVariants,
-  modalItemVariants,
-} from "../utils/motion";
+import { modalBackdropVariants, modalPanelVariants, modalItemVariants } from "../utils/motion";
 
 interface InvoiceModalProps {
   order: Order | null;
@@ -76,7 +72,7 @@ export default function InvoiceModal({
         animate="visible"
         exit="exit"
         onClick={onClose}
-        className="fixed inset-0 bg-[#141413]/50 dark:bg-black/70 backdrop-blur-md no-print"
+        className="fixed inset-0 bg-[#0B0B0C]/60 backdrop-blur-sm no-print"
       />
 
       <motion.div
@@ -85,18 +81,15 @@ export default function InvoiceModal({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="relative z-10 w-full max-w-3xl bg-[#F3F2EE] dark:bg-[#161618] border border-[#D8D5CD] dark:border-white/14 rounded-[22px] shadow-2xl overflow-hidden my-auto text-[#0B0B0C] dark:text-[#F3F2EE]"
+        className="relative z-10 w-full max-w-3xl bg-[#F3F2EE] dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/14 rounded-[24px] shadow-2xl overflow-hidden my-auto text-[#0B0B0C] dark:text-[#F3F2EE]"
       >
-        {/* Modal Toolbar */}
+        {/* ZTTW Dark Capsule Toolbar */}
         <div className="px-5 sm:px-8 py-4 bg-[#0B0B0C] text-[#F3F2EE] border-b border-white/12 flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2.5">
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#FFCF00]">
-              ORDER INVOICE
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] px-2.5 py-1 rounded-full bg-[#FFCF00] text-[#0B0B0C]">
+              RECEIPT
             </span>
-            <span className="text-white/30">·</span>
-            <span className="font-mono text-xs text-[#F3F2EE] tabular-nums">
-              {invoiceNumber}
-            </span>
+            <span className="font-mono text-xs text-[#F3F2EE] tabular-nums">{invoiceNumber}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -105,33 +98,33 @@ export default function InvoiceModal({
                 href={order.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[38px] px-3.5 py-2 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] text-[11px] font-semibold uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors"
+                className="h-9 px-4 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.06em] rounded-full inline-flex items-center gap-1.5 transition-colors"
               >
                 <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                <span>Pay on WhatsApp</span>
+                <span>PAY ON WHATSAPP</span>
               </a>
             )}
             <button
               type="button"
               onClick={handlePrint}
-              className="min-h-[38px] px-4 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-white/80 dark:bg-[#22211E]/85 text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-full border border-white/25 hover:border-white text-[#F3F2EE] font-display text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Print / PDF</span>
+              <span className="hidden sm:inline">PRINT / PDF</span>
             </button>
             <button
               type="button"
               onClick={handleDownload}
-              className="min-h-[38px] px-4 py-2 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-full bg-[#F3F2EE] text-[#0B0B0C] hover:opacity-90 font-display text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download</span>
+              <span>DOWNLOAD</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close invoice"
-              className="min-h-[38px] min-w-[38px] rounded-sm flex items-center justify-center text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-[#141413]/5 dark:hover:bg-white/8 cursor-pointer"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -140,123 +133,114 @@ export default function InvoiceModal({
 
         {/* Invoice Document Body */}
         <div className="p-5 sm:p-8 lg:p-10 space-y-7 max-h-[82vh] overflow-y-auto">
-          {/* Document Header */}
           <motion.div
             variants={modalItemVariants}
-            className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-6"
+            className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 border-b border-[#D8D5CD] dark:border-white/12 pb-6"
           >
             <div className="space-y-2">
-              <BrandLogo className="h-7 w-auto text-[#141413] dark:text-[#F3F1EC]" />
-              <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-                BTNX Store · Osun · Nationwide
+              <BrandLogo className="h-7 w-auto text-[#0B0B0C] dark:text-[#F3F2EE]" />
+              <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 leading-relaxed">
+                BTNX STORE · NATIONWIDE DELIVERY
                 <br />
-                WhatsApp Concierge: {BTNX_WHATSAPP_DISPLAY}
+                WHATSAPP CONCIERGE: {BTNX_WHATSAPP_DISPLAY}
               </p>
             </div>
 
             <div className="sm:text-right space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium">
-                Order Receipt
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/55">
+                OFFICIAL ORDER RECEIPT
               </p>
-              <h2 className="font-mono text-lg font-semibold text-[#141413] dark:text-[#F3F1EC] tabular-nums">
-                {invoiceNumber}
-              </h2>
-              <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
-                Issued {order.date}
-              </p>
+              <h2 className="font-mono text-lg font-bold tabular-nums">{invoiceNumber}</h2>
+              <p className="text-xs text-[#62605B] dark:text-white/60">Issued {order.date}</p>
             </div>
           </motion.div>
 
-          {/* Customer & Shipping Info */}
           <motion.div variants={modalItemVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm space-y-1.5">
-              <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] font-medium block">
-                Billed &amp; Shipped To
+            <div className="p-4 bg-white dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/12 rounded-2xl space-y-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                BILLED &amp; SHIPPED TO
               </span>
-              <p className="text-sm font-medium text-[#141413] dark:text-[#F3F1EC]">
-                {resolvedName}
-              </p>
+              <p className="font-display text-sm font-bold uppercase">{resolvedName}</p>
               {resolvedEmail && (
-                <p className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] break-all">
+                <p className="font-mono text-xs text-[#62605B] dark:text-white/65 break-all">
                   {resolvedEmail}
                 </p>
               )}
               {resolvedPhone && (
-                <p className="font-mono text-xs text-[#66625B] dark:text-[#A7A299]">
+                <p className="font-mono text-xs text-[#62605B] dark:text-white/65">
                   {resolvedPhone}
                 </p>
               )}
-              <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed pt-1">
+              <p className="text-xs text-[#62605B] dark:text-white/65 leading-relaxed pt-1">
                 {addressLine || "Express Shipping · Address on File"}
               </p>
               {order.deliveryNotes && (
-                <p className="text-[11px] text-[#966830] dark:text-[#C89B62] pt-1">
-                  Note: {order.deliveryNotes}
+                <p className="text-[11px] font-mono text-[#0B0B0C] dark:text-[#FFCF00] pt-1">
+                  NOTE: {order.deliveryNotes}
                 </p>
               )}
             </div>
 
-            <div className="p-4 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm space-y-2 text-xs">
-              <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] font-medium block">
-                Order Summary
+            <div className="p-4 bg-white dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/12 rounded-2xl space-y-2 text-xs">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                ORDER SUMMARY
               </span>
               <div className="flex justify-between gap-2">
-                <span className="text-[#66625B] dark:text-[#A7A299]">Order ID</span>
-                <span className="font-mono font-medium text-[#141413] dark:text-[#F3F1EC]">{order.id}</span>
+                <span className="text-[#62605B] dark:text-white/60">Order ID</span>
+                <span className="font-mono font-bold">{order.id}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#66625B] dark:text-[#A7A299]">Tracking</span>
-                <span className="font-mono font-medium text-[#141413] dark:text-[#F3F1EC]">{trackingNumber}</span>
+                <span className="text-[#62605B] dark:text-white/60">Tracking</span>
+                <span className="font-mono font-bold">{trackingNumber}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#66625B] dark:text-[#A7A299]">Status</span>
-                <span className="inline-flex items-center gap-1 font-medium text-[#966830] dark:text-[#C89B62]">
+                <span className="text-[#62605B] dark:text-white/60">Status</span>
+                <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase">
                   <Truck className="w-3 h-3" />
                   {order.status}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#66625B] dark:text-[#A7A299]">Payment</span>
-                <span className="inline-flex items-center gap-1 font-medium text-[#141413] dark:text-[#F3F1EC]">
-                  <CheckCircle2 className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
+                <span className="text-[#62605B] dark:text-white/60">Payment</span>
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <CheckCircle2 className="w-3 h-3" />
                   {order.paymentMethod || (isPendingPayment ? "WhatsApp Concierge" : "Confirmed")}
                 </span>
               </div>
             </div>
           </motion.div>
 
-          {/* Line Items Table */}
           <motion.div
             variants={modalItemVariants}
-            className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm overflow-x-auto"
+            className="border border-[#D8D5CD] dark:border-white/12 rounded-2xl bg-white dark:bg-[#0B0B0C] overflow-x-auto"
           >
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#FAF9F7] dark:bg-[#22211E] border-b border-[#E6E2DA] dark:border-[#2C2A26] text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                  <th className="py-3 px-4 font-medium">Piece &amp; Specification</th>
-                  <th className="py-3 px-3 font-medium text-center">Qty</th>
-                  <th className="py-3 px-3 font-medium text-right">Unit</th>
-                  <th className="py-3 px-4 font-medium text-right">Amount</th>
+                <tr className="bg-[#EFEBE3] dark:bg-white/[0.05] border-b border-[#D8D5CD] dark:border-white/12 font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60">
+                  <th className="py-3.5 px-4 font-semibold">PIECE &amp; SPECIFICATION</th>
+                  <th className="py-3.5 px-3 font-semibold text-center">QTY</th>
+                  <th className="py-3.5 px-3 font-semibold text-right">UNIT</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">AMOUNT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+              <tbody className="divide-y divide-[#D8D5CD] dark:divide-white/10">
                 {order.items.map((item, idx) => (
                   <tr key={`${item.product?.id || idx}-${idx}`}>
                     <td className="py-3.5 px-4">
-                      <p className="font-medium text-sm text-[#141413] dark:text-[#F3F1EC]">
-                        {item.product?.name || "BTNX Garment"}
+                      <p className="font-display font-bold text-sm uppercase">
+                        {item.product?.name || "BTNX Piece"}
                       </p>
-                      <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] mt-0.5">
-                        Size {item.size} · {item.color}
+                      <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 mt-0.5">
+                        SIZE {item.size} · {item.color}
                       </p>
                     </td>
-                    <td className="py-3.5 px-3 text-center font-mono tabular-nums text-[#141413] dark:text-[#F3F1EC]">
+                    <td className="py-3.5 px-3 text-center font-mono tabular-nums">
                       {item.quantity}
                     </td>
-                    <td className="py-3.5 px-3 text-right font-mono tabular-nums text-[#66625B] dark:text-[#A7A299]">
+                    <td className="py-3.5 px-3 text-right font-mono tabular-nums text-[#62605B] dark:text-white/65">
                       {formatNaira(item.product?.price || 0)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-medium tabular-nums text-[#141413] dark:text-[#F3F1EC]">
+                    <td className="py-3.5 px-4 text-right font-mono font-bold tabular-nums">
                       {formatNaira((item.product?.price || 0) * item.quantity)}
                     </td>
                   </tr>
@@ -265,39 +249,38 @@ export default function InvoiceModal({
             </table>
           </motion.div>
 
-          {/* Totals Breakdown */}
           <motion.div
             variants={modalItemVariants}
             className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pt-2"
           >
-            <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] max-w-xs leading-relaxed">
-              Keep this receipt as proof of purchase for 14-day free exchanges and product care support.
+            <p className="text-[11px] text-[#62605B] dark:text-white/60 max-w-xs leading-relaxed">
+              Keep this receipt as proof of purchase for 14-day complimentary size exchanges and client care support.
             </p>
 
             <div className="w-full sm:w-72 space-y-2 text-xs">
-              <div className="flex justify-between text-[#66625B] dark:text-[#A7A299]">
+              <div className="flex justify-between text-[#62605B] dark:text-white/65">
                 <span>Subtotal</span>
-                <span className="font-mono text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+                <span className="font-mono font-semibold text-[#0B0B0C] dark:text-[#F3F2EE] tabular-nums">
                   {formatNaira(computedSubtotal)}
                 </span>
               </div>
               {voucherDiscount > 0 && (
-                <div className="flex justify-between text-[#966830] dark:text-[#C89B62]">
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
                   <span>Promo Discount{order.promoCode ? ` (${order.promoCode})` : ""}</span>
-                  <span className="font-mono tabular-nums">-{formatNaira(voucherDiscount)}</span>
+                  <span className="font-mono font-semibold tabular-nums">
+                    -{formatNaira(voucherDiscount)}
+                  </span>
                 </div>
               )}
-              <div className="flex justify-between text-[#66625B] dark:text-[#A7A299]">
+              <div className="flex justify-between text-[#62605B] dark:text-white/65">
                 <span>Nationwide Delivery</span>
-                <span className="font-mono text-[#141413] dark:text-[#F3F1EC]">
-                  {shippingFee === 0 ? "Free" : formatNaira(shippingFee)}
+                <span className="font-mono font-semibold text-[#0B0B0C] dark:text-[#F3F2EE]">
+                  {shippingFee === 0 ? "FREE" : formatNaira(shippingFee)}
                 </span>
               </div>
-              <div className="pt-2.5 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex justify-between items-baseline">
-                <span className="font-medium text-sm text-[#141413] dark:text-[#F3F1EC]">
-                  Total Amount
-                </span>
-                <span className="font-mono text-xl font-semibold text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+              <div className="pt-3 border-t border-[#0B0B0C] dark:border-white/25 flex justify-between items-baseline">
+                <span className="font-display font-bold uppercase text-sm">TOTAL AMOUNT</span>
+                <span className="font-mono text-xl font-bold tabular-nums">
                   {formatNaira(order.total)}
                 </span>
               </div>

@@ -193,7 +193,7 @@ describe("BTNX MCP Streamable HTTP & Protocol Compliance Suite", () => {
     assert.strictEqual(json.id, 103);
     assert.strictEqual(json.result.isError, false);
     assert.ok(json.result.content[0].text.includes("Lagos"));
-    assert.ok(json.result.content[0].text.includes("Osogbo"));
+    assert.ok(json.result.content[0].text.includes("BTNX"));
   });
 
   test("MCP tools/call for private tool without auth returns isError: true and auth requirement", async () => {

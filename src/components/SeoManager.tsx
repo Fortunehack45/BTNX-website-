@@ -16,7 +16,7 @@ interface RouteMeta {
 const DEFAULT_META: RouteMeta = {
   title: "BTNX — Fashion & Everyday Clothing Store",
   description:
-    "Welcome to BTNX Store. Shop quality clothing, clean everyday fits, and standout pieces for men and women in Osun with nationwide delivery.",
+    "Welcome to BTNX Store. Shop quality clothing, clean everyday fits, and standout pieces for men and women with nationwide delivery.",
   robots: "index, follow",
 };
 
@@ -52,7 +52,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
   "/track": {
     title: "Track Your Order — BTNX Store",
     description:
-      "Track your BTNX Store shipment in real time from our Osun dispatch center to your delivery address nationwide.",
+      "Track your BTNX Store shipment in real time to your delivery address nationwide.",
     robots: "index, follow",
   },
 };

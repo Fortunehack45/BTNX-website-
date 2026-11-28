@@ -8,7 +8,7 @@ import {
   RefreshCw,
   User,
   ArrowLeft,
-  Save,
+  ArrowRight,
   Download,
   Lock,
   Heart,
@@ -19,9 +19,6 @@ import {
   Headphones,
   Bot,
   Key,
-  Eye,
-  EyeOff,
-  ShieldCheck,
   Copy,
   Check,
   MessageSquare,
@@ -29,20 +26,15 @@ import {
 } from "lucide-react";
 import { Product, Order } from "../types";
 import { useAuth } from "../context/AuthContext";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
-import { doc, updateDoc, setDoc, deleteDoc, collection, getDocs, query, where } from "firebase/firestore";
+import { db } from "../lib/firebase";
+import { doc, updateDoc, setDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { formatNaira } from "../utils/currency";
 import { downloadOrderInvoice } from "../utils/invoice";
 import GalleryImage from "./GalleryImage";
 import BrandLogo from "./BrandLogo";
 import CustomSelect from "./CustomSelect";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
-import {
-  EDITORIAL_EASE,
-  galleryContainerVariants,
-  galleryCardVariants,
-  modalItemVariants,
-} from "../utils/motion";
+import { EDITORIAL_EASE } from "../utils/motion";
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -60,6 +52,13 @@ interface UserProfileModalProps {
   onOpenSupport?: (orderId?: string) => void;
   initialTab?: "profile" | "orders" | "favorites";
   onTabChange?: (tab: "profile" | "orders" | "favorites") => void;
+}
+
+interface McpTokenItem {
+  id: string;
+  name: string;
+  createdAt: string;
+  maskedToken: string;
 }
 
 export default function UserProfileModal({
@@ -82,13 +81,10 @@ export default function UserProfileModal({
   const { userData, currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<"profile" | "orders" | "favorites">(initialTab);
   const [keyExpiration, setKeyExpiration] = useState<string>("never");
-
-  const handleSelectTab = (tab: "profile" | "orders" | "favorites") => {
-    setActiveTab(tab);
-    onTabChange?.(tab);
-  };
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"All" | "Processing" | "In Transit" | "Delivered">("All");
+  const [statusFilter, setStatusFilter] = useState<
+    "All" | "Processing" | "In Transit" | "Delivered"
+  >("All");
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
 
   const [profileName, setProfileName] = useState("");
@@ -100,28 +96,19 @@ export default function UserProfileModal({
   const [shippingCountry, setShippingCountry] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  interface McpTokenItem {
-    id: string;
-    name: string;
-    createdAt: string;
-    maskedToken: string;
-  }
-
   const [mcpTokens, setMcpTokens] = useState<McpTokenItem[]>([]);
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState(false);
   const [isGeneratingMcpKey, setIsGeneratingMcpKey] = useState(false);
   const [revokingTokenId, setRevokingTokenId] = useState<string | null>(null);
 
-  const [whatsappChallengeCode, setWhatsappChallengeCode] = useState<string | null>(null);
-  const [whatsappChallengeExpiresAt, setWhatsappChallengeExpiresAt] = useState<number | null>(null);
-  const [isGeneratingChallenge, setIsGeneratingChallenge] = useState(false);
-  const [copiedChallenge, setCopiedChallenge] = useState(false);
-  const [isUnlinkingWhatsApp, setIsUnlinkingWhatsApp] = useState(false);
+  const handleSelectTab = (tab: "profile" | "orders" | "favorites") => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
 
   const loadMcpTokens = async () => {
     if (!currentUser) return;
-    // 1. Fetch via authenticated server endpoints (using Firebase Admin SDK)
     try {
       const idToken = await currentUser.getIdToken();
       const endpoints = [
@@ -144,7 +131,6 @@ export default function UserProfileModal({
       }
     } catch {}
 
-    // 2. Direct Firestore query fallback
     try {
       const q = query(
         collection(db, "personal_access_tokens"),
@@ -175,6 +161,7 @@ export default function UserProfileModal({
     if (currentUser) {
       loadMcpTokens();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
   useEffect(() => {
@@ -188,6 +175,12 @@ export default function UserProfileModal({
       setShippingCountry(userData.shippingCountry || "");
     }
   }, [userData]);
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   const handleGenerateMcpToken = async () => {
     if (!currentUser) return;
@@ -237,15 +230,21 @@ export default function UserProfileModal({
       }
 
       if (!tokenData || !tokenData.token) {
-        // Fallback: Generate cryptographically secure PAT directly via Web Crypto and persist to Firestore
         try {
           const rawBytes = new Uint8Array(20);
           window.crypto.getRandomValues(rawBytes);
-          const rawHex = Array.from(rawBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+          const rawHex = Array.from(rawBytes)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
           const rawToken = "btnx_pat_" + rawHex;
 
-          const hashBuf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawToken));
-          const tokenHash = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          const hashBuf = await window.crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(rawToken)
+          );
+          const tokenHash = Array.from(new Uint8Array(hashBuf))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
           const tokenId = "pat_" + rawHex.slice(0, 12);
 
           let expiresAt: string | null = null;
@@ -283,7 +282,9 @@ export default function UserProfileModal({
             record.userEmail = String(currentUser.email || userData?.email).slice(0, 254);
           }
           if (userData?.name || profileName || currentUser.displayName) {
-            record.userName = String(userData?.name || profileName || currentUser.displayName).slice(0, 120);
+            record.userName = String(
+              userData?.name || profileName || currentUser.displayName
+            ).slice(0, 120);
           }
           if (userData?.phone || profilePhone) {
             record.userPhone = String(userData?.phone || profilePhone).slice(0, 40);
@@ -303,7 +304,11 @@ export default function UserProfileModal({
             maskedToken: "btnx_pat_••••••••" + tokenId.slice(-4),
           };
         } catch (clientErr: any) {
-          throw new Error(clientErr?.message || (lastError && !lastError.includes("<!DOCTYPE") ? lastError : "") || "Could not generate key from server.");
+          throw new Error(
+            clientErr?.message ||
+              (lastError && !lastError.includes("<!DOCTYPE") ? lastError : "") ||
+              "Could not generate key from server."
+          );
         }
       }
 
@@ -313,7 +318,7 @@ export default function UserProfileModal({
           id: tokenData.id,
           name: tokenData.name || "Personal AI Key",
           createdAt: tokenData.createdAt || new Date().toISOString(),
-          maskedToken: tokenData.maskedToken || ("btnx_pat_••••••••" + tokenData.id.slice(-4)),
+          maskedToken: tokenData.maskedToken || "btnx_pat_••••••••" + tokenData.id.slice(-4),
         },
         ...prev.filter((t) => t.id !== tokenData.id),
       ]);
@@ -379,65 +384,6 @@ export default function UserProfileModal({
       setRevokingTokenId(null);
     }
   };
-
-  const handleGenerateWhatsAppChallenge = async () => {
-    if (!currentUser) return;
-    setIsGeneratingChallenge(true);
-    try {
-      const idToken = await currentUser.getIdToken();
-      const res = await fetch("/api/user/whatsapp/challenge", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-      const data = await res.json();
-      if (data.success && data.code) {
-        setWhatsappChallengeCode(data.code);
-        setWhatsappChallengeExpiresAt(data.expiresAt);
-        onAddToast("6-digit WhatsApp link code generated!", "success");
-      } else {
-        throw new Error(data.error || "Failed to generate challenge code");
-      }
-    } catch (err: any) {
-      onAddToast(`Failed to generate code: ${err.message}`, "error");
-    } finally {
-      setIsGeneratingChallenge(false);
-    }
-  };
-
-  const handleUnlinkWhatsApp = async () => {
-    if (!currentUser) return;
-    setIsUnlinkingWhatsApp(true);
-    try {
-      const idToken = await currentUser.getIdToken();
-      const res = await fetch("/api/user/whatsapp/unlink", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-      });
-      const data = await res.json();
-      if (data.success) {
-        setWhatsappChallengeCode(null);
-        onAddToast("WhatsApp disconnected from your BTNX account.", "info");
-      } else {
-        throw new Error(data.error || "Unlink failed");
-      }
-    } catch (err: any) {
-      onAddToast(`Failed to unlink WhatsApp: ${err.message}`, "error");
-    } finally {
-      setIsUnlinkingWhatsApp(false);
-    }
-  };
-
-  useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, [initialTab]);
 
   const toggleOrderExpand = (orderId: string) => {
     setExpandedOrders((prev) => ({
@@ -541,7 +487,9 @@ export default function UserProfileModal({
     const matchesStatus = statusFilter === "All" || order.status === statusFilter;
     const matchesSearch =
       order.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      order.items.some((item) => item.product.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      order.items.some((item) =>
+        item.product.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
     return matchesStatus && matchesSearch;
   });
 
@@ -559,119 +507,139 @@ export default function UserProfileModal({
         .toUpperCase()
     : currentUser?.email
     ? currentUser.email.slice(0, 2).toUpperCase()
-    : "CL";
+    : "BX";
 
   if (!isOpen) return null;
+
+  const inputClass =
+    "w-full h-11 px-4 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/15 focus:border-[#0B0B0C] dark:focus:border-white rounded-xl text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B] dark:placeholder-white/40 outline-none transition-colors";
+  const labelClass =
+    "block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 mb-1.5";
+  const cardClass =
+    "rounded-[20px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 p-5 sm:p-7";
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+      transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
       className="fixed inset-0 z-[55] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex flex-col overflow-hidden text-[#0B0B0C] dark:text-[#F3F2EE]"
       id="user-profile-fullscreen-page"
     >
-      {/* Top Portal Bar */}
-      <header className="m3-haze-bar border-b border-[#D8D5CD] dark:border-white/12 shrink-0">
-        <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+      {/* ZTTW Capsule Header Bar */}
+      <header className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 shrink-0 bg-[#F3F2EE]/90 dark:bg-[#0B0B0C]/90 backdrop-blur-md border-b border-[#D8D5CD] dark:border-white/10">
+        <div className="w-full max-w-[1720px] mx-auto h-12 sm:h-14 flex items-center justify-between gap-3">
           <button
+            type="button"
             onClick={onClose}
             id="profile-back-to-store"
-            className="min-h-[44px] flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[#62605B] dark:text-white/70 hover:text-[#0B0B0C] dark:hover:text-white transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-full border border-[#0B0B0C]/20 dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#0B0B0C] dark:text-[#F3F2EE] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>BACK TO STORE</span>
+            <span>BACK</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            <BrandLogo className="h-6 w-auto text-[#0B0B0C] dark:text-[#F3F2EE]" />
-          </div>
+          <BrandLogo className="h-6 w-auto text-[#0B0B0C] dark:text-[#F3F2EE]" />
 
-          <div className="flex items-center gap-3">
-            <span className="hidden md:inline font-mono text-xs text-[#62605B] dark:text-white/65">
+          <div className="flex items-center gap-2.5">
+            <span className="hidden md:inline font-mono text-[11px] text-[#62605B] dark:text-white/65 max-w-[220px] truncate">
               {currentUser?.email || "Guest"}
             </span>
-            <div className="w-8 h-8 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-mono text-xs font-bold rounded-full flex items-center justify-center">
+            <div className="w-9 h-9 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-mono text-xs font-bold rounded-full flex items-center justify-center">
               {initials}
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Split Workspace */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden max-w-[1680px] w-full mx-auto">
-        {/* Left Navigation Rail */}
-        <aside className="w-full lg:w-72 bg-[#FAF9F7] dark:bg-[#111110] border-b lg:border-b-0 lg:border-r border-[#E6E2DA] dark:border-[#2C2A26] p-4 sm:p-8 flex flex-col justify-between shrink-0">
-          <div className="space-y-4 sm:space-y-8">
-            <div className="hidden lg:block border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] rounded-sm p-5 space-y-2">
-              <div className="w-12 h-12 bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413] font-mono text-sm rounded-full flex items-center justify-center mb-3">
-                {initials}
+      {/* Main ZTTW Split Account Layout */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden max-w-[1720px] w-full mx-auto">
+        {/* Left ZTTW Pill Sidebar / Mobile Pill Segmented Bar */}
+        <aside className="w-full lg:w-80 border-b lg:border-b-0 lg:border-r border-[#D8D5CD] dark:border-white/10 p-3.5 sm:p-6 lg:p-8 flex flex-col justify-between shrink-0 bg-[#F3F2EE] dark:bg-[#0B0B0C]">
+          <div className="space-y-4 lg:space-y-6">
+            <div className="hidden lg:block rounded-[20px] bg-[#0B0B0C] dark:bg-[#141416] text-[#F3F2EE] p-6 border border-white/10 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-11 h-11 bg-[#FFCF00] text-[#0B0B0C] font-mono text-xs font-bold rounded-full flex items-center justify-center">
+                  {initials}
+                </div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] px-2.5 py-1 rounded-full bg-white/10 text-white/80">
+                  BTNX MEMBER
+                </span>
               </div>
-              <h3 className="font-display text-xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                {profileName || "My Account"}
-              </h3>
-              <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] truncate">
-                {currentUser?.email || "Guest"}
-              </p>
+              <div>
+                <h3 className="font-display text-2xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE] truncate">
+                  {profileName || "MY ACCOUNT"}
+                </h3>
+                <p className="font-mono text-[11px] text-white/60 truncate mt-0.5">
+                  {currentUser?.email || "Guest Session"}
+                </p>
+              </div>
             </div>
 
-            <nav className="grid grid-cols-3 lg:flex lg:flex-col gap-1.5">
+            <nav className="grid grid-cols-3 lg:flex lg:flex-col gap-1.5 p-1 lg:p-0 rounded-full lg:rounded-none bg-[#E6E3DC] dark:bg-white/[0.06] lg:bg-transparent lg:dark:bg-transparent">
               <button
+                type="button"
                 onClick={() => handleSelectTab("profile")}
-                className={`min-h-[42px] flex items-center justify-center lg:justify-start gap-1.5 sm:gap-3 px-2 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] sm:tracking-[0.12em] rounded-sm whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-10 lg:h-11 flex items-center justify-center lg:justify-start gap-1.5 sm:gap-2.5 px-3 lg:px-5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.06em] rounded-full whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "profile"
-                    ? "bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413]"
-                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-white dark:hover:bg-[#191816] border border-transparent hover:border-[#E6E2DA] dark:hover:border-[#2C2A26]"
+                    ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                    : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white lg:hover:bg-black/5 lg:dark:hover:bg-white/8"
                 }`}
               >
-                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Profile</span>
+                <User className="w-3.5 h-3.5 shrink-0" />
+                <span>PROFILE</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => handleSelectTab("orders")}
                 id="orders-tab-trigger"
-                className={`min-h-[42px] flex items-center justify-center lg:justify-start gap-1.5 sm:gap-3 px-2 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] sm:tracking-[0.12em] rounded-sm whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-10 lg:h-11 flex items-center justify-center lg:justify-start gap-1.5 sm:gap-2.5 px-3 lg:px-5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.06em] rounded-full whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "orders"
-                    ? "bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413]"
-                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-white dark:hover:bg-[#191816] border border-transparent hover:border-[#E6E2DA] dark:hover:border-[#2C2A26]"
+                    ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                    : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white lg:hover:bg-black/5 lg:dark:hover:bg-white/8"
                 }`}
               >
-                <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Orders ({orders.length})</span>
+                <Package className="w-3.5 h-3.5 shrink-0" />
+                <span>ORDERS ({orders.length})</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => handleSelectTab("favorites")}
-                className={`min-h-[42px] flex items-center justify-center lg:justify-start gap-1.5 sm:gap-3 px-2 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-xs font-medium uppercase tracking-[0.04em] sm:tracking-[0.12em] rounded-sm whitespace-nowrap transition-colors cursor-pointer ${
+                className={`h-10 lg:h-11 flex items-center justify-center lg:justify-start gap-1.5 sm:gap-2.5 px-3 lg:px-5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-[0.06em] rounded-full whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === "favorites"
-                    ? "bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413]"
-                    : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-white dark:hover:bg-[#191816] border border-transparent hover:border-[#E6E2DA] dark:hover:border-[#2C2A26]"
+                    ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                    : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white lg:hover:bg-black/5 lg:dark:hover:bg-white/8"
                 }`}
               >
-                <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Saved ({wishlist.length})</span>
+                <Heart className="w-3.5 h-3.5 shrink-0" />
+                <span>SAVED ({wishlist.length})</span>
               </button>
             </nav>
 
             {onOpenSupport && (
-              <div className="pt-2 lg:pt-4 lg:border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="lg:pt-4 lg:border-t border-[#D8D5CD] dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => onOpenSupport()}
-                  className="w-full min-h-[40px] flex items-center justify-center lg:justify-start gap-2.5 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-white dark:hover:bg-[#191816] border border-transparent hover:border-[#E6E2DA] dark:hover:border-[#2C2A26] rounded-sm transition-colors cursor-pointer"
+                  className="w-full h-10 flex items-center justify-center lg:justify-start gap-2 px-4 rounded-full border border-[#D8D5CD] dark:border-white/15 hover:border-[#0B0B0C] dark:hover:border-white font-mono text-[11px] uppercase tracking-[0.1em] text-[#0B0B0C] dark:text-[#F3F2EE] transition-colors cursor-pointer"
                 >
-                  <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span>Customer Service</span>
+                  <Headphones className="w-3.5 h-3.5 shrink-0" />
+                  <span>CUSTOMER SERVICE</span>
                 </button>
               </div>
             )}
           </div>
+
+          <p className="hidden lg:block font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/40">
+            BTNX TO THE WORLD · ACCOUNT PORTAL
+          </p>
         </aside>
 
-        {/* Main Content Pane */}
-        <main className="flex-1 overflow-y-auto bg-white dark:bg-[#191816] p-5 sm:p-10 pb-14">
+        {/* Main Scrollable Content Area */}
+        <main className="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10 pb-20">
           <AnimatePresence mode="wait">
             {activeTab === "profile" && (
               <motion.div
@@ -679,215 +647,202 @@ export default function UserProfileModal({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                className="space-y-8 max-w-3xl"
+                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                className="space-y-6 max-w-3xl"
               >
-                <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-5">
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block mb-1">
-                    Account
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/55 block mb-1">
+                    ACCOUNT SETTINGS
                   </span>
-                  <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                    Profile &amp; Shipping
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em] leading-[0.96]">
+                    PROFILE &amp; SHIPPING
                   </h1>
                 </div>
 
-                <form onSubmit={handleSaveProfile} className="space-y-8">
-                  <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 space-y-5 bg-[#FAF9F7]/60 dark:bg-[#111110]/70">
-                    <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                      Personal Details
+                <form onSubmit={handleSaveProfile} className="space-y-6">
+                  <div className={`${cardClass} space-y-5`}>
+                    <h2 className="font-display text-base font-bold uppercase tracking-[0.02em]">
+                      PERSONAL DETAILS
                     </h2>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Full Name
-                        </label>
+                        <label className={labelClass}>FULL NAME</label>
                         <input
                           type="text"
                           required
                           value={profileName}
                           onChange={(e) => setProfileName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="Your full name"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Registered Email
-                        </label>
+                        <label className={labelClass}>REGISTERED EMAIL</label>
                         <div className="relative">
                           <input
                             type="email"
                             disabled
                             value={currentUser?.email || ""}
-                            className="w-full pl-3.5 pr-9 py-2.5 bg-[#F4F1EC] dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm text-sm font-mono text-[#66625B] dark:text-[#A7A299] cursor-not-allowed"
+                            className="w-full h-11 pl-4 pr-9 bg-[#EFEBE3] dark:bg-white/[0.04] border border-[#D8D5CD] dark:border-white/10 rounded-xl text-xs font-mono text-[#62605B] dark:text-white/50 cursor-not-allowed"
                           />
-                          <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#66625B] dark:text-[#A7A299]" />
+                          <Lock className="absolute right-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#62605B] dark:text-white/45" />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Phone Number
-                        </label>
+                        <label className={labelClass}>PHONE NUMBER</label>
                         <input
                           type="text"
                           value={profilePhone}
                           onChange={(e) => setProfilePhone(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="+234 ..."
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Date of Birth
-                        </label>
+                        <label className={labelClass}>DATE OF BIRTH</label>
                         <input
                           type="date"
                           value={profileBirthday}
                           onChange={(e) => setProfileBirthday(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          className={inputClass}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 space-y-5 bg-[#FAF9F7]/60 dark:bg-[#111110]/70">
-                    <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                      Primary Shipping Destination
+                  <div className={`${cardClass} space-y-5`}>
+                    <h2 className="font-display text-base font-bold uppercase tracking-[0.02em]">
+                      PRIMARY SHIPPING DESTINATION
                     </h2>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Street Address
-                        </label>
+                        <label className={labelClass}>STREET ADDRESS</label>
                         <input
                           type="text"
                           required
                           value={shippingStreet}
                           onChange={(e) => setShippingStreet(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="House number, street, area"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          City
-                        </label>
+                        <label className={labelClass}>CITY</label>
                         <input
                           type="text"
                           required
                           value={shippingCity}
                           onChange={(e) => setShippingCity(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="e.g. Lagos, Abuja, Ibadan"
+                          className={inputClass}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Postal Code
-                        </label>
+                        <label className={labelClass}>POSTAL CODE</label>
                         <input
                           type="text"
                           required
                           value={shippingZip}
                           onChange={(e) => setShippingZip(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm font-mono text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="100001"
+                          className={`${inputClass} font-mono`}
                         />
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label className="block text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
-                          Country
-                        </label>
+                        <label className={labelClass}>COUNTRY</label>
                         <input
                           type="text"
                           required
                           value={shippingCountry}
                           onChange={(e) => setShippingCountry(e.target.value)}
-                          className="w-full px-3.5 py-2.5 bg-white dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] focus:border-[#141413] dark:focus:border-[#F3F1EC] rounded-sm text-sm text-[#141413] dark:text-[#F3F1EC] outline-none"
+                          placeholder="Nigeria"
+                          className={inputClass}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-white dark:text-[#141413] text-xs font-medium uppercase tracking-[0.14em] rounded-sm disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    {isSaving ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Save Account Settings</span>
-                      </>
-                    )}
-                  </button>
+                  <div>
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="cc-btn-dark dark:bg-[#F3F2EE] dark:text-[#0B0B0C] disabled:opacity-50"
+                    >
+                      <span>{isSaving ? "SAVING..." : "SAVE ACCOUNT SETTINGS"}</span>
+                      <span className="cc-coin dark:!bg-[#0B0B0C] dark:!text-[#F3F2EE]">
+                        {isSaving ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                    </button>
+                  </div>
                 </form>
 
                 {/* Connected AI & ChatGPT Personal Access Key */}
-                <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 space-y-4 bg-[#FAF9F7]/60 dark:bg-[#111110]/70">
-                  <div className="flex flex-row items-center justify-between gap-2.5 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413] flex items-center justify-center shrink-0">
+                <div className={`${cardClass} space-y-4`}>
+                  <div className="flex flex-row items-center justify-between gap-2.5 border-b border-[#D8D5CD] dark:border-white/10 pb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] flex items-center justify-center shrink-0">
                         <Bot className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-semibold block truncate">
-                          Connected AI &amp; ChatGPT (MCP)
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block truncate">
+                          CONNECTED AI &amp; CHATGPT (MCP)
                         </span>
-                        <h3 className="font-display text-sm sm:text-base font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
-                          Personal Account Access Keys
+                        <h3 className="font-display text-base sm:text-lg font-bold uppercase tracking-[-0.02em] truncate">
+                          PERSONAL ACCOUNT ACCESS KEYS
                         </h3>
                       </div>
                     </div>
                     {mcpTokens.length > 0 || userData?.connectedMcp ? (
-                      <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-mono rounded-full font-medium">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        {mcpTokens.length > 0 ? `Key Active (${mcpTokens.length})` : "Connected"}
+                      <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 bg-[#FFCF00] text-[#0B0B0C] text-[10px] font-mono font-bold uppercase rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0B0B0C]" />
+                        {mcpTokens.length > 0 ? `ACTIVE (${mcpTokens.length})` : "CONNECTED"}
                       </span>
                     ) : (
-                      <span className="shrink-0 whitespace-nowrap text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] uppercase tracking-wider px-2.5 py-1 rounded-sm bg-[#EFECE6] dark:bg-[#22211E]">
-                        Not Connected
+                      <span className="shrink-0 whitespace-nowrap text-[10px] font-mono text-[#62605B] dark:text-white/60 uppercase tracking-wider px-3 py-1 rounded-full bg-[#EFEBE3] dark:bg-white/8">
+                        NOT CONNECTED
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-                    Access Keys are <strong>optional</strong>. You can connect your BTNX account via Claude OAuth (Google / email) or generate a Personal AI Key. When using a Key, it authenticates directly to your account with your verified shipping address and orders without requiring email or password logins.
+                  <p className="text-xs text-[#62605B] dark:text-white/70 leading-relaxed">
+                    Access Keys are <strong className="text-[#0B0B0C] dark:text-white">optional</strong>. You can connect your BTNX account via Claude OAuth (Google / email) or generate a Personal AI Key to sync your shopping bag, orders, and receipts directly.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-xs space-y-1">
-                      <span className="text-[9px] font-mono uppercase text-[#66625B] dark:text-[#A7A299] block font-semibold">
-                        1. Server Name
+                    <div className="p-3.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/12 rounded-xl space-y-1">
+                      <span className="text-[9.5px] font-mono uppercase text-[#62605B] dark:text-white/55 block">
+                        1. SERVER NAME
                       </span>
-                      <p className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC]">
-                        BTNX Luxury Store
-                      </p>
+                      <p className="font-mono text-xs font-bold">BTNX Luxury Store</p>
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText("BTNX Luxury Store");
                           onAddToast("Copied server name!", "info");
                         }}
-                        className="text-[10px] font-mono text-[#966830] dark:text-[#C89B62] hover:underline cursor-pointer"
+                        className="text-[10px] font-mono uppercase underline underline-offset-4 cursor-pointer"
                       >
-                        Copy Name
+                        COPY NAME
                       </button>
                     </div>
 
-                    <div className="p-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-xs space-y-1">
-                      <span className="text-[9px] font-mono uppercase text-[#66625B] dark:text-[#A7A299] block font-semibold">
-                        2. Server URL (Remote MCP)
+                    <div className="p-3.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/12 rounded-xl space-y-1">
+                      <span className="text-[9.5px] font-mono uppercase text-[#62605B] dark:text-white/55 block">
+                        2. SERVER URL (REMOTE MCP)
                       </span>
-                      <p className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                      <p className="font-mono text-xs font-bold truncate">
                         https://btnx-website-mcp.vercel.app/mcp
                       </p>
                       <button
@@ -896,33 +851,30 @@ export default function UserProfileModal({
                           navigator.clipboard.writeText("https://btnx-website-mcp.vercel.app/mcp");
                           onAddToast("Copied MCP URL!", "info");
                         }}
-                        className="text-[10px] font-mono text-[#966830] dark:text-[#C89B62] hover:underline cursor-pointer"
+                        className="text-[10px] font-mono uppercase underline underline-offset-4 cursor-pointer"
                       >
-                        Copy URL
+                        COPY URL
                       </button>
                     </div>
                   </div>
 
-                  {/* One-Time Display of Newly Generated Secret Token */}
                   {newlyCreatedToken && (
-                    <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-sm space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 dark:text-amber-200 font-bold">
-                          ⚠️ Copy Your New Secret Key Now
+                    <div className="p-4 bg-[#0B0B0C] text-[#F3F2EE] rounded-2xl space-y-2.5 border border-[#FFCF00]/40">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#FFCF00] font-bold">
+                          COPY YOUR NEW SECRET KEY NOW
                         </span>
-                        <span className="text-[10px] text-amber-700 dark:text-amber-400">
-                          One-time display
-                        </span>
+                        <span className="text-[10px] font-mono text-white/60">ONE-TIME DISPLAY</span>
                       </div>
-                      <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                        This token will not be shown again. Paste it as your Bearer token in Claude, ChatGPT or Cursor.
+                      <p className="text-[11px] text-white/75">
+                        This token will not be shown again. Paste it as your Bearer token in Claude, ChatGPT, or Cursor.
                       </p>
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
                           readOnly
                           value={newlyCreatedToken}
-                          className="flex-1 font-mono text-xs p-2 bg-white dark:bg-[#141413] border border-amber-300 dark:border-amber-700 rounded-xs text-[#141413] dark:text-[#FAF9F7]"
+                          className="flex-1 font-mono text-xs px-3 py-2 bg-white/10 border border-white/20 rounded-xl text-[#F3F2EE] outline-none"
                         />
                         <button
                           type="button"
@@ -932,42 +884,46 @@ export default function UserProfileModal({
                             onAddToast("Secret token copied to clipboard!", "success");
                             setTimeout(() => setCopiedToken(false), 3000);
                           }}
-                          className="px-3 py-2 bg-[#141413] dark:bg-[#FAF9F7] text-white dark:text-[#141413] text-[10px] font-mono font-semibold uppercase tracking-wider rounded-xs cursor-pointer flex items-center gap-1"
+                          className="h-9 px-3.5 bg-[#FFCF00] text-[#0B0B0C] text-[10.5px] font-mono font-bold uppercase rounded-full cursor-pointer inline-flex items-center gap-1.5 shrink-0"
                         >
-                          {copiedToken ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          <span>{copiedToken ? "Copied" : "Copy"}</span>
+                          {copiedToken ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                          <span>{copiedToken ? "COPIED" : "COPY"}</span>
                         </button>
                       </div>
                     </div>
                   )}
 
-                  {/* Active Tokens List */}
                   {mcpTokens.length > 0 && (
-                    <div className="space-y-2 pt-2">
-                      <span className="text-[10px] font-mono uppercase text-[#66625B] dark:text-[#A7A299] block font-semibold">
-                        Active Personal Access Tokens
+                    <div className="space-y-2 pt-1">
+                      <span className="text-[10px] font-mono uppercase text-[#62605B] dark:text-white/55 block">
+                        ACTIVE PERSONAL ACCESS TOKENS
                       </span>
                       <div className="space-y-2">
                         {mcpTokens.map((tok) => (
                           <div
                             key={tok.id}
-                            className="p-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-xs flex items-center justify-between"
+                            className="p-3.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-white/12 rounded-xl flex items-center justify-between gap-3"
                           >
-                            <div>
-                              <p className="font-mono text-xs font-semibold text-[#141413] dark:text-[#FAF9F7]">
+                            <div className="min-w-0">
+                              <p className="font-mono text-xs font-bold truncate">
                                 {tok.name || "Personal Token"}
                               </p>
-                              <p className="font-mono text-[10px] text-[#66625B] dark:text-[#A7A299]">
-                                {tok.maskedToken} &middot; Created {new Date(tok.createdAt).toLocaleDateString()}
+                              <p className="font-mono text-[10px] text-[#62605B] dark:text-white/55 truncate">
+                                {tok.maskedToken} · Created{" "}
+                                {new Date(tok.createdAt).toLocaleDateString()}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRevokeMcpToken(tok.id)}
                               disabled={revokingTokenId === tok.id}
-                              className="text-[10px] font-mono uppercase tracking-wider text-red-600 dark:text-red-400 hover:underline cursor-pointer disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-full border border-rose-500/40 text-[10px] font-mono uppercase text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50 shrink-0"
                             >
-                              {revokingTokenId === tok.id ? "Revoking..." : "Revoke"}
+                              {revokingTokenId === tok.id ? "REVOKING..." : "REVOKE"}
                             </button>
                           </div>
                         ))}
@@ -977,9 +933,7 @@ export default function UserProfileModal({
 
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-end gap-3">
                     <div className="flex-1 max-w-xs">
-                      <label className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] block mb-1">
-                        Key Expiration
-                      </label>
+                      <label className={labelClass}>KEY EXPIRATION</label>
                       <CustomSelect
                         value={keyExpiration}
                         onChange={setKeyExpiration}
@@ -997,52 +951,55 @@ export default function UserProfileModal({
                       type="button"
                       onClick={handleGenerateMcpToken}
                       disabled={isGeneratingMcpKey}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] rounded-sm hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity h-[42px]"
+                      className="h-11 px-5 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-xs font-bold uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
                     >
                       {isGeneratingMcpKey ? (
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                       ) : (
                         <Key className="w-3.5 h-3.5" />
                       )}
-                      <span>Generate New AI Key</span>
+                      <span>GENERATE NEW AI KEY</span>
                     </button>
                   </div>
                 </div>
 
-                {/* WhatsApp Concierge & Bot Status */}
-                <div className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 space-y-4 bg-[#FAF9F7]/60 dark:bg-[#111110]/70">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                {/* WhatsApp Concierge Card */}
+                <div className={`${cardClass} space-y-4`}>
+                  <div className="flex items-center justify-between gap-2 border-b border-[#D8D5CD] dark:border-white/10 pb-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#25D366] text-[#0B0B0C] flex items-center justify-center shrink-0">
                         <MessageSquare className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-semibold block">
-                          WhatsApp Concierge
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                          WHATSAPP CONCIERGE
                         </span>
-                        <h3 className="font-display text-base font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
-                          Direct Order &amp; Payment Desk
+                        <h3 className="font-display text-base sm:text-lg font-bold uppercase tracking-[-0.02em] truncate">
+                          DIRECT ORDER &amp; PAYMENT DESK
                         </h3>
                       </div>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-mono uppercase tracking-wider rounded-full font-medium">
-                      Bot Paused
+                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 bg-[#EFEBE3] dark:bg-white/10 text-[#0B0B0C] dark:text-[#F3F2EE] text-[10px] font-mono uppercase rounded-full">
+                      BOT PAUSED
                     </span>
                   </div>
 
-                  <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
+                  <p className="text-xs text-[#62605B] dark:text-white/70 leading-relaxed">
                     Our automated WhatsApp bot is currently paused during development. Direct WhatsApp Checkout &amp; Concierge payment assistance is active on{" "}
-                    <strong className="font-mono text-[#141413] dark:text-[#F3F1EC]">+234 902 006 0736</strong>. Save your delivery details above to enable instant 1-click autofill at checkout.
+                    <strong className="font-mono text-[#0B0B0C] dark:text-white">
+                      +234 902 006 0736
+                    </strong>
+                    . Save your delivery details above to enable instant 1-click autofill at checkout.
                   </p>
 
                   <a
                     href="https://wa.me/2349020060736"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] text-[11px] font-semibold uppercase tracking-[0.14em] rounded-sm transition-colors"
+                    className="h-11 px-6 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display text-xs font-bold uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5" />
-                    <span>Message Concierge (+234 902 006 0736)</span>
+                    <span>MESSAGE CONCIERGE (+234 902 006 0736)</span>
                   </a>
                 </div>
               </motion.div>
@@ -1054,73 +1011,83 @@ export default function UserProfileModal({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                className="space-y-8"
+                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                className="space-y-6"
               >
-                <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                   <div>
-                    <span className="text-[11px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block mb-1">
-                      Your Orders
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/55 block mb-1">
+                      YOUR ORDERS
                     </span>
-                    <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                      Order History
+                    <h1 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em] leading-[0.96]">
+                      ORDER HISTORY
                     </h1>
                   </div>
-                  <span className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                    Total Orders: <strong className="text-[#141413] dark:text-[#F3F1EC]">{orders.length}</strong>
+                  <span className="font-mono text-xs text-[#62605B] dark:text-white/65 tabular-nums">
+                    TOTAL ORDERS:{" "}
+                    <strong className="text-[#0B0B0C] dark:text-white">{orders.length}</strong>
                   </span>
                 </div>
 
-                {/* 4-Column Tabular Metrics */}
-                <div className="grid grid-cols-2 md:grid-cols-4 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-x divide-y md:divide-y-0 divide-[#E6E2DA] dark:divide-[#2C2A26] bg-[#FAF9F7] dark:bg-[#111110] overflow-hidden">
-                  <div className="p-5">
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">Total Spend</p>
-                    <p className="font-mono text-lg font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums mt-2">
+                {/* 4-Column ZTTW Metrics */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                      TOTAL SPEND
+                    </p>
+                    <p className="font-mono text-lg sm:text-xl font-bold tabular-nums mt-1.5">
                       {formatNaira(totalSpent)}
                     </p>
                   </div>
-                  <div className="p-5">
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">Orders</p>
-                    <p className="font-mono text-lg font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums mt-2">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                      ORDERS
+                    </p>
+                    <p className="font-mono text-lg sm:text-xl font-bold tabular-nums mt-1.5">
                       {orders.length}
                     </p>
                   </div>
-                  <div className="p-5">
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">In Transit</p>
-                    <p className="font-mono text-lg font-medium text-[#966830] dark:text-[#C89B62] tabular-nums mt-2">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                      IN TRANSIT
+                    </p>
+                    <p className="font-mono text-lg sm:text-xl font-bold tabular-nums mt-1.5">
                       {inTransitCount}
                     </p>
                   </div>
-                  <div className="p-5">
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">Delivered</p>
-                    <p className="font-mono text-lg font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums mt-2">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                      DELIVERED
+                    </p>
+                    <p className="font-mono text-lg sm:text-xl font-bold tabular-nums mt-1.5">
                       {deliveredCount}
                     </p>
                   </div>
                 </div>
 
-                {/* Filter & Search Row */}
+                {/* ZTTW Pill Filter & Search Bar */}
                 <div className="flex flex-col md:flex-row gap-3">
-                  <div className="relative flex-1 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7] dark:bg-[#22211E]">
-                    <Search className="w-4 h-4 text-[#66625B] dark:text-[#A7A299] absolute left-4 top-1/2 -translate-y-1/2" />
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-[#62605B] dark:text-white/50 absolute left-4 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search by Order ID or garment name..."
+                      placeholder="Search by Order ID or item name..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] bg-transparent outline-none"
+                      className="w-full h-11 pl-11 pr-4 rounded-full bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 focus:border-[#0B0B0C] dark:focus:border-white text-sm outline-none"
                     />
                   </div>
 
-                  <div className="flex items-center border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7] dark:bg-[#22211E] p-1 gap-1">
+                  <div className="flex items-center rounded-full bg-[#E6E3DC] dark:bg-white/[0.06] p-1 gap-1 overflow-x-auto no-scrollbar">
                     {(["All", "Processing", "In Transit", "Delivered"] as const).map((status) => (
                       <button
                         key={status}
+                        type="button"
                         onClick={() => setStatusFilter(status)}
-                        className={`flex-1 sm:flex-initial min-h-[36px] px-2 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium rounded-sm text-center whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`flex-1 sm:flex-initial h-9 px-4 font-display text-[11px] font-bold uppercase tracking-[0.05em] rounded-full whitespace-nowrap transition-all cursor-pointer ${
                           statusFilter === status
-                            ? "bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413]"
-                            : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                            ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                            : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white"
                         }`}
                       >
                         {status}
@@ -1129,14 +1096,8 @@ export default function UserProfileModal({
                   </div>
                 </div>
 
-                {/* Orders Table / List */}
-                <motion.div
-                  key={statusFilter}
-                  variants={galleryContainerVariants}
-                  initial="hidden"
-                  animate="visible"
-                  className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] overflow-hidden"
-                >
+                {/* Orders List */}
+                <div className="space-y-3">
                   {filteredOrders.length > 0 ? (
                     filteredOrders.map((order) => {
                       const isExpanded = !!expandedOrders[order.id];
@@ -1148,45 +1109,46 @@ export default function UserProfileModal({
                       const computedDiscount = Math.max(0, computedSubtotal - order.total);
 
                       return (
-                        <motion.div key={order.id} variants={modalItemVariants} className="bg-white dark:bg-[#191816]">
+                        <div
+                          key={order.id}
+                          className="rounded-[20px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 overflow-hidden"
+                        >
                           <div
                             onClick={() => toggleOrderExpand(order.id)}
-                            className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-[#FAF9F7] dark:hover:bg-[#22211E] transition-colors"
+                            className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors"
                           >
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
-                                  Reference
+                                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                                  REFERENCE
                                 </p>
-                                <p className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC] mt-1">
-                                  {order.id}
-                                </p>
+                                <p className="font-mono text-xs font-bold mt-1">{order.id}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
-                                  Date
+                                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                                  DATE
                                 </p>
-                                <p className="text-xs text-[#141413] dark:text-[#F3F1EC] mt-1">{order.date}</p>
+                                <p className="text-xs font-medium mt-1">{order.date}</p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
-                                  Total
+                                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                                  TOTAL
                                 </p>
-                                <p className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums mt-1">
+                                <p className="font-mono text-xs font-bold tabular-nums mt-1">
                                   {formatNaira(order.total)}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
-                                  Status
+                                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/55">
+                                  STATUS
                                 </p>
-                                <p className="text-xs font-medium text-[#966830] dark:text-[#C89B62] mt-1">
+                                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-[#EFEBE3] dark:bg-white/10 font-mono text-[10px] font-bold uppercase">
                                   {order.status}
-                                </p>
+                                </span>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 sm:gap-3 self-end md:self-auto">
+                            <div className="flex items-center gap-2 self-end md:self-auto">
                               {onTrackOrder && (
                                 <button
                                   type="button"
@@ -1194,20 +1156,21 @@ export default function UserProfileModal({
                                     e.stopPropagation();
                                     onTrackOrder(order);
                                   }}
-                                  className="flex items-center gap-1.5 px-3.5 py-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-[#FAF9F7] dark:bg-[#22211E] text-[#141413] dark:text-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm transition-colors cursor-pointer whitespace-nowrap"
+                                  className="h-9 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase tracking-[0.05em] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                   <Truck className="w-3 h-3" />
-                                  <span>Track</span>
+                                  <span>TRACK</span>
                                 </button>
                               )}
                               <button
+                                type="button"
                                 onClick={(e) => handleReorder(order, e)}
-                                className="flex items-center gap-1.5 px-4 py-2 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-white dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.12em] rounded-sm transition-colors cursor-pointer whitespace-nowrap"
+                                className="h-9 px-4 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.05em] inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
                               >
                                 <RefreshCw className="w-3 h-3" />
-                                <span>Reorder</span>
+                                <span>REORDER</span>
                               </button>
-                              <div className="p-2 border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm text-[#66625B] dark:text-[#A7A299]">
+                              <div className="w-9 h-9 rounded-full border border-[#D8D5CD] dark:border-white/15 flex items-center justify-center text-[#62605B] dark:text-white/65">
                                 {isExpanded ? (
                                   <ChevronUp className="w-4 h-4" />
                                 ) : (
@@ -1218,8 +1181,7 @@ export default function UserProfileModal({
                           </div>
 
                           {isExpanded && (
-                            <div className="border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#111110] p-5 sm:p-6 space-y-5">
-                              {/* Connected Flat Shipment Progress Strip */}
+                            <div className="border-t border-[#D8D5CD] dark:border-white/10 bg-[#F3F2EE]/60 dark:bg-[#0B0B0C]/60 p-5 sm:p-6 space-y-5">
                               {(() => {
                                 const s = (order.status || "").toLowerCase();
                                 const activeStep =
@@ -1231,14 +1193,27 @@ export default function UserProfileModal({
                                     ? 1
                                     : 0;
                                 const pct =
-                                  activeStep === 3 ? 100 : activeStep === 2 ? 75 : activeStep === 1 ? 50 : 25;
-                                const steps = ["Confirmed", "Packed in Osun", "In Transit", "Delivered"];
+                                  activeStep === 3
+                                    ? 100
+                                    : activeStep === 2
+                                    ? 75
+                                    : activeStep === 1
+                                    ? 50
+                                    : 25;
+                                const steps = [
+                                  "Confirmed",
+                                  "Inspected & Packed",
+                                  "In Transit",
+                                  "Delivered",
+                                ];
                                 return (
-                                  <div className="pb-5 border-b border-[#E6E2DA] dark:border-[#2C2A26] space-y-3">
+                                  <div className="pb-5 border-b border-[#D8D5CD] dark:border-white/10 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                      <span className="font-mono text-[#66625B] dark:text-[#A7A299]">
-                                        Tracking:{" "}
-                                        <strong className="text-[#141413] dark:text-[#F3F1EC]">{trackingNumber}</strong>
+                                      <span className="font-mono text-[#62605B] dark:text-white/60">
+                                        TRACKING:{" "}
+                                        <strong className="text-[#0B0B0C] dark:text-white">
+                                          {trackingNumber}
+                                        </strong>
                                       </span>
                                       <div className="flex items-center gap-4">
                                         {onOpenSupport && (
@@ -1248,9 +1223,9 @@ export default function UserProfileModal({
                                               e.stopPropagation();
                                               onOpenSupport(order.id);
                                             }}
-                                            className="text-[11px] uppercase tracking-[0.12em] font-medium text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                                            className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white cursor-pointer"
                                           >
-                                            Need Help?
+                                            NEED HELP?
                                           </button>
                                         )}
                                         {onTrackOrder && (
@@ -1260,16 +1235,16 @@ export default function UserProfileModal({
                                               e.stopPropagation();
                                               onTrackOrder(order);
                                             }}
-                                            className="text-[11px] uppercase tracking-[0.12em] font-medium text-[#966830] dark:text-[#C89B62] hover:underline cursor-pointer"
+                                            className="font-mono text-[11px] uppercase tracking-[0.08em] font-bold underline underline-offset-4 cursor-pointer"
                                           >
-                                            Live Tracking &rarr;
+                                            LIVE TRACKING →
                                           </button>
                                         )}
                                       </div>
                                     </div>
-                                    <div className="w-full h-[2px] bg-[#E6E2DA] dark:bg-[#2C2A26] overflow-hidden">
+                                    <div className="w-full h-1 rounded-full bg-[#D8D5CD] dark:bg-white/12 overflow-hidden">
                                       <div
-                                        className="h-full bg-[#141413] dark:bg-[#F3F1EC]"
+                                        className="h-full bg-[#0B0B0C] dark:bg-[#FFCF00]"
                                         style={{ width: `${pct}%` }}
                                       />
                                     </div>
@@ -1279,10 +1254,10 @@ export default function UserProfileModal({
                                         return (
                                           <p
                                             key={stepLabel}
-                                            className={`text-[10px] sm:text-[11px] truncate ${
+                                            className={`font-mono text-[10px] sm:text-[11px] truncate ${
                                               reached
-                                                ? "font-medium text-[#141413] dark:text-[#F3F1EC]"
-                                                : "text-[#66625B] dark:text-[#A7A299]"
+                                                ? "font-bold text-[#0B0B0C] dark:text-[#F3F2EE]"
+                                                : "text-[#62605B] dark:text-white/45"
                                             }`}
                                           >
                                             0{idx + 1} · {stepLabel}
@@ -1295,8 +1270,8 @@ export default function UserProfileModal({
                               })()}
 
                               <div className="flex flex-wrap items-center justify-between gap-3">
-                                <span className="text-[11px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                                  Line Items ({order.items.reduce((s, i) => s + i.quantity, 0)})
+                                <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/60">
+                                  LINE ITEMS ({order.items.reduce((s, i) => s + i.quantity, 0)})
                                 </span>
                                 <div className="flex items-center gap-3">
                                   {onViewInvoice && (
@@ -1306,86 +1281,106 @@ export default function UserProfileModal({
                                         e.stopPropagation();
                                         onViewInvoice(order);
                                       }}
-                                      className="flex items-center gap-1.5 text-xs font-medium text-[#141413] dark:text-[#F3F1EC] hover:text-[#966830] dark:hover:text-[#C89B62] underline cursor-pointer"
+                                      className="inline-flex items-center gap-1.5 font-mono text-xs uppercase underline underline-offset-4 cursor-pointer"
                                     >
                                       <FileText className="w-3.5 h-3.5" />
-                                      <span>View Invoice</span>
+                                      <span>VIEW INVOICE</span>
                                     </button>
                                   )}
                                   <button
                                     type="button"
                                     onClick={(e) => handleDownloadInvoice(order, e)}
-                                    className="flex items-center gap-1.5 text-xs font-medium text-[#141413] dark:text-[#F3F1EC] hover:text-[#966830] dark:hover:text-[#C89B62] underline cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 font-mono text-xs uppercase underline underline-offset-4 cursor-pointer"
                                   >
                                     <Download className="w-3.5 h-3.5" />
-                                    <span>Download</span>
+                                    <span>DOWNLOAD</span>
                                   </button>
                                 </div>
                               </div>
 
-                              <div className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-white dark:bg-[#191816] overflow-hidden">
+                              <div className="divide-y divide-[#D8D5CD] dark:divide-white/10 border border-[#D8D5CD] dark:border-white/12 rounded-2xl bg-white dark:bg-[#141416] overflow-hidden">
                                 {order.items.map((item, idx) => {
                                   const liveProd = products.find(
-                                    (p) => p.id === item.product?.id || p.name?.toLowerCase() === item.product?.name?.toLowerCase()
+                                    (p) =>
+                                      p.id === item.product?.id ||
+                                      p.name?.toLowerCase() === item.product?.name?.toLowerCase()
                                   );
-                                  const localImg = LOCAL_PRODUCT_IMAGES[item.product?.id || (item as any).productId || ""] || (liveProd ? LOCAL_PRODUCT_IMAGES[liveProd.id] : undefined);
-                                  const resolvedImg = liveProd?.image || localImg || (liveProd?.images && liveProd.images[0]) || item.product?.image || "";
+                                  const localImg =
+                                    LOCAL_PRODUCT_IMAGES[
+                                      item.product?.id || (item as any).productId || ""
+                                    ] || (liveProd ? LOCAL_PRODUCT_IMAGES[liveProd.id] : undefined);
+                                  const resolvedImg =
+                                    liveProd?.image ||
+                                    localImg ||
+                                    (liveProd?.images && liveProd.images[0]) ||
+                                    item.product?.image ||
+                                    "";
                                   return (
-                                    <div key={`${item.product?.id || idx}-${idx}`} className="p-4 flex items-center gap-4">
-                                      <div className="w-14 h-16 bg-[#F4F1EC] dark:bg-[#22211E] rounded-sm shrink-0 overflow-hidden">
+                                    <div
+                                      key={`${item.product?.id || idx}-${idx}`}
+                                      className="p-4 flex items-center gap-4"
+                                    >
+                                      <div className="w-16 h-16 bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] shrink-0 overflow-hidden">
                                         <GalleryImage
                                           src={resolvedImg}
                                           fallbackSrc={localImg || liveProd?.image}
-                                          alt={item.product?.name || "BTNX Garment"}
+                                          alt={item.product?.name || "BTNX Piece"}
                                           className="w-full h-full object-cover"
                                         />
                                       </div>
                                       <div className="flex-1 min-w-0">
-                                      <h5 className="text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
-                                        {item.product.name}
-                                      </h5>
-                                      <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] mt-1">
-                                        Size {item.size} · {item.color}
-                                      </p>
+                                        <h5 className="font-display text-sm font-bold uppercase truncate">
+                                          {item.product.name}
+                                        </h5>
+                                        <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 mt-0.5">
+                                          SIZE {item.size} · {item.color}
+                                        </p>
+                                      </div>
+                                      <div className="text-right font-mono text-xs tabular-nums">
+                                        <p className="font-bold">{formatNaira(item.product.price)}</p>
+                                        <p className="text-[#62605B] dark:text-white/55 mt-0.5">
+                                          QTY {item.quantity}
+                                        </p>
+                                      </div>
                                     </div>
-                                    <div className="text-right font-mono text-xs tabular-nums">
-                                      <p className="text-[#141413] dark:text-[#F3F1EC]">{formatNaira(item.product.price)}</p>
-                                      <p className="text-[#66625B] dark:text-[#A7A299] mt-1">Qty {item.quantity}</p>
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                                  );
+                                })}
                               </div>
 
-                              <div className="flex flex-col sm:flex-row justify-between gap-4 text-xs pt-2">
-                                <div className="font-mono text-[#66625B] dark:text-[#A7A299]">
-                                  Origin: <strong className="text-[#141413] dark:text-[#F3F1EC]">Osun Store · Nationwide Courier</strong>
+                              <div className="flex flex-col sm:flex-row justify-between gap-4 text-xs pt-1">
+                                <div className="font-mono text-[#62605B] dark:text-white/60">
+                                  DISPATCH:{" "}
+                                  <strong className="text-[#0B0B0C] dark:text-white">
+                                    BTNX STORE · NATIONWIDE COURIER
+                                  </strong>
                                 </div>
                                 <div className="space-y-1 text-right font-mono tabular-nums">
                                   {computedDiscount > 0 && (
-                                    <p className="text-[#966830] dark:text-[#C89B62]">
-                                      Discount: -{formatNaira(computedDiscount)}
+                                    <p className="text-emerald-600 dark:text-emerald-400">
+                                      DISCOUNT: -{formatNaira(computedDiscount)}
                                     </p>
                                   )}
-                                  <p className="text-[#141413] dark:text-[#F3F1EC] font-medium">
-                                    Grand Total: {formatNaira(order.total)}
+                                  <p className="font-bold text-sm">
+                                    GRAND TOTAL: {formatNaira(order.total)}
                                   </p>
                                 </div>
                               </div>
                             </div>
                           )}
-                        </motion.div>
+                        </div>
                       );
                     })
                   ) : (
-                    <div className="py-16 px-6 text-center bg-white dark:bg-[#191816]">
-                      <p className="font-display text-2xl text-[#141413] dark:text-[#F3F1EC] mb-1">No orders found</p>
-                      <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
-                        Your past orders and tracking details will show up here.
+                    <div className="py-20 px-6 text-center rounded-[20px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                      <p className="font-display text-2xl font-bold uppercase mb-1">
+                        NO ORDERS FOUND
+                      </p>
+                      <p className="text-xs text-[#62605B] dark:text-white/60">
+                        Your past orders and live tracking details will appear here.
                       </p>
                     </div>
                   )}
-                </motion.div>
+                </div>
               </motion.div>
             )}
 
@@ -1395,85 +1390,79 @@ export default function UserProfileModal({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-                className="space-y-8"
+                transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
+                className="space-y-6"
               >
-                <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-5 flex items-end justify-between">
+                <div className="flex items-end justify-between">
                   <div>
-                    <span className="text-[11px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block mb-1">
-                      Wishlist
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/55 block mb-1">
+                      WISHLIST
                     </span>
-                    <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                      Saved Pieces
+                    <h1 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em] leading-[0.96]">
+                      SAVED PIECES
                     </h1>
                   </div>
-                  <span className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                    {wishlist.length} Items
+                  <span className="font-mono text-xs text-[#62605B] dark:text-white/65 tabular-nums">
+                    {wishlist.length} ITEMS
                   </span>
                 </div>
 
                 {wishlist.length > 0 ? (
-                  <motion.div
-                    variants={galleryContainerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6"
-                  >
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     {wishlist.map((product) => (
-                      <motion.div
-                        key={product.id}
-                        variants={galleryCardVariants}
-                        className="border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-2.5 sm:p-4 flex flex-col justify-between gap-3 sm:gap-4 bg-white dark:bg-[#191816]"
-                      >
+                      <div key={product.id} className="group flex flex-col gap-3">
                         <div
                           onClick={() => onOpenProduct && onOpenProduct(product)}
-                          className="cursor-pointer space-y-2 sm:space-y-3"
+                          className="cursor-pointer space-y-2.5"
                         >
-                          <div className="aspect-[3/4] bg-[#F4F1EC] dark:bg-[#22211E] rounded-sm overflow-hidden">
+                          <div className="aspect-square bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden">
                             <GalleryImage
                               src={product.image}
+                              fallbackSrc={LOCAL_PRODUCT_IMAGES[product.id]}
                               alt={product.name}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                             />
                           </div>
-                          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5 sm:gap-2">
-                            <h3 className="text-[13px] sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                          <div>
+                            <h3 className="font-display text-sm font-bold uppercase tracking-[-0.01em] truncate">
                               {product.name}
                             </h3>
-                            <span className="font-mono text-[12px] sm:text-xs tabular-nums text-[#141413] dark:text-[#F3F1EC] shrink-0">
+                            <span className="font-mono text-xs tabular-nums text-[#62605B] dark:text-white/75 block mt-0.5">
                               {formatNaira(product.price)}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex gap-1.5 sm:gap-2">
+                        <div className="flex gap-2">
                           <button
+                            type="button"
                             onClick={() => onAddToBag(product)}
-                            className="flex-1 py-2 sm:py-2.5 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-white dark:text-[#141413] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.08em] sm:tracking-[0.12em] rounded-sm flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="flex-1 h-10 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
                           >
-                            <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                            <span>Add</span>
+                            <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                            <span>ADD TO BAG</span>
                           </button>
                           {onToggleWishlist && (
                             <button
+                              type="button"
                               onClick={() => onToggleWishlist(product)}
-                              className="p-2 sm:p-2.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] rounded-sm text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
+                              className="w-10 h-10 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white flex items-center justify-center text-[#62605B] dark:text-white/70 hover:text-[#0B0B0C] dark:hover:text-white transition-colors cursor-pointer shrink-0"
                               aria-label="Remove from saved pieces"
                             >
-                              <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
-                      </motion.div>
+                      </div>
                     ))}
-                  </motion.div>
+                  </div>
                 ) : (
-                  <div className="py-20 px-6 text-center border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm bg-[#FAF9F7] dark:bg-[#111110]">
-                    <Heart className="w-7 h-7 text-[#66625B] dark:text-[#A7A299] mx-auto mb-3 stroke-[1.25]" />
-                    <p className="font-display text-2xl text-[#141413] dark:text-[#F3F1EC] mb-1">
-                      No saved pieces yet
+                  <div className="py-20 px-6 text-center rounded-[20px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12">
+                    <Heart className="w-7 h-7 text-[#62605B] dark:text-white/45 mx-auto mb-3 stroke-[1.5]" />
+                    <p className="font-display text-2xl font-bold uppercase mb-1">
+                      NO SAVED PIECES YET
                     </p>
-                    <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
+                    <p className="text-xs text-[#62605B] dark:text-white/60">
                       Tap the heart on any item to save it here for later.
                     </p>
                   </div>

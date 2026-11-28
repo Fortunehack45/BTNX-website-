@@ -97,7 +97,7 @@ const SEED_TICKETS: SupportTicket[] = [
     orderId: "BX-849201",
     status: "human_active",
     mode: "human",
-    assignedAgent: "Adaobi N. · Osun Client Care",
+    assignedAgent: "Adaobi N. · BTNX Client Care",
     createdAt: "2026-11-13T14:20:00.000Z",
     updatedAt: "2026-11-14T08:15:00.000Z",
     unreadByAdmin: true,
@@ -108,7 +108,7 @@ const SEED_TICKETS: SupportTicket[] = [
         sender: "bot",
         senderName: "BTNX Support Assistant",
         senderRole: "Automated Assistant · Instant Reply",
-        text: "Welcome to BTNX Client Care. I can help you track an order from our Osun hub, update a delivery address, start a size exchange, or connect you with a human specialist.",
+        text: "Welcome to BTNX Client Care. I can help you track an order from our BTNX hub, update a delivery address, start a size exchange, or connect you with a human specialist.",
         createdAt: "2026-11-13T14:20:00.000Z",
         quickReplies: [
           "Check my order status",
@@ -136,14 +136,14 @@ const SEED_TICKETS: SupportTicket[] = [
         id: "msg-seed-3",
         sender: "system",
         senderName: "System",
-        text: "Conversation transferred to Human Customer Care · Adaobi N. (Senior Client Advisor, Osogbo Hub) joined the chat.",
+        text: "Conversation transferred to Human Customer Care · Adaobi N. (Senior Client Advisor, BTNX Hub) joined the chat.",
         createdAt: "2026-11-14T08:13:00.000Z",
       },
       {
         id: "msg-seed-4",
         sender: "agent",
         senderName: "Adaobi N.",
-        senderRole: "Human Customer Care · Osun Hub",
+        senderRole: "Human Customer Care · BTNX Hub",
         text: "Good morning Tunde! I have checked dispatch manifest #TRK-849201 for your Purple Brooklyn Fleece Hoodie and Birmania Crewneck. Our rider is on the Lagos Island route today and will call your registered phone 30 minutes prior to arrival.",
         createdAt: "2026-11-14T08:15:00.000Z",
       },
@@ -463,7 +463,7 @@ export function generateBotReply(params: {
   if (detectHumanEscalationIntent(clean)) {
     return {
       replyText:
-        "I am connecting you right away with a Human Customer Care Specialist at our Osogbo, Osun desk. A live advisor is joining this conversation now to assist you personally.",
+        "I am connecting you right away with a Human Customer Care Specialist at our BTNX desk. A live advisor is joining this conversation now to assist you personally.",
       shouldEscalateToHuman: true,
       suggestHumanTransfer: false,
       quickReplies: [
@@ -478,7 +478,7 @@ export function generateBotReply(params: {
       return {
         replyText: `I have logged your Delivery Address Update request for ${
           attachedAction.details.orderId || "your shipment"
-        } to "${attachedAction.details.newAddress || "your updated destination"}". As long as the parcel has not left our final regional relay, our Osun dispatch desk can apply this immediately. Would you like a Human Customer Care Specialist to confirm the manifest change now?`,
+        } to "${attachedAction.details.newAddress || "your updated destination"}". As long as the parcel has not left our final regional relay, our BTNX dispatch desk can apply this immediately. Would you like a Human Customer Care Specialist to confirm the manifest change now?`,
         shouldEscalateToHuman: false,
         suggestHumanTransfer: true,
         quickReplies: [
@@ -525,8 +525,8 @@ export function generateBotReply(params: {
         : st === "shipped" || st === "in transit"
         ? "currently In Transit with BTNX Express Courier (estimated arrival within 1–2 business days)"
         : st === "processing"
-        ? "currently Inspected & Packed at our Osogbo, Osun hub awaiting courier pickup"
-        : "Confirmed at our Osun store and queued for quality inspection";
+        ? "currently Inspected & Packed at our BTNX hub awaiting courier pickup"
+        : "Confirmed at our BTNX STORE and queued for quality inspection";
 
     return {
       replyText: `I inspected Order #${attachedOrder.id} (${attachedOrder.itemCount} ${
@@ -546,7 +546,7 @@ export function generateBotReply(params: {
     return {
       replyText: `Regarding "${attachedProduct.name}" (${attachedProduct.category} · ${formatNaira(
         attachedProduct.price
-      )}): this piece is crafted with our signature heavyweight structure and relaxed everyday proportion. Take your true size for a relaxed silhouette, or size down once for a closer tailored fit. Would you like a Human Client Advisor to check exact measurements or studio stock in Osun?`,
+      )}): this piece is crafted with our signature heavyweight structure and relaxed everyday proportion. Take your true size for a relaxed silhouette, or size down once for a closer tailored fit. Would you like a Human Client Advisor to check exact measurements or live BTNX stock?`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
@@ -596,7 +596,7 @@ export function generateBotReply(params: {
       };
     }
     return {
-      replyText: `I searched for reference #${code}. Orders placed at BTNX Store are dispatched from Osogbo, Osun within 24 hours. Use the "Attach Order" tool below to share your order card, or click "Speak with Human Agent" so our dispatch desk can look up your parcel manually.`,
+      replyText: `I searched for reference #${code}. Orders placed at BTNX Store are dispatched from BTNX HQ within 24 hours. Use the "Attach Order" tool below to share your order card, or click "Speak with Human Agent" so our dispatch desk can look up your parcel manually.`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
@@ -609,7 +609,7 @@ export function generateBotReply(params: {
   if (clean.includes("track") || clean.includes("where is") || clean.includes("delivery") || clean.includes("ship")) {
     return {
       replyText:
-        "All BTNX orders are inspected and dispatched from our Osogbo, Osun store within 24 hours. Deliveries within Osun & South-West states arrive in 1–2 business days, and nationwide express across Nigeria takes 2–4 business days. You can attach your Order directly in this chat using the 'Attach Order' button below, or switch to a Human Specialist for live courier tracking.",
+        "All BTNX orders are inspected and dispatched from our BTNX store within 24 hours. Deliveries within Lagos & South-West states arrive in 1–2 business days, and nationwide express across Nigeria takes 2–4 business days. You can attach your Order directly in this chat using the 'Attach Order' button below, or switch to a Human Specialist for live courier tracking.",
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
@@ -648,7 +648,7 @@ export function generateBotReply(params: {
 
   return {
     replyText:
-      "Thank you for reaching out to BTNX Client Care. As your virtual support assistant, I can inspect orders, process address updates or size exchanges, review attached garment photos, or transfer you immediately to a Human Customer Care Specialist at our Osun desk.",
+      "Thank you for reaching out to BTNX Client Care. As your virtual support assistant, I can inspect orders, process address updates or size exchanges, review attached garment photos, or transfer you immediately to a Human Customer Care Specialist at our BTNX desk.",
     shouldEscalateToHuman: false,
     suggestHumanTransfer: true,
     quickReplies: [
@@ -669,7 +669,7 @@ export function generateSimulatedHumanAgentReply(params: {
 }): string {
   const firstName = (params.customerName || "there").split(" ")[0];
   if (params.attachedOrder) {
-    return `Hi ${firstName}, Adaobi here from the Osogbo Client Care desk. I've pulled up Order #${
+    return `Hi ${firstName}, Adaobi here from the BTNX Client Care desk. I've pulled up Order #${
       params.attachedOrder.id
     } (${formatNaira(
       params.attachedOrder.total
@@ -684,7 +684,7 @@ export function generateSimulatedHumanAgentReply(params: {
     return `Hi ${firstName}, I have personally reviewed and approved your ${params.attachedAction.title} request on our system. You will also receive an updated confirmation in your account notifications shortly.`;
   }
   if (params.attachedProduct) {
-    return `Hi ${firstName}, I checked our studio rack in Osogbo for "${params.attachedProduct.name}". We have fresh stock inspected and ready for immediate dispatch today. Would you like me to reserve a specific size for you?`;
+    return `Hi ${firstName}, I checked our studio rack at BTNX for "${params.attachedProduct.name}". We have fresh stock inspected and ready for immediate dispatch today. Would you like me to reserve a specific size for you?`;
   }
-  return `Hi ${firstName}, thank you for your message. I am reviewing this personally from our Osun Customer Care desk and have updated your support ticket. Please feel free to attach your order card or any photos if needed, and I will sort this out for you right away.`;
+  return `Hi ${firstName}, thank you for your message. I am reviewing this personally from our BTNX Customer Care desk and have updated your support ticket. Please feel free to attach your order card or any photos if needed, and I will sort this out for you right away.`;
 }

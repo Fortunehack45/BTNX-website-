@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Product, CartItem } from "../types";
 import {
@@ -107,9 +107,20 @@ export default function ProductModal({
     return Number.isNaN(parsed) ? 0 : parsed;
   };
 
+  const stickyBarRef = useRef(false);
   useEffect(() => {
+    let ticking = false;
     const handleScroll = () => {
-      setShowStickyBar(window.scrollY > 520);
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const nextShow = window.scrollY > 520;
+        if (nextShow !== stickyBarRef.current) {
+          stickyBarRef.current = nextShow;
+          setShowStickyBar(nextShow);
+        }
+        ticking = false;
+      });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -375,6 +386,7 @@ export default function ProductModal({
                 src={images[activeImageIndex] || product.image}
                 fallbackSrc={LOCAL_PRODUCT_IMAGES[product.id]}
                 alt={product.name}
+                priority
                 id="main-showcase-image"
                 className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
               />
@@ -446,7 +458,7 @@ export default function ProductModal({
                   )}
                 </div>
                 <p className="text-xs text-[#62605B] dark:text-white/60">
-                  <span className="underline">Shipping</span> calculated at checkout · Nationwide from Osun.
+                  <span className="underline">Shipping</span> calculated at checkout · Nationwide Express Delivery.
                 </p>
               </div>
             </div>
@@ -614,7 +626,7 @@ export default function ProductModal({
                 {isShippingOpen && (
                   <div className="pt-3 space-y-2 text-xs sm:text-[13px] text-[#62605B] dark:text-white/70 leading-relaxed">
                     <p>
-                      Dispatched within 24 hours from BTNX Osun Atelier.{" "}
+                      Dispatched within 24 hours from BTNX Store.{" "}
                       {product.isFreeShipping || product.shippingFee === 0
                         ? "Qualifies for complimentary nationwide shipping."
                         : `Standard nationwide shipping: ${formatNaira(product.shippingFee || 3500)} (Free over ₦150,000).`}

@@ -33,7 +33,7 @@ const CUSTOMER_CARE_POLICIES: Record<
     eyebrow: "DELIVERY & DISPATCH",
     title: "SHIPPING POLICY",
     paragraphs: [
-      "Orders placed at BTNX Store are inspected and dispatched from our Osogbo, Osun hub within 24 hours and delivered nationwide across Nigeria within 2 to 4 business days.",
+      "Orders placed at BTNX Store are inspected and dispatched within 24 hours and delivered nationwide across Nigeria within 2 to 4 business days.",
       "Orders over ₦150,000 qualify automatically for complimentary nationwide delivery and arrive in our signature BTNX cotton garment box.",
       "Live courier tracking references are issued immediately upon order confirmation.",
     ],
@@ -118,13 +118,13 @@ export default function Footer({ onAddToast, onNavigateHome }: FooterProps) {
             </button>
 
             <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase leading-[0.96] tracking-[-0.035em] text-[#F3F2EE]">
-              OSUN TO
+              BTNX TO
               <br />
               THE WORLD
             </h2>
 
             <p className="text-xs sm:text-sm text-white/65">
-              Drops and releases, straight to your inbox.
+              Early access to new drops, restocks &amp; secret codes. No spam, ever.
             </p>
 
             {isSubscribed ? (
@@ -278,9 +278,9 @@ export default function Footer({ onAddToast, onNavigateHome }: FooterProps) {
               STORE ADDRESS
             </p>
             <div className="text-xs sm:text-[13px] text-white/85 leading-relaxed space-y-1">
-              <p>BTNX Atelier Hub</p>
-              <p>Osogbo, Osun State,</p>
-              <p>Nigeria · Nationwide</p>
+              <p>BTNX Flagship Store</p>
+              <p>Nationwide Express Delivery</p>
+              <p>Nigeria</p>
               <p className="font-mono text-[11.5px] text-white/70 pt-1">{BTNX_WHATSAPP_DISPLAY}</p>
             </div>
           </div>

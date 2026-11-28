@@ -18,7 +18,7 @@ export default function About() {
           <div className="lg:col-span-6 aspect-[4/5] bg-[#1A1A1D] rounded-[4px] overflow-hidden">
             <GalleryImage
               src={NEW_ARRIVALS[1]?.image || ATELIER_BACKDROP.image}
-              alt="BTNX Osun Atelier"
+              alt="BTNX Atelier"
               className="w-full h-full object-cover"
             />
           </div>
@@ -27,28 +27,27 @@ export default function About() {
             <BrandLogo className="h-8 w-auto text-[#F3F2EE]" />
 
             <h1 className="font-display text-4xl sm:text-6xl lg:text-[68px] font-bold uppercase leading-[0.95] tracking-[-0.035em] text-[#F3F2EE]">
-              OSUN TO
+              BTNX TO
               <br />
               THE WORLD
             </h1>
 
             <p className="text-sm sm:text-base text-white/85 leading-relaxed">
-              BTNX is a contemporary streetwear and everyday luxury label inspired by the ethos{" "}
-              <strong className="text-white">&ldquo;The World is Yours.&rdquo;</strong> Based in
-              Osogbo, Osun State, Nigeria, BTNX redefines modern Nigerian fashion with heavyweight
-              fabrics, disciplined silhouettes, and timeless pieces crafted to inspire confidence
-              and individuality.
+              BTNX is built for the generation that doesn&apos;t play small. Rooted in{" "}
+              <strong className="text-white">&ldquo;BTNX To The World,&rdquo;</strong> we make
+              heavyweight streetwear, clean everyday silhouettes, and statement layers that hit
+              different from day one.
             </p>
 
             <p className="text-sm text-white/65 leading-relaxed">
-              Every release is engineered in small runs—from 480gsm loopback fleece hoodies and
-              raglan knitwear to cropped brushed-wool overshirts and vegan-leather outerwear—packed
-              in signature cotton garment boxes and delivered nationwide within 2 to 4 business days.
+              Every drop runs in limited quantities—480gsm boxy hoodies, textured raglan knits,
+              cropped check overshirts, and structured outerwear—packed clean and shipped straight
+              to your door anywhere in Nigeria in 2 to 4 days.
             </p>
 
             <div className="pt-3 flex flex-wrap items-center gap-4">
               <Link to="/shop" className="cc-btn-light">
-                <span>EXPLORE COLLECTION</span>
+                <span>SHOP THE DROP</span>
                 <span className="cc-coin">
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -57,29 +56,29 @@ export default function About() {
                 to="/support"
                 className="font-mono text-xs uppercase tracking-[0.1em] text-white/80 hover:text-white underline underline-offset-4"
               >
-                CONTACT CONCIERGE →
+                HIT US UP →
               </Link>
             </div>
           </div>
         </div>
 
-        {/* 3 Atelier Pillars */}
+        {/* 3 Brand Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 border-t border-white/12">
           {[
             {
               num: "01",
-              title: "HEAVYWEIGHT CRAFT",
-              body: "460–480gsm organic loopback cotton, merino-blend knitwear, and custom hardware built for years of wear.",
+              title: "HEAVYWEIGHT ONLY",
+              body: "460–480gsm cotton fleece, dense knitwear, and custom hardware that holds its boxy drape wash after wash.",
             },
             {
               num: "02",
-              title: "OSUN DISPATCH HUB",
-              body: "Inspected, steamed, and dispatched within 24 hours from Osogbo across all 36 Nigerian states and Abuja.",
+              title: "FAST NATIONWIDE DROP",
+              body: "Checked, packed, and out the door within 24 hours across all 36 states and Abuja.",
             },
             {
               num: "03",
-              title: "CONCIERGE EXPERIENCE",
-              body: "Direct WhatsApp checkout, 14-day complimentary size exchanges, and AI-connected account tracking.",
+              title: "1-TAP WHATSAPP CHECKOUT",
+              body: "Zero checkout stress—autofill your details in one tap, lock in your order on WhatsApp, plus 14-day size swaps.",
             },
           ].map((pillar) => (
             <div

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Order, Product } from "../types";
 import { formatNaira } from "../utils/currency";
+import { LOCAL_PRODUCT_IMAGES } from "../data";
 import GalleryImage from "../components/GalleryImage";
 import { db } from "../lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
@@ -79,26 +80,26 @@ function buildTrackingStages(order: Order, destinationLabel: string): TrackingSt
   const rawStages = [
     {
       key: "confirmed",
-      title: "Order Confirmed",
+      title: "Order Locked In",
       shortTitle: "Confirmed",
-      location: "BTNX Store · Osun",
-      description: "Order verified and queued for fulfillment.",
+      location: "BTNX Store",
+      description: "Order verified and queued for prep.",
       timestamp: `${formatStepDate(0)}, 09:15`,
     },
     {
       key: "packed",
-      title: "Inspected & Packed",
+      title: "Checked & Boxed",
       shortTitle: "Packed",
-      location: "Osogbo Dispatch Hub",
-      description: "Garments checked, steamed, and sealed for courier pickup.",
+      location: "BTNX Fulfillment Hub",
+      description: "Pieces inspected, steamed, and sealed for express pickup.",
       timestamp: `${formatStepDate(6)}, 15:20`,
     },
     {
       key: "transit",
-      title: "In Transit Nationwide",
+      title: "Out With Courier",
       shortTitle: "In Transit",
-      location: "Express Inter-State Linehaul",
-      description: "Dispatched from Osun via priority nationwide courier.",
+      location: "Nationwide Express Linehaul",
+      description: "Moving fast via priority nationwide courier.",
       timestamp: `${formatStepDate(22)}, 08:40`,
     },
     {
@@ -106,7 +107,7 @@ function buildTrackingStages(order: Order, destinationLabel: string): TrackingSt
       title: "Delivered",
       shortTitle: "Delivered",
       location: destinationLabel,
-      description: "Signed and received at delivery destination.",
+      description: "Dropped off and signed at your address.",
       timestamp: `${formatStepDate(48)}, 13:10`,
     },
   ];
@@ -172,13 +173,8 @@ export default function TrackOrder({
   const [isSearchingRemote, setIsSearchingRemote] = useState(false);
   const [copiedTracking, setCopiedTracking] = useState<string | null>(null);
 
-  const trackableOrders = useMemo(() => {
-    return orders;
-  }, [orders]);
-
-  const allKnownOrders = useMemo(() => {
-    return orders;
-  }, [orders]);
+  const trackableOrders = useMemo(() => orders, [orders]);
+  const allKnownOrders = useMemo(() => orders, [orders]);
 
   const selectedOrder = useMemo(() => {
     if (!selectedOrderParam.trim()) return null;
@@ -335,26 +331,26 @@ export default function TrackOrder({
 
   return (
     <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] pb-20 lg:pb-16">
-      {/* ZTTW Header & Search Bar */}
-      <div className="border-b border-[#D8D5CD] dark:border-white/14 bg-[#F3F2EE] dark:bg-[#0B0B0C]">
+      {/* ZTTW Header & Pill Search Bar */}
+      <div className="border-b border-[#D8D5CD] dark:border-white/12">
         <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 sm:pt-10 sm:pb-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60">
-                OSUN DISPATCH · NATIONWIDE COURIER
+                BTNX TO THE WORLD · LIVE SHIPMENT TRACKER
               </p>
               <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[-0.035em] leading-none">
-                {selectedOrder ? `ORDER #${selectedOrder.id}` : "TRACK ORDER"}
+                {selectedOrder ? `ORDER #${selectedOrder.id}` : "WHERE'S MY DROP"}
               </h1>
             </div>
 
-            <div className="w-full lg:w-auto lg:min-w-[420px]">
+            <div className="w-full lg:w-auto lg:min-w-[440px]">
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex items-center rounded-full border border-[#0B0B0C]/45 dark:border-white/30 px-4 py-2 gap-2"
+                className="flex items-center rounded-full bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/18 focus-within:border-[#0B0B0C] dark:focus-within:border-white pl-4 pr-1.5 py-1.5 gap-2"
                 id="order-tracking-lookup-form"
               >
-                <Search className="w-4 h-4 opacity-60 shrink-0" />
+                <Search className="w-4 h-4 opacity-55 shrink-0" />
                 <input
                   type="text"
                   value={searchInput}
@@ -364,15 +360,15 @@ export default function TrackOrder({
                       setSearchParams({}, { replace: true });
                     }
                   }}
-                  placeholder="SEARCH BY ORDER ID (E.G. BX-...) OR ITEM"
+                  placeholder="ENTER ORDER ID (BX-...) OR PIECE NAME"
                   aria-label="Search orders by ID, tracking code, or item"
-                  className="w-full bg-transparent font-mono text-xs uppercase placeholder:opacity-60 outline-none py-1"
+                  className="w-full bg-transparent font-mono text-xs uppercase placeholder:opacity-55 outline-none py-1.5"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={() => setSearchInput("")}
-                    className="p-1 text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                    className="p-1 text-[#62605B] dark:text-white/60 hover:text-[#0B0B0C] dark:hover:text-white cursor-pointer"
                     aria-label="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -380,9 +376,9 @@ export default function TrackOrder({
                 )}
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:opacity-85 text-[11px] font-medium uppercase tracking-[0.14em] transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                  className="h-9 px-5 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-xs font-bold uppercase tracking-[0.06em] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  Track
+                  TRACK
                 </button>
               </form>
             </div>
@@ -391,65 +387,63 @@ export default function TrackOrder({
       </div>
 
       {/* Main Content Area */}
-      <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-10 space-y-8">
+      <section className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 space-y-8">
         {selectedOrderParam ? (
-          /* ================= SINGLE ORDER LIVE TRACKING VIEW ================= */
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
+                className="h-9 px-3.5 rounded-full border border-[#D8D5CD] dark:border-white/18 hover:border-[#0B0B0C] dark:hover:border-white inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>All Trackable Orders ({trackableOrders.length})</span>
+                <span>ALL ORDERS ({trackableOrders.length})</span>
               </button>
 
-              <span className="font-mono text-xs text-[#66625B] dark:text-[#A7A299]">
-                Osun Store &rarr; Nationwide Express
+              <span className="font-mono text-[11px] uppercase text-[#62605B] dark:text-white/60">
+                BTNX EXPRESS · NATIONWIDE
               </span>
             </div>
 
             {isSearchingRemote ? (
-              <div className="py-20 text-center space-y-3 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816]">
-                <div className="w-6 h-6 border border-[#E6E2DA] dark:border-[#2C2A26] border-t-[#141413] dark:border-t-[#F3F1EC] rounded-full animate-spin mx-auto" />
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
-                  Searching shipment records...
+              <div className="py-20 text-center space-y-3 rounded-[20px] border border-[#D8D5CD] dark:border-white/12 bg-white dark:bg-[#141416]">
+                <div className="w-6 h-6 border-2 border-[#D8D5CD] dark:border-white/15 border-t-[#0B0B0C] dark:border-t-[#F3F2EE] rounded-full animate-spin mx-auto" />
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60">
+                  PULLING LIVE SHIPMENT STATUS...
                 </p>
               </div>
             ) : selectedOrder ? (
-              <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26]">
-                {/* Row 1: Compact 4-Column Telemetry Strip */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#E6E2DA] dark:divide-[#2C2A26] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="rounded-[22px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 overflow-hidden">
+                {/* Row 1: 4-Column Telemetry Strip */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#D8D5CD] dark:divide-white/10 border-b border-[#D8D5CD] dark:border-white/10">
                   <div className="p-4 sm:p-6 space-y-1">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                      Order Reference
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                      ORDER REF
                     </span>
-                    <p className="font-mono text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums">
-                      #{selectedOrder.id}
-                      <span className="mx-1.5 text-[#66625B] dark:text-[#A7A299] font-normal">·</span>
-                      <span className="font-sans text-xs text-[#66625B] dark:text-[#A7A299] font-normal">
+                    <p className="font-mono text-xs sm:text-sm font-bold tabular-nums">
+                      #{selectedOrder.id} ·{" "}
+                      <span className="font-normal text-[#62605B] dark:text-white/60">
                         {selectedOrder.date}
                       </span>
                     </p>
                   </div>
 
                   <div className="p-4 sm:p-6 space-y-1">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                      Tracking Code
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                      TRACKING ID
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+                      <span className="font-mono text-xs sm:text-sm font-bold tabular-nums">
                         {selectedTrackingNumber}
                       </span>
                       <button
                         type="button"
                         onClick={(e) => handleCopyTracking(selectedTrackingNumber, e)}
-                        className="text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px]"
+                        className="text-[#62605B] dark:text-white/60 hover:text-[#0B0B0C] dark:hover:text-white cursor-pointer inline-flex items-center"
                         title="Copy tracking code"
                       >
                         {copiedTracking === selectedTrackingNumber ? (
-                          <Check className="w-3.5 h-3.5 text-[#966830] dark:text-[#C89B62]" />
+                          <Check className="w-3.5 h-3.5" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -458,98 +452,61 @@ export default function TrackOrder({
                   </div>
 
                   <div className="p-4 sm:p-6 space-y-1">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                      Shipment Status
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                      STATUS
                     </span>
-                    <p className="text-xs sm:text-sm font-medium text-[#966830] dark:text-[#C89B62]">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#0B0B0C] text-[#FFCF00] font-mono text-[10.5px] font-bold uppercase">
                       {isCancelled
-                        ? "Cancelled"
+                        ? "CANCELLED"
                         : activeStageIdx === 3
-                        ? "Delivered"
+                        ? "DELIVERED"
                         : activeStageIdx === 2
-                        ? "In Transit Nationwide"
-                        : "Preparing at Osun Store"}
-                    </p>
+                        ? "IN TRANSIT"
+                        : "PACKING DROP"}
+                    </span>
                   </div>
 
                   <div className="p-4 sm:p-6 space-y-1">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                      Estimated Delivery
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
+                      ETA WINDOW
                     </span>
-                    <p className="font-mono text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+                    <p className="font-mono text-xs sm:text-sm font-bold tabular-nums">
                       {getEstimatedDeliveryWindow(selectedOrder)}
                     </p>
                   </div>
                 </div>
 
-                {/* Row 2: Connected Architectural 4-Stage Progress Tracker */}
+                {/* Row 2: 4-Stage Progress Bar */}
                 {!isCancelled && (
-                  <div className="px-4 sm:px-8 py-6 sm:py-7 border-b border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-5">
-                    <div className="flex items-center justify-between gap-4 text-[11px]">
-                      <div className="flex items-center gap-2">
-                        <span className="uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] font-medium">
-                          Dispatch Progress
-                        </span>
-                        <span aria-hidden="true" className="text-[#66625B] dark:text-[#A7A299]">
-                          ·
-                        </span>
-                        <span className="font-medium text-[#141413] dark:text-[#F3F1EC]">
-                          Step 0{Math.min(activeStageIdx + 1, 4)} of 04 ({stages[Math.min(activeStageIdx, 3)]?.title})
-                        </span>
-                      </div>
-                      <span className="font-mono text-[11px] font-medium text-[#966830] dark:text-[#C89B62] tabular-nums shrink-0">
-                        {progressPercentage}% Complete
+                  <div className="px-5 sm:px-8 py-6 sm:py-7 border-b border-[#D8D5CD] dark:border-white/10 bg-[#F3F2EE]/65 dark:bg-[#0B0B0C]/65 space-y-4">
+                    <div className="flex items-center justify-between gap-4 font-mono text-[11px]">
+                      <span>
+                        STEP 0{Math.min(activeStageIdx + 1, 4)} / 04 ·{" "}
+                        <strong>{stages[Math.min(activeStageIdx, 3)]?.title}</strong>
                       </span>
+                      <span className="font-bold tabular-nums">{progressPercentage}%</span>
                     </div>
 
-                    {/* Continuous Progress Track */}
-                    <div className="w-full h-[2px] bg-[#E6E2DA] dark:bg-[#2C2A26] overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-[#D8D5CD] dark:bg-white/12 overflow-hidden">
                       <div
-                        className="h-full bg-[#141413] dark:bg-[#F3F1EC] transition-all duration-300"
+                        className="h-full bg-[#0B0B0C] dark:bg-[#FFCF00] transition-all duration-300"
                         style={{ width: `${progressPercentage}%` }}
                       />
                     </div>
 
-                    {/* 4 Stage Columns */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-4 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1">
                       {stages.map((stage, idx) => {
-                        const isDone = stage.state === "completed";
-                        const isCurrent = stage.state === "current";
-                        const isReached = isDone || isCurrent;
+                        const isReached =
+                          stage.state === "completed" || stage.state === "current";
                         return (
                           <div
                             key={stage.key}
-                            className={`space-y-1 ${
-                              isReached ? "opacity-100" : "opacity-50"
-                            }`}
+                            className={`space-y-1 ${isReached ? "opacity-100" : "opacity-45"}`}
                           >
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`font-mono text-[10px] tabular-nums ${
-                                  isCurrent
-                                    ? "text-[#966830] dark:text-[#C89B62] font-semibold"
-                                    : isDone
-                                    ? "text-[#141413] dark:text-[#F3F1EC] font-medium"
-                                    : "text-[#66625B] dark:text-[#A7A299]"
-                                }`}
-                              >
-                                0{idx + 1}
-                              </span>
-                              <span aria-hidden="true" className="text-[#66625B] dark:text-[#A7A299] text-[10px]">
-                                ·
-                              </span>
-                              <span
-                                className={`text-xs font-medium truncate ${
-                                  isReached
-                                    ? "text-[#141413] dark:text-[#F3F1EC]"
-                                    : "text-[#66625B] dark:text-[#A7A299]"
-                                }`}
-                              >
-                                {stage.title}
-                              </span>
-                            </div>
-
-                            <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] tabular-nums">
+                            <p className="font-display text-xs font-bold uppercase truncate">
+                              0{idx + 1} · {stage.title}
+                            </p>
+                            <p className="font-mono text-[11px] text-[#62605B] dark:text-white/55 tabular-nums">
                               {stage.state === "upcoming" ? "Pending" : stage.timestamp}
                             </p>
                           </div>
@@ -559,24 +516,23 @@ export default function TrackOrder({
                   </div>
                 )}
 
-                {/* Row 3: Two-Column Split — Left: Activity Log & Route | Right: Items & Actions */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E6E2DA] dark:divide-[#2C2A26]">
-                  {/* Left Column: Chronological Log + Route Details */}
-                  <div className="lg:col-span-7 p-4 sm:p-8 flex flex-col justify-between gap-8">
+                {/* Row 3: Two-Column Split */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#D8D5CD] dark:divide-white/10">
+                  <div className="lg:col-span-7 p-5 sm:p-8 flex flex-col justify-between gap-8">
                     <div className="space-y-5">
                       <div className="flex items-baseline justify-between">
-                        <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#66625B] dark:text-[#A7A299] font-medium">
-                          Tracking History
+                        <h2 className="font-display text-base font-bold uppercase">
+                          COURIER TIMELINE
                         </h2>
-                        <span className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299]">
+                        <span className="font-mono text-[11px] text-[#62605B] dark:text-white/55">
                           WAT (UTC+1)
                         </span>
                       </div>
 
-                      <div className="relative pl-4 border-l border-[#E6E2DA] dark:border-[#2C2A26] space-y-6">
+                      <div className="relative pl-5 border-l-2 border-[#D8D5CD] dark:border-white/15 space-y-6">
                         {stages.map((stage) => {
-                          const isDone = stage.state === "completed";
                           const isCurrent = stage.state === "current";
+                          const isDone = stage.state === "completed";
                           return (
                             <div
                               key={stage.key}
@@ -585,28 +541,28 @@ export default function TrackOrder({
                               }`}
                             >
                               <span
-                                className={`-left-[20.5px] top-1.5 w-2 h-2 rounded-full border ${
+                                className={`-left-[25px] top-1 w-2.5 h-2.5 rounded-full ${
                                   isCurrent
-                                    ? "bg-[#966830] dark:bg-[#C89B62] border-[#966830] dark:border-[#C89B62]"
+                                    ? "bg-[#FFCF00] ring-4 ring-[#FFCF00]/25"
                                     : isDone
-                                    ? "bg-[#141413] dark:bg-[#F3F1EC] border-[#141413] dark:border-[#F3F1EC]"
-                                    : "bg-[#FAF9F7] dark:bg-[#191816] border-[#66625B] dark:border-[#A7A299]"
+                                    ? "bg-[#0B0B0C] dark:bg-[#F3F2EE]"
+                                    : "bg-[#D8D5CD] dark:bg-white/25"
                                 } absolute`}
                               />
 
                               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-0.5">
-                                <h3 className="text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC]">
+                                <h3 className="font-display text-sm font-bold uppercase">
                                   {stage.title}
                                 </h3>
-                                <span className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] tabular-nums shrink-0">
+                                <span className="font-mono text-[11px] text-[#62605B] dark:text-white/55 tabular-nums shrink-0">
                                   {stage.state === "upcoming" ? "Scheduled" : stage.timestamp}
                                 </span>
                               </div>
 
-                              <p className="text-xs text-[#66625B] dark:text-[#A7A299] mt-0.5">
+                              <p className="text-xs text-[#62605B] dark:text-white/70 mt-0.5">
                                 {stage.description}
                               </p>
-                              <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] mt-1">
+                              <p className="font-mono text-[11px] text-[#62605B] dark:text-white/55 mt-1">
                                 {stage.location}
                               </p>
                             </div>
@@ -615,73 +571,68 @@ export default function TrackOrder({
                       </div>
                     </div>
 
-                    {/* Clean Unboxed Route Footer */}
-                    <div className="pt-5 border-t border-[#E6E2DA] dark:border-[#2C2A26] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div className="pt-5 border-t border-[#D8D5CD] dark:border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                       <div>
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                          Dispatch Origin
+                        <span className="font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55 block">
+                          DISPATCH HUB
                         </span>
-                        <p className="font-medium text-[#141413] dark:text-[#F3F1EC] mt-1">
-                          BTNX Store · Osun State
-                        </p>
+                        <p className="font-display font-bold uppercase mt-1">BTNX STORE</p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                          Destination
+                        <span className="font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55 block">
+                          DESTINATION
                         </span>
-                        <p className="font-medium text-[#141413] dark:text-[#F3F1EC] mt-1 truncate">
-                          {destinationLabel}
-                        </p>
+                        <p className="font-medium mt-1 truncate">{destinationLabel}</p>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] block">
-                          Courier
+                        <span className="font-mono text-[10px] uppercase text-[#62605B] dark:text-white/55 block">
+                          COURIER
                         </span>
-                        <p className="font-medium text-[#141413] dark:text-[#F3F1EC] mt-1">
-                          BTNX Nationwide Express
+                        <p className="font-display font-bold uppercase mt-1">
+                          BTNX NATIONWIDE EXPRESS
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Right Column: Order Manifest & Actions */}
-                  <div className="lg:col-span-5 p-4 sm:p-8 flex flex-col justify-between gap-6">
+                  {/* Right Column: Manifest */}
+                  <div className="lg:col-span-5 p-5 sm:p-8 flex flex-col justify-between gap-6">
                     <div className="space-y-4">
                       <div className="flex items-baseline justify-between">
-                        <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#66625B] dark:text-[#A7A299] font-medium">
-                          Shipment Contents
+                        <h2 className="font-display text-base font-bold uppercase">
+                          IN THIS PARCEL
                         </h2>
-                        <span className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                          {selectedOrder.items.reduce((s, i) => s + i.quantity, 0)}{" "}
-                          {selectedOrder.items.reduce((s, i) => s + i.quantity, 0) === 1
-                            ? "Piece"
-                            : "Pieces"}
+                        <span className="font-mono text-[11px] text-[#62605B] dark:text-white/60 tabular-nums">
+                          {selectedOrder.items.reduce((s, i) => s + i.quantity, 0)} PCS
                         </span>
                       </div>
 
-                      <div className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] border-t border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+                      <div className="divide-y divide-[#D8D5CD] dark:divide-white/10 border-t border-b border-[#D8D5CD] dark:border-white/10">
                         {selectedOrder.items.map((item, idx) => (
                           <div
                             key={`${item.product?.id || idx}-${idx}`}
                             onClick={() => item.product && onOpenProduct(item.product)}
                             className="py-3.5 flex items-center gap-3.5 group cursor-pointer"
                           >
-                            <div className="w-11 h-14 bg-[#F4F1EC] dark:bg-[#22211E] shrink-0 overflow-hidden">
+                            <div className="w-14 h-14 bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] shrink-0 overflow-hidden">
                               <GalleryImage
                                 src={item.product?.image || ""}
-                                alt={item.product?.name || "Garment"}
+                                fallbackSrc={
+                                  item.product?.id ? LOCAL_PRODUCT_IMAGES[item.product.id] : undefined
+                                }
+                                alt={item.product?.name || "Piece"}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate group-hover:text-[#966830] dark:group-hover:text-[#C89B62] transition-colors">
+                              <p className="font-display text-xs sm:text-sm font-bold uppercase truncate group-hover:underline">
                                 {item.product?.name}
                               </p>
-                              <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] mt-0.5">
-                                Size {item.size} · {item.color} · Qty {item.quantity}
+                              <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 mt-0.5">
+                                SIZE {item.size} · {item.color} · QTY {item.quantity}
                               </p>
                             </div>
-                            <div className="text-right font-mono text-xs tabular-nums text-[#141413] dark:text-[#F3F1EC] shrink-0">
+                            <div className="text-right font-mono text-xs font-bold tabular-nums shrink-0">
                               {formatNaira((item.product?.price || 0) * item.quantity)}
                             </div>
                           </div>
@@ -691,12 +642,12 @@ export default function TrackOrder({
 
                     <div className="space-y-5">
                       <div className="space-y-1.5 text-xs">
-                        <div className="flex justify-between text-[#66625B] dark:text-[#A7A299]">
-                          <span>Nationwide Courier</span>
-                          <span className="font-mono">Complimentary</span>
+                        <div className="flex justify-between text-[#62605B] dark:text-white/60">
+                          <span>Express Delivery</span>
+                          <span className="font-mono">Included</span>
                         </div>
-                        <div className="flex justify-between text-sm font-medium text-[#141413] dark:text-[#F3F1EC] pt-2 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
-                          <span>Total Paid</span>
+                        <div className="flex justify-between text-sm font-bold pt-2 border-t border-[#D8D5CD] dark:border-white/10">
+                          <span className="font-display uppercase">TOTAL</span>
                           <span className="font-mono tabular-nums">
                             {formatNaira(selectedOrder.total)}
                           </span>
@@ -707,39 +658,39 @@ export default function TrackOrder({
                         <button
                           type="button"
                           onClick={() => onViewInvoice(selectedOrder)}
-                          className="h-9 px-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          className="h-9 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <FileText className="w-3 h-3" />
-                          <span>Invoice</span>
+                          <span>RECEIPT</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => onDownloadInvoice(selectedOrder)}
-                          className="h-9 px-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          className="h-9 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Download className="w-3 h-3" />
-                          <span>PDF</span>
+                          <span>DOWNLOAD</span>
                         </button>
 
                         {onOpenSupport && (
                           <button
                             type="button"
                             onClick={() => onOpenSupport(selectedOrder.id)}
-                            className="h-9 px-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="h-9 px-4 rounded-full border border-[#D8D5CD] dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Headphones className="w-3 h-3" />
-                            <span>Help</span>
+                            <span>HELP</span>
                           </button>
                         )}
 
                         <button
                           type="button"
                           onClick={() => handleReorder(selectedOrder)}
-                          className="h-9 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:opacity-85 text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap ml-auto"
+                          className="h-9 px-4 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer ml-auto"
                         >
                           <RefreshCw className="w-3 h-3" />
-                          <span>Reorder</span>
+                          <span>COP AGAIN</span>
                         </button>
                       </div>
                     </div>
@@ -747,36 +698,35 @@ export default function TrackOrder({
                 </div>
               </div>
             ) : (
-              <div className="py-16 px-6 text-center border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] space-y-4">
-                <h2 className="font-display text-2xl sm:text-3xl text-[#141413] dark:text-[#F3F1EC]">
-                  No shipment found for &ldquo;{selectedOrderParam}&rdquo;
+              <div className="py-16 px-6 text-center rounded-[20px] border border-[#D8D5CD] dark:border-white/12 bg-white dark:bg-[#141416] space-y-4">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold uppercase">
+                  NO PARCEL FOUND FOR &ldquo;{selectedOrderParam}&rdquo;
                 </h2>
-                <p className="text-xs text-[#66625B] dark:text-[#A7A299] max-w-md mx-auto leading-relaxed">
-                  Check the Order ID on your receipt or return to the full list of trackable orders.
+                <p className="text-xs text-[#62605B] dark:text-white/60 max-w-md mx-auto">
+                  Double-check the BX- reference on your receipt or view all orders below.
                 </p>
                 <div className="pt-2">
                   <button
                     type="button"
                     onClick={handleBackToList}
-                    className="h-9 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
+                    className="h-10 px-6 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-xs font-bold uppercase cursor-pointer"
                   >
-                    View All Trackable Orders
+                    VIEW ALL ORDERS
                   </button>
                 </div>
               </div>
             )}
           </div>
         ) : (
-          /* ================= DEFAULT: ALL ORDERS AVAILABLE FOR TRACKING LIST ================= */
           <div className="space-y-5">
-            {/* Filter & Count Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
-              <div className="flex items-center gap-6">
+            {/* ZTTW Pill Filter Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="inline-flex items-center p-1 rounded-full bg-[#E6E3DC] dark:bg-white/[0.06] gap-1 w-fit">
                 {(
                   [
-                    { key: "all", label: "All Shipments" },
-                    { key: "active", label: "In Progress" },
-                    { key: "delivered", label: "Delivered" },
+                    { key: "all", label: "ALL SHIPMENTS" },
+                    { key: "active", label: "ON THE WAY" },
+                    { key: "delivered", label: "DELIVERED" },
                   ] as const
                 ).map((tab) => {
                   const isActive = statusTab === tab.key;
@@ -785,33 +735,26 @@ export default function TrackOrder({
                       key={tab.key}
                       type="button"
                       onClick={() => setStatusTab(tab.key)}
-                      className={`relative pb-1 text-xs font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`h-9 px-4 rounded-full font-display text-[11px] font-bold uppercase tracking-[0.05em] transition-all cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? "text-[#141413] dark:text-[#F3F1EC]"
-                          : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                          ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C]"
+                          : "text-[#62605B] dark:text-white/65 hover:text-[#0B0B0C] dark:hover:text-white"
                       }`}
                     >
                       {tab.label}
-                      <span
-                        className={`absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#141413] dark:bg-[#F3F1EC] transition-opacity ${
-                          isActive ? "opacity-100" : "opacity-0"
-                        }`}
-                      />
                     </button>
                   );
                 })}
               </div>
 
-              <p className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                Showing <strong className="text-[#141413] dark:text-[#F3F1EC]">{filteredOrders.length}</strong>{" "}
-                {filteredOrders.length === 1 ? "Shipment" : "Shipments"}
-                {orders.length === 0 && " · Sample Preview"}
+              <p className="font-mono text-xs text-[#62605B] dark:text-white/60 tabular-nums">
+                SHOWING <strong className="text-[#0B0B0C] dark:text-white">{filteredOrders.length}</strong>{" "}
+                {filteredOrders.length === 1 ? "SHIPMENT" : "SHIPMENTS"}
               </p>
             </div>
 
-            {/* Clean Architectural Ledger of Trackable Orders */}
             {filteredOrders.length > 0 ? (
-              <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+              <div className="space-y-3">
                 {filteredOrders.map((order) => {
                   const trkCode = `TRK-${order.id.replace(/^(KB-|BX-)/i, "")}`;
                   const stageIdx = getOrderActiveStageIndex(order.status);
@@ -819,27 +762,29 @@ export default function TrackOrder({
                   const rowPercent =
                     stageIdx === 3 ? 100 : stageIdx === 2 ? 75 : stageIdx === 1 ? 50 : 25;
                   const totalQty = order.items.reduce((s, i) => s + i.quantity, 0);
-                  const primaryItem = order.items[0]?.product?.name || "BTNX Garment";
+                  const primaryItem = order.items[0]?.product?.name || "BTNX Piece";
                   const extraCount = Math.max(0, order.items.length - 1);
 
                   return (
                     <div
                       key={order.id}
                       onClick={() => handleOpenOrderTracking(order.id)}
-                      className="p-4 sm:p-6 hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]/70 transition-colors cursor-pointer group"
+                      className="p-4 sm:p-6 rounded-[20px] bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-white/12 hover:border-[#0B0B0C] dark:hover:border-white/40 transition-colors cursor-pointer group"
                     >
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
-                        {/* Column 1: Thumbnails + Order ID & Item Summary (4 cols) */}
                         <div className="lg:col-span-4 flex items-center gap-3.5 min-w-0">
                           <div className="flex -space-x-2 shrink-0">
                             {order.items.slice(0, 2).map((item, idx) => (
                               <div
                                 key={`${item.product?.id || idx}-${idx}`}
-                                className="w-11 h-14 bg-[#F4F1EC] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] overflow-hidden shrink-0"
+                                className="w-14 h-14 bg-[#EFEBE3] dark:bg-[#1A1A1D] border border-[#D8D5CD] dark:border-white/12 rounded-[4px] overflow-hidden shrink-0"
                               >
                                 <GalleryImage
                                   src={item.product?.image || ""}
-                                  alt={item.product?.name || "Garment"}
+                                  fallbackSrc={
+                                    item.product?.id ? LOCAL_PRODUCT_IMAGES[item.product.id] : undefined
+                                  }
+                                  alt={item.product?.name || "Piece"}
                                   className="w-full h-full object-cover"
                                 />
                               </div>
@@ -847,47 +792,39 @@ export default function TrackOrder({
                           </div>
 
                           <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-2 text-xs">
-                              <span className="font-mono font-medium text-[#141413] dark:text-[#F3F1EC]">
-                                #{order.id}
-                              </span>
-                              <span aria-hidden="true" className="text-[#66625B] dark:text-[#A7A299]">
-                                ·
-                              </span>
-                              <span className="text-[#66625B] dark:text-[#A7A299]">{order.date}</span>
+                            <div className="flex items-center gap-2 font-mono text-xs">
+                              <span className="font-bold">#{order.id}</span>
+                              <span className="opacity-50">·</span>
+                              <span className="text-[#62605B] dark:text-white/60">{order.date}</span>
                             </div>
 
-                            <p className="text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                            <p className="font-display text-sm font-bold uppercase truncate">
                               {primaryItem}
                               {extraCount > 0 && (
-                                <span className="text-[#66625B] dark:text-[#A7A299] font-normal">
+                                <span className="text-[#62605B] dark:text-white/60 font-normal">
                                   {" "}
-                                  +{extraCount} more
+                                  +{extraCount} MORE
                                 </span>
                               )}
                             </p>
 
-                            <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                              {trkCode} · {totalQty} {totalQty === 1 ? "pc" : "pcs"} ·{" "}
-                              {formatNaira(order.total)}
+                            <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 tabular-nums">
+                              {trkCode} · {totalQty} PCS · {formatNaira(order.total)}
                             </p>
                           </div>
                         </div>
 
-                        {/* Column 2: Connected 4-Step Progress Bar (5 cols) */}
                         <div className="lg:col-span-5 space-y-2">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-medium text-[#966830] dark:text-[#C89B62]">
-                              {order.status}
-                            </span>
-                            <span className="font-mono text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                              Est. {getEstimatedDeliveryWindow(order)}
+                          <div className="flex items-center justify-between font-mono text-[11px]">
+                            <span className="font-bold uppercase">{order.status}</span>
+                            <span className="text-[#62605B] dark:text-white/60 tabular-nums">
+                              ETA {getEstimatedDeliveryWindow(order)}
                             </span>
                           </div>
 
-                          <div className="w-full h-[2px] bg-[#E6E2DA] dark:bg-[#2C2A26] overflow-hidden">
+                          <div className="w-full h-1 rounded-full bg-[#D8D5CD] dark:bg-white/12 overflow-hidden">
                             <div
-                              className="h-full bg-[#141413] dark:bg-[#F3F1EC]"
+                              className="h-full bg-[#0B0B0C] dark:bg-[#FFCF00]"
                               style={{ width: `${rowPercent}%` }}
                             />
                           </div>
@@ -898,10 +835,10 @@ export default function TrackOrder({
                               return (
                                 <p
                                   key={label}
-                                  className={`text-[10px] truncate ${
+                                  className={`font-mono text-[10px] truncate ${
                                     reached
-                                      ? "text-[#141413] dark:text-[#F3F1EC] font-medium"
-                                      : "text-[#66625B] dark:text-[#A7A299]"
+                                      ? "font-bold"
+                                      : "text-[#62605B] dark:text-white/45"
                                   }`}
                                 >
                                   0{idx + 1} · {label}
@@ -911,28 +848,27 @@ export default function TrackOrder({
                           </div>
                         </div>
 
-                        {/* Column 3: Quick Actions (3 cols) */}
-                        <div className="lg:col-span-3 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#E6E2DA] dark:border-[#2C2A26]">
+                        <div className="lg:col-span-3 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#D8D5CD] dark:border-white/10">
                           <button
                             type="button"
                             onClick={(e) => handleCopyTracking(trkCode, e)}
-                            className="h-8 px-2.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-[0.1em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="h-8 px-3 rounded-full border border-[#D8D5CD] dark:border-white/18 hover:border-[#0B0B0C] dark:hover:border-white text-[10px] font-mono uppercase inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             {copiedTracking === trkCode ? (
                               <>
-                                <Check className="w-3 h-3 text-[#966830] dark:text-[#C89B62]" />
-                                <span>Copied</span>
+                                <Check className="w-3 h-3" />
+                                <span>COPIED</span>
                               </>
                             ) : (
                               <>
                                 <Copy className="w-3 h-3" />
-                                <span>Copy ID</span>
+                                <span>COPY ID</span>
                               </>
                             )}
                           </button>
 
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC] group-hover:text-[#966830] dark:group-hover:text-[#C89B62] transition-colors whitespace-nowrap">
-                            <span>Track Shipment</span>
+                          <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-[0.05em]">
+                            <span>TRACK</span>
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </span>
                         </div>
@@ -942,30 +878,19 @@ export default function TrackOrder({
                 })}
               </div>
             ) : (
-              <div className="py-16 px-6 text-center border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] space-y-3">
-                <h2 className="font-display text-2xl text-[#141413] dark:text-[#F3F1EC]">
-                  No matching orders found
+              <div className="py-16 px-6 text-center rounded-[20px] border border-[#D8D5CD] dark:border-white/12 bg-white dark:bg-[#141416] space-y-4">
+                <h2 className="font-display text-2xl font-bold uppercase">
+                  NO ACTIVE SHIPMENTS YET
                 </h2>
-                <p className="text-xs text-[#66625B] dark:text-[#A7A299] max-w-md mx-auto">
-                  No shipments match your current filter. Clear your search or switch back to All Shipments.
+                <p className="text-xs text-[#62605B] dark:text-white/60 max-w-md mx-auto">
+                  Cop a piece from the latest drop or paste a BX- order reference above to track it live.
                 </p>
-                <div className="pt-2 flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchInput("");
-                      setStatusTab("all");
-                    }}
-                    className="h-9 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer"
-                  >
-                    Reset Filter
-                  </button>
-                  <Link
-                    to="/shop"
-                    className="h-9 px-4 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5"
-                  >
-                    <span>Browse Catalog</span>
-                    <ArrowRight className="w-3 h-3" />
+                <div className="pt-1 flex items-center justify-center gap-3">
+                  <Link to="/shop" className="cc-btn-dark dark:bg-[#F3F2EE] dark:text-[#0B0B0C]">
+                    <span>SHOP THE DROP</span>
+                    <span className="cc-coin dark:!bg-[#0B0B0C] dark:!text-[#F3F2EE]">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </Link>
                 </div>
               </div>
@@ -973,17 +898,17 @@ export default function TrackOrder({
           </div>
         )}
 
-        {/* Dedicated Customer Service & Dispatch Assistance Strip */}
-        <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium block">
-              Customer Service · Osun &amp; Nationwide Desk
+        {/* ZTTW Dark Support Banner */}
+        <div className="rounded-[22px] bg-[#0B0B0C] text-[#F3F2EE] border border-white/12 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#FFCF00] block">
+              BTNX SUPPORT · NATIONWIDE DESK
             </span>
-            <h3 className="font-display text-xl sm:text-2xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-              Need assistance with a delivery or exchange?
+            <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em]">
+              NEED TO SWAP SIZES OR UPDATE YOUR ADDRESS?
             </h3>
-            <p className="text-xs text-[#66625B] dark:text-[#A7A299] max-w-xl leading-relaxed">
-              Our client care team can update delivery addresses prior to dispatch, arrange size exchanges, or verify courier scans across Nigeria.
+            <p className="text-xs sm:text-sm text-white/70 max-w-xl leading-relaxed">
+              Tap in with our support team anytime before dispatch to update your drop-off address or set up a free 14-day size swap.
             </p>
           </div>
 
@@ -992,18 +917,14 @@ export default function TrackOrder({
               <button
                 type="button"
                 onClick={() => onOpenSupport(selectedOrder?.id)}
-                className="h-10 px-5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:opacity-85 text-xs font-medium uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-opacity cursor-pointer whitespace-nowrap"
+                className="cc-btn-light"
               >
-                <Headphones className="w-3.5 h-3.5" />
-                <span>Contact Customer Service</span>
+                <span>CHAT WITH US</span>
+                <span className="cc-coin">
+                  <Headphones className="w-3.5 h-3.5" />
+                </span>
               </button>
             )}
-            <a
-              href="mailto:hello@btnx.store"
-              className="h-10 px-4 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-xs font-mono text-[#141413] dark:text-[#F3F1EC] inline-flex items-center justify-center transition-colors whitespace-nowrap"
-            >
-              hello@btnx.store
-            </a>
           </div>
         </div>
       </section>

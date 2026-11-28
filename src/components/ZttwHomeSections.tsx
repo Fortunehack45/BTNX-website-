@@ -1,6 +1,5 @@
-import { useState, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   ArrowRight,
   ChevronLeft,
@@ -23,7 +22,6 @@ import {
 import { formatNaira } from "../utils/currency";
 import ProductCard from "./ProductCard";
 import GalleryImage from "./GalleryImage";
-import { galleryContainerVariants, EDITORIAL_VIEWPORT } from "../utils/motion";
 
 interface ZttwHomeSectionsProps {
   products: Product[];
@@ -66,21 +64,25 @@ export default function ZttwHomeSections({
   const navigate = useNavigate();
   const storeProducts = Array.isArray(products) ? products : [];
 
-  const [activeLookIdx, setActiveLookIdx] = useState(0);
+  // Infinite 3-Look Auto-Sliding Runway State (Tripled Track: 9 slots, centered at index 3..5)
+  const [trackIdx, setTrackIdx] = useState(3);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const [isRunwayPlaying, setIsRunwayPlaying] = useState(true);
+  const [isHoveringRunway, setIsHoveringRunway] = useState(false);
+
   const [activeSplitIdx, setActiveSplitIdx] = useState(0);
-  const [isBannerPlaying, setIsBannerPlaying] = useState(true);
   const [copiedCode, setCopiedCode] = useState(false);
   const lookbookScrollRef = useRef<HTMLDivElement>(null);
+  const runwayTouchStartX = useRef<number | null>(null);
 
   // 1. Best Sellers (top 4 discounted / signature pieces)
-  const bestSellers = (() => {
-    const prioritized = [...storeProducts].sort((a, b) => {
+  const bestSellers = [...storeProducts]
+    .sort((a, b) => {
       const aSale = a.originalPrice && a.originalPrice > a.price ? 1 : 0;
       const bSale = b.originalPrice && b.originalPrice > b.price ? 1 : 0;
       return bSale - aSale;
-    });
-    return prioritized.slice(0, 4);
-  })();
+    })
+    .slice(0, 4);
 
   // 2. Filtered Latest / Seasonal Collection
   const isSearchActive = Boolean(searchQuery.trim());
@@ -113,11 +115,11 @@ export default function ZttwHomeSections({
     return matchesCategory(product);
   });
 
-  // 3. Interactive "TRY THE LOOK" Runway Data
+  // 3. Interactive Infinite Auto-Sliding "TRY THE LOOK" Runway Data (3 Looks)
   const runwayLooks = [
     {
       id: "look-1",
-      title: "OSUN STREET TAILORING",
+      title: "BTNX STREET TAILORING",
       image: NEW_ARRIVALS[1]?.image || ATELIER_BACKDROP.image,
       pieces: [storeProducts[5] || storeProducts[0], storeProducts[2] || storeProducts[1]].filter(
         Boolean
@@ -151,12 +153,64 @@ export default function ZttwHomeSections({
     },
   ];
 
-  const currentLook = runwayLooks[activeLookIdx % runwayLooks.length];
-  const prevLook = runwayLooks[(activeLookIdx - 1 + runwayLooks.length) % runwayLooks.length];
-  const nextLook = runwayLooks[(activeLookIdx + 1) % runwayLooks.length];
+  const lookCount = runwayLooks.length; // 3
+  const infiniteLooks = [...runwayLooks, ...runwayLooks, ...runwayLooks]; // 9 slots
+  const activeLookIdx = ((trackIdx % lookCount) + lookCount) % lookCount;
+  const currentLook = runwayLooks[activeLookIdx];
+
+  // Auto-advance infinite 3-image slide every 3.4s (pauses on hover, touch, or hidden tab)
+  useEffect(() => {
+    if (!isRunwayPlaying || isHoveringRunway) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      setIsTransitioning(true);
+      setTrackIdx((prev) => (prev >= lookCount * 2 + 1 ? lookCount : prev + 1));
+    }, 3400);
+    return () => clearInterval(timer);
+  }, [isRunwayPlaying, isHoveringRunway, lookCount]);
+
+  // Synchronous pre-paint guard so trackIdx never drifts past clone bounds
+  useLayoutEffect(() => {
+    if (trackIdx >= lookCount * 2 + 2 || trackIdx <= 0) {
+      setIsTransitioning(false);
+      setTrackIdx(lookCount + activeLookIdx);
+    }
+  }, [trackIdx, lookCount, activeLookIdx]);
+
+  const handleRunwayTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.propertyName !== "transform") return;
+    if (trackIdx >= lookCount * 2) {
+      setIsTransitioning(false);
+      setTrackIdx((prev) => prev - lookCount);
+    } else if (trackIdx < lookCount) {
+      setIsTransitioning(false);
+      setTrackIdx((prev) => prev + lookCount);
+    }
+  };
+
+  const stepRunway = (delta: -1 | 1) => {
+    setIsTransitioning(true);
+    setTrackIdx((prev) => {
+      const next = prev + delta;
+      if (next >= lookCount * 2 + 2) return lookCount + 1;
+      if (next <= 0) return lookCount * 2 - 1;
+      return next;
+    });
+  };
+
+  const goToLook = (targetModIdx: number) => {
+    setIsTransitioning(true);
+    setTrackIdx((prev) => {
+      const currentMod = ((prev % lookCount) + lookCount) % lookCount;
+      const diff = targetModIdx - currentMod;
+      const candidate = prev + diff;
+      if (candidate >= lookCount && candidate < lookCount * 2) return candidate;
+      return lookCount + targetModIdx;
+    });
+  };
 
   const handleAddFullLook = () => {
-    if (!currentLook.pieces.length) return;
+    if (!currentLook?.pieces.length) return;
     currentLook.pieces.forEach((p) => {
       if (p && p.stock !== 0) {
         onAddToBag(p, p.sizes?.[0] || "M", p.colors?.[0] || "Default");
@@ -167,7 +221,7 @@ export default function ZttwHomeSections({
 
   // 4. Lookbook Carousel Frames
   const lookbookFrames = [
-    { id: "lb-1", image: HERO_SLIDES[0]?.image, caption: "LOOK 01 · OSUN ATELIER" },
+    { id: "lb-1", image: HERO_SLIDES[0]?.image, caption: "LOOK 01 · BTNX ATELIER" },
     { id: "lb-2", image: NEW_ARRIVALS[1]?.image, caption: "LOOK 02 · MENSWEAR EDIT" },
     { id: "lb-3", image: NEW_ARRIVALS[2]?.image, caption: "LOOK 03 · WOMENSWEAR EDIT" },
     { id: "lb-4", image: END_YEAR_SALES[0]?.image, caption: "LOOK 04 · MODERN CLASSIC" },
@@ -210,13 +264,7 @@ export default function ZttwHomeSections({
         </header>
 
         {bestSellers.length > 0 && (
-          <motion.div
-            variants={galleryContainerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={EDITORIAL_VIEWPORT}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5"
-          >
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {bestSellers.map((product) => (
               <ProductCard
                 key={`best-${product.id}`}
@@ -230,7 +278,7 @@ export default function ZttwHomeSections({
                 onToggleWishlist={onToggleWishlist}
               />
             ))}
-          </motion.div>
+          </div>
         )}
       </section>
 
@@ -285,15 +333,7 @@ export default function ZttwHomeSections({
         </header>
 
         {latestProducts.length > 0 ? (
-          <motion.div
-            key={categoryFilter || "all"}
-            id="collection-grid"
-            variants={galleryContainerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={EDITORIAL_VIEWPORT}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5"
-          >
+          <div id="collection-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {latestProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -308,7 +348,7 @@ export default function ZttwHomeSections({
                 onToggleWishlist={onToggleWishlist}
               />
             ))}
-          </motion.div>
+          </div>
         ) : (
           <div className="py-16 text-center border border-[#D8D5CD] dark:border-white/15 rounded-2xl">
             <p className="font-display text-xl font-bold uppercase mb-2">NO MATCHING PIECES</p>
@@ -322,22 +362,16 @@ export default function ZttwHomeSections({
         )}
       </section>
 
-      {/* SECTION 5: FULL-BLEED EDITORIAL CAMPAIGN BANNER (ZTTW Visual Feature) */}
+      {/* SECTION 5: FULL-BLEED EDITORIAL CAMPAIGN BANNER */}
       <section
         id="end-year-sale"
-        className="relative w-full h-[62vh] sm:h-[74vh] min-h-[440px] bg-[#0B0B0C] overflow-hidden"
+        className="relative w-full h-[58vh] sm:h-[70vh] min-h-[420px] bg-[#0B0B0C] overflow-hidden"
       >
-        <div
-          className={`w-full h-full transition-transform duration-[6000ms] ease-out ${
-            isBannerPlaying ? "scale-105" : "scale-100"
-          }`}
-        >
-          <GalleryImage
-            src={ATELIER_BACKDROP.image}
-            alt="BTNX Osun Campaign"
-            className="w-full h-full object-cover object-center opacity-85"
-          />
-        </div>
+        <GalleryImage
+          src={ATELIER_BACKDROP.image}
+          alt="BTNX Editorial Campaign"
+          className="w-full h-full object-cover object-center opacity-85"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/85 via-[#0B0B0C]/25 to-transparent" />
 
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-10 lg:p-14 max-w-[1720px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -346,7 +380,7 @@ export default function ZttwHomeSections({
               SEASONAL VOUCHER · 50% OFF
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em] text-[#F3F2EE] leading-[0.98]">
-              CRAFTED IN OSUN. BUILT FOR THE WORLD.
+              BTNX TO THE WORLD. THE WORLD IS YOURS.
             </h2>
             <p className="text-xs sm:text-sm text-white/80 max-w-md">
               Use code <strong className="font-mono text-white">BTNX50</strong> at checkout for 50% off eligible full-price outerwear, knitwear, and heavyweight fleece.
@@ -370,116 +404,177 @@ export default function ZttwHomeSections({
               </Link>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsBannerPlaying((v) => !v)}
-            aria-label={isBannerPlaying ? "Pause ambient motion" : "Play ambient motion"}
-            className="w-9 h-9 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center self-end cursor-pointer"
-          >
-            {isBannerPlaying ? (
-              <Pause className="w-3.5 h-3.5" />
-            ) : (
-              <Play className="w-3.5 h-3.5 fill-current" />
-            )}
-          </button>
         </div>
       </section>
 
-      {/* SECTION 6: EXACT ZTTW "TRY THE LOOK" INTERACTIVE RUNWAY SPLIT */}
+      {/* SECTION 6: AUTO-SLIDING INFINITE 3-IMAGE "TRY THE LOOK" RUNWAY */}
       {currentLook && currentLook.pieces.length > 0 && (
         <section className="w-full border-b border-[#D8D5CD] dark:border-white/12">
           <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12">
-            {/* Left Interactive Runway Stage */}
-            <div className="lg:col-span-7 px-4 sm:px-6 lg:px-10 py-12 sm:py-16 lg:border-r border-[#D8D5CD] dark:border-white/12 flex flex-col justify-between">
-              <div className="space-y-1.5 mb-8">
-                <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em]">
-                  TRY THE LOOK
-                </h2>
-                <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-sm">
-                  Styled head to toe. Open a look and tap a dot to inspect the piece.
-                </p>
+            {/* Left Auto-Playing Infinite 3-Look Runway Stage */}
+            <div
+              onMouseEnter={() => setIsHoveringRunway(true)}
+              onMouseLeave={() => setIsHoveringRunway(false)}
+              onTouchStart={(e) => {
+                runwayTouchStartX.current = e.touches[0].clientX;
+                setIsHoveringRunway(true);
+              }}
+              onTouchEnd={(e) => {
+                if (runwayTouchStartX.current !== null) {
+                  const delta = e.changedTouches[0].clientX - runwayTouchStartX.current;
+                  if (Math.abs(delta) > 36) {
+                    stepRunway(delta < 0 ? 1 : -1);
+                  }
+                }
+                runwayTouchStartX.current = null;
+                setIsHoveringRunway(false);
+              }}
+              onTouchCancel={() => {
+                runwayTouchStartX.current = null;
+                setIsHoveringRunway(false);
+              }}
+              className="lg:col-span-7 px-4 sm:px-6 lg:px-10 py-12 sm:py-16 lg:border-r border-[#D8D5CD] dark:border-white/12 flex flex-col justify-between overflow-hidden"
+            >
+              <div className="flex items-start justify-between gap-4 mb-8">
+                <div className="space-y-1.5">
+                  <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em]">
+                    TRY THE LOOK
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-sm">
+                    Full-fit rotation. Tap any pin or swipe between fits to cop the whole look.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => stepRunway(-1)}
+                    aria-label="Previous look"
+                    className="w-9 h-9 rounded-full border border-[#0B0B0C]/25 dark:border-white/25 flex items-center justify-center hover:border-[#0B0B0C] dark:hover:border-white transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepRunway(1)}
+                    aria-label="Next look"
+                    className="w-9 h-9 rounded-full border border-[#0B0B0C]/25 dark:border-white/25 flex items-center justify-center hover:border-[#0B0B0C] dark:hover:border-white transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              {/* 3-Card Blurred Side / Sharp Center Runway Stage */}
-              <div className="relative flex items-center justify-center gap-4 sm:gap-6 py-2 overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveLookIdx((prev) => (prev - 1 + runwayLooks.length) % runwayLooks.length)
-                  }
-                  aria-label="Previous look"
-                  className="hidden sm:block w-1/4 aspect-[3/4] rounded-[4px] overflow-hidden opacity-55 blur-[2px] hover:opacity-80 hover:blur-none transition-all duration-300 cursor-pointer shrink-0"
+              {/* Hardware-Accelerated Infinite 3-Look Track */}
+              <div className="cc-runway-stage relative w-full overflow-hidden py-3 select-none">
+                <div
+                  onTransitionEnd={handleRunwayTransitionEnd}
+                  style={{
+                    transform: `translate3d(calc(var(--rw-offset) - (${trackIdx} * var(--rw-item))), 0, 0)`,
+                    transition: isTransitioning
+                      ? "transform 680ms cubic-bezier(0.22, 1, 0.36, 1)"
+                      : "none",
+                  }}
+                  className="flex items-center will-change-transform"
                 >
-                  <GalleryImage
-                    src={prevLook.image}
-                    alt={prevLook.title}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-
-                <div className="relative w-full sm:w-1/2 max-w-[360px] aspect-[3/4] bg-[#EFEBE3] rounded-[4px] overflow-hidden shadow-lg shrink-0">
-                  <GalleryImage
-                    src={currentLook.image}
-                    alt={currentLook.title}
-                    className="w-full h-full object-cover"
-                  />
-
-                  {/* Interactive Numbered Hotspot Dots */}
-                  {currentLook.pieces.map((piece, idx) => {
-                    const pos = currentLook.hotspots[idx] || { top: "50%", left: "50%" };
+                  {infiniteLooks.map((lk, idx) => {
+                    const isCenter = idx === trackIdx;
                     return (
-                      <button
-                        key={piece.id}
-                        type="button"
-                        onClick={() => onQuickAdd(piece)}
-                        style={{ top: pos.top, left: pos.left }}
-                        aria-label={`Inspect ${piece.name}`}
-                        className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white text-[#0B0B0C] font-mono text-xs font-bold shadow-md ring-4 ring-white/30 hover:scale-110 transition-transform flex items-center justify-center cursor-pointer"
+                      <div
+                        key={`${lk.id}-${idx}`}
+                        style={{ width: "var(--rw-item)" }}
+                        className="shrink-0 px-2 sm:px-3"
                       >
-                        {idx + 1}
-                      </button>
+                        <div
+                          onClick={() => {
+                            if (!isCenter) {
+                              setIsTransitioning(true);
+                              setTrackIdx(idx);
+                            }
+                          }}
+                          className={`relative aspect-[3/4] bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden will-change-transform ${
+                            isTransitioning
+                              ? "transition-[transform,opacity] duration-600 ease-out"
+                              : ""
+                          } ${
+                            isCenter
+                              ? "scale-100 opacity-100 shadow-lg"
+                              : "scale-[0.84] opacity-50 hover:opacity-75 cursor-pointer"
+                          }`}
+                        >
+                          <GalleryImage
+                            src={lk.image}
+                            alt={lk.title}
+                            className="w-full h-full object-cover"
+                          />
+
+                          {/* Numbered Hotspot Pins on Active Center Look */}
+                          {isCenter &&
+                            lk.pieces.map((piece, pIdx) => {
+                              const pos = lk.hotspots[pIdx] || { top: "50%", left: "50%" };
+                              return (
+                                <button
+                                  key={piece.id}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onQuickAdd(piece);
+                                  }}
+                                  style={{ top: pos.top, left: pos.left }}
+                                  aria-label={`Inspect ${piece.name}`}
+                                  className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white text-[#0B0B0C] font-mono text-xs font-bold shadow-md ring-4 ring-white/30 hover:scale-110 transition-transform flex items-center justify-center cursor-pointer"
+                                >
+                                  {pIdx + 1}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveLookIdx((prev) => (prev + 1) % runwayLooks.length)}
-                  aria-label="Next look"
-                  className="hidden sm:block w-1/4 aspect-[3/4] rounded-[4px] overflow-hidden opacity-55 blur-[2px] hover:opacity-80 hover:blur-none transition-all duration-300 cursor-pointer shrink-0"
-                >
-                  <GalleryImage
-                    src={nextLook.image}
-                    alt={nextLook.title}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
               </div>
 
-              {/* Runway Look Scrub Bars */}
-              <div className="mt-8 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {runwayLooks.map((lk, idx) => (
-                    <button
-                      key={lk.id}
-                      type="button"
-                      onClick={() => setActiveLookIdx(idx)}
-                      aria-label={`Select ${lk.title}`}
-                      className="py-2 cursor-pointer"
-                    >
-                      <span
-                        className={`block h-[2.5px] rounded-full transition-all ${
-                          idx === activeLookIdx
-                            ? "w-12 bg-[#0B0B0C] dark:bg-[#F3F2EE]"
-                            : "w-7 bg-[#0B0B0C]/20 dark:bg-white/25"
-                        }`}
-                      />
-                    </button>
-                  ))}
+              {/* Runway Scrub Bars + Play/Pause Control */}
+              <div className="mt-7 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5">
+                  {runwayLooks.map((lk, idx) => {
+                    const active = idx === activeLookIdx;
+                    return (
+                      <button
+                        key={lk.id}
+                        type="button"
+                        onClick={() => goToLook(idx)}
+                        aria-label={`Select ${lk.title}`}
+                        className="py-2 cursor-pointer"
+                      >
+                        <span
+                          className={`block h-[2.5px] rounded-full transition-all duration-300 ${
+                            active
+                              ? "w-12 bg-[#0B0B0C] dark:bg-[#F3F2EE]"
+                              : "w-7 bg-[#0B0B0C]/20 dark:bg-white/25"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => setIsRunwayPlaying((p) => !p)}
+                    aria-label={isRunwayPlaying ? "Pause look carousel" : "Play look carousel"}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#0B0B0C]/70 dark:text-white/70 hover:text-[#0B0B0C] dark:hover:text-white cursor-pointer"
+                  >
+                    {isRunwayPlaying ? (
+                      <Pause className="w-3.5 h-3.5" />
+                    ) : (
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                    )}
+                  </button>
                 </div>
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62605B] dark:text-white/60">
-                  {currentLook.title}
+
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62605B] dark:text-white/60 truncate">
+                  0{activeLookIdx + 1} / 0{lookCount} · {currentLook.title}
                 </span>
               </div>
             </div>
@@ -570,15 +665,14 @@ export default function ZttwHomeSections({
         </section>
       )}
 
-      {/* SECTION 7: 2-COLUMN SPLIT CAMPAIGN + 2x2 PRODUCT SHOWCASE (ZTTW cc-split) */}
+      {/* SECTION 7: 2-COLUMN SPLIT CAMPAIGN + 2x2 PRODUCT SHOWCASE */}
       <section className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* Left Campaign Feature */}
           <div className="lg:col-span-6 relative min-h-[420px] sm:min-h-[540px] rounded-[6px] overflow-hidden bg-[#0B0B0C] group">
             <GalleryImage
               src={END_YEAR_SALES[activeSplitIdx]?.image || END_YEAR_SALES[0].image}
               alt={END_YEAR_SALES[activeSplitIdx]?.title || "BTNX Edit"}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+              className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/85 via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 space-y-3">
@@ -591,7 +685,7 @@ export default function ZttwHomeSections({
                     className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
                       activeSplitIdx === i
                         ? "bg-[#F3F2EE] text-[#0B0B0C] font-bold"
-                        : "bg-black/45 text-white/80 border border-white/20"
+                        : "bg-black/55 text-white/80 border border-white/20"
                     }`}
                   >
                     {ed.index}
@@ -617,7 +711,6 @@ export default function ZttwHomeSections({
             </div>
           </div>
 
-          {/* Right 2x2 Always-2 Product Grid */}
           <div className="lg:col-span-6 grid grid-cols-2 gap-3.5 sm:gap-5 content-between">
             {storeProducts.slice(0, 4).map((product) => (
               <ProductCard
@@ -636,7 +729,7 @@ export default function ZttwHomeSections({
         </div>
       </section>
 
-      {/* SECTION 8: HORIZONTAL LOOKBOOK / GALLERY CAROUSEL (Exact ZTTW Lookbook Strip) */}
+      {/* SECTION 8: HORIZONTAL LOOKBOOK / GALLERY CAROUSEL */}
       <section className="w-full pb-16 sm:pb-24">
         <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 mb-7">
@@ -683,7 +776,7 @@ export default function ZttwHomeSections({
                 <GalleryImage
                   src={frame.image}
                   alt={frame.caption}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                 />
                 <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                   <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white">

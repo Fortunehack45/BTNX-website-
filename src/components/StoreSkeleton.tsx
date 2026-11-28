@@ -4,7 +4,7 @@ export function SkeletonBlock({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`skeleton-shimmer rounded-sm ${className}`}
+      className={`skeleton-shimmer rounded-xl ${className}`}
     />
   );
 }
@@ -13,7 +13,7 @@ export function ProductCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col justify-between bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-2.5 sm:p-4"
+      className="flex flex-col justify-between bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl p-2.5 sm:p-4"
     >
       <div>
         {/* Portrait 3:4 Media Frame */}
@@ -43,7 +43,7 @@ export function ProductCardSkeleton() {
       </div>
 
       {/* Purchase Controls */}
-      <div className="flex flex-col sm:grid sm:grid-cols-2 gap-1.5 sm:gap-2 pt-2.5 sm:pt-4 mt-2.5 sm:mt-4 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+      <div className="flex flex-col sm:grid sm:grid-cols-2 gap-1.5 sm:gap-2 pt-2.5 sm:pt-4 mt-2.5 sm:mt-4 border-t border-[#D8D5CD] dark:border-[#262629]">
         <SkeletonBlock className="h-[36px] sm:h-[44px] w-full" />
         <SkeletonBlock className="h-[36px] sm:h-[44px] w-full" />
       </div>
@@ -55,10 +55,10 @@ export function PromoCardSkeleton({ featured = false }: { featured?: boolean }) 
   return (
     <div
       aria-hidden="true"
-      className={`border rounded-sm p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+      className={`border rounded-xl p-6 sm:p-8 flex flex-col justify-between gap-6 ${
         featured
-          ? "bg-white dark:bg-[#191816] border-[#966830]/40 dark:border-[#C89B62]/40"
-          : "bg-white dark:bg-[#191816] border-[#E6E2DA] dark:border-[#2C2A26]"
+          ? "bg-white dark:bg-[#141416] border-[#0B0B0C]/40 dark:border-[#FFCF00]/40"
+          : "bg-white dark:bg-[#141416] border-[#D8D5CD] dark:border-[#262629]"
       }`}
     >
       <div className="space-y-4">
@@ -78,7 +78,7 @@ export function PromoCardSkeleton({ featured = false }: { featured?: boolean }) 
         <SkeletonBlock className="h-12 w-full" />
       </div>
 
-      <div className="pt-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-3">
+      <div className="pt-4 border-t border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between gap-3">
         <SkeletonBlock className="h-3 w-28" />
         <SkeletonBlock className="h-10 w-36" />
       </div>
@@ -106,7 +106,7 @@ function HomeSkeleton() {
   return (
     <>
       {/* Hero Split Skeleton */}
-      <section className="w-full bg-[#FAF9F7] dark:bg-[#111110] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+      <section className="w-full bg-[#F3F2EE] dark:bg-[#111110] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-7 sm:py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-stretch">
             <div className="lg:col-span-5 flex flex-col justify-between gap-7 sm:gap-10 py-1 lg:py-6">
@@ -132,7 +132,7 @@ function HomeSkeleton() {
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="pt-6 border-t border-[#D8D5CD] dark:border-[#262629]">
                 <SkeletonBlock className="h-3 w-48" />
               </div>
             </div>
@@ -142,7 +142,7 @@ function HomeSkeleton() {
             </div>
           </div>
 
-          <div className="mt-8 sm:mt-10 pt-6 sm:pt-7 border-t border-[#E6E2DA] dark:border-[#2C2A26] grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          <div className="mt-8 sm:mt-10 pt-6 sm:pt-7 border-t border-[#D8D5CD] dark:border-[#262629] grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
             {[0, 1, 2].map((item) => (
               <div key={item} className="flex items-center gap-3">
                 <SkeletonBlock className="h-3 w-6" />
@@ -154,9 +154,9 @@ function HomeSkeleton() {
       </section>
 
       {/* New Arrivals 3-Column Skeleton */}
-      <section className="w-full bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+      <section className="w-full bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-16 sm:py-22">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 mb-10 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 mb-10 border-b border-[#D8D5CD] dark:border-[#262629]">
             <div className="space-y-2.5">
               <SkeletonBlock className="h-3 w-24" />
               <SkeletonBlock className="h-9 sm:h-11 w-56" />
@@ -183,9 +183,9 @@ function HomeSkeleton() {
       </section>
 
       {/* Seasonal Edition Product Grid Skeleton */}
-      <section className="w-full bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+      <section className="w-full bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-14 sm:py-22 space-y-8 sm:space-y-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#D8D5CD] dark:border-[#262629]">
             <div className="space-y-2.5">
               <SkeletonBlock className="h-3 w-28" />
               <SkeletonBlock className="h-9 sm:h-11 w-64" />
@@ -209,8 +209,8 @@ function HomeSkeleton() {
 
 function ShopSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12 lg:py-14">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2.5">
@@ -227,14 +227,14 @@ function ShopSkeleton() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Desktop Left Filter Sidebar Skeleton */}
           <aside className="hidden lg:block lg:col-span-3">
-            <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-5 space-y-5">
+            <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl p-5 space-y-5">
               <SkeletonBlock className="h-3 w-20" />
               <div className="space-y-2">
                 {[0, 1, 2, 3, 4, 5].map((row) => (
                   <SkeletonBlock key={row} className="h-[38px] w-full" />
                 ))}
               </div>
-              <div className="pt-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] space-y-3">
+              <div className="pt-4 border-t border-[#D8D5CD] dark:border-[#262629] space-y-3">
                 <SkeletonBlock className="h-3 w-24" />
                 <SkeletonBlock className="h-4 w-full" />
                 <div className="grid grid-cols-3 gap-1.5">
@@ -267,8 +267,8 @@ function ShopSkeleton() {
 
 function PromosSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-10 sm:py-14 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 space-y-3">
@@ -285,7 +285,7 @@ function PromosSkeleton() {
 
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-10 sm:py-14 lg:py-16 space-y-12">
         <div className="space-y-6">
-          <div className="flex items-baseline justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
+          <div className="flex items-baseline justify-between border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
             <div className="space-y-2">
               <SkeletonBlock className="h-3 w-28" />
               <SkeletonBlock className="h-7 w-52" />
@@ -305,8 +305,8 @@ function PromosSkeleton() {
 
 function SavedSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-9 sm:py-12 lg:py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="space-y-2.5">
@@ -335,8 +335,8 @@ function SavedSkeleton() {
 
 function BagSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
@@ -350,7 +350,7 @@ function BagSkeleton() {
 
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12 lg:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          <div className="lg:col-span-7 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+          <div className="lg:col-span-7 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl divide-y divide-[#D8D5CD] dark:divide-[#262629]">
             {[0, 1].map((row) => (
               <div key={row} className="p-5 sm:p-6 flex gap-4 sm:gap-5">
                 <SkeletonBlock className="w-20 h-24 sm:w-24 sm:h-28 shrink-0" />
@@ -371,7 +371,7 @@ function BagSkeleton() {
             ))}
           </div>
 
-          <div className="lg:col-span-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-6 sm:p-8 space-y-5">
+          <div className="lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl p-6 sm:p-8 space-y-5">
             <SkeletonBlock className="h-6 w-36" />
             <SkeletonBlock className="h-11 w-full" />
             <div className="space-y-2.5 pt-2">
@@ -383,7 +383,7 @@ function BagSkeleton() {
                 <SkeletonBlock className="h-3.5 w-28" />
                 <SkeletonBlock className="h-3.5 w-16" />
               </div>
-              <div className="flex justify-between pt-3 border-t border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="flex justify-between pt-3 border-t border-[#D8D5CD] dark:border-[#262629]">
                 <SkeletonBlock className="h-5 w-16" />
                 <SkeletonBlock className="h-6 w-28" />
               </div>
@@ -398,8 +398,8 @@ function BagSkeleton() {
 
 function NotificationsSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12">
           <div className="space-y-2.5">
             <SkeletonBlock className="h-3 w-24" />
@@ -411,12 +411,12 @@ function NotificationsSkeleton() {
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-8 sm:py-12 space-y-6">
         <SkeletonBlock className="h-[44px] w-full sm:w-96" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          <div className="lg:col-span-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+          <div className="lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl divide-y divide-[#D8D5CD] dark:divide-[#262629]">
             {[0, 1, 2, 3].map((row) => (
               <NotificationRowSkeleton key={row} />
             ))}
           </div>
-          <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm p-8 space-y-5">
+          <div className="hidden lg:block lg:col-span-7 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-xl p-8 space-y-5">
             <SkeletonBlock className="h-3 w-24" />
             <SkeletonBlock className="h-8 w-3/4" />
             <div className="space-y-2 pt-2">
@@ -433,15 +433,15 @@ function NotificationsSkeleton() {
 
 function ProductDetailSkeleton() {
   return (
-    <div className="w-full bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-0">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="w-full bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-0">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4 flex items-center justify-between gap-4">
           <SkeletonBlock className="h-4 w-48" />
           <SkeletonBlock className="h-3 w-28 hidden sm:block" />
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-6 sm:py-10 lg:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
             <div className="lg:col-span-7 space-y-3 sm:space-y-4">
@@ -454,7 +454,7 @@ function ProductDetailSkeleton() {
             </div>
 
             <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-3 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-6">
+              <div className="space-y-3 border-b border-[#D8D5CD] dark:border-[#262629] pb-6">
                 <div className="flex items-center justify-between">
                   <SkeletonBlock className="h-3 w-36" />
                   <SkeletonBlock className="h-3.5 w-16" />
@@ -506,8 +506,8 @@ function ProductDetailSkeleton() {
 
 function TrackSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] pb-20 lg:pb-16">
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] pb-20 lg:pb-16">
+      <div className="bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629]">
         <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 py-7 sm:py-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-2">
@@ -522,7 +522,7 @@ function TrackSkeleton() {
       </div>
 
       <section className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-6 sm:pt-10 space-y-5">
-        <div className="flex items-center justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
+        <div className="flex items-center justify-between border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
           <div className="flex gap-6">
             <SkeletonBlock className="h-4 w-24" />
             <SkeletonBlock className="h-4 w-24" />
@@ -531,7 +531,7 @@ function TrackSkeleton() {
           <SkeletonBlock className="h-3 w-28" />
         </div>
 
-        <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+        <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] divide-y divide-[#D8D5CD] dark:divide-[#262629]">
           {[0, 1, 2].map((row) => (
             <div key={row} className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
               <div className="lg:col-span-4 flex items-center gap-3.5">

@@ -6,22 +6,24 @@ interface GalleryImageProps {
   alt: string;
   className?: string;
   id?: string;
+  priority?: boolean;
 }
 
-export default function GalleryImage({ src, fallbackSrc, alt, className = "", id }: GalleryImageProps) {
+export default function GalleryImage({
+  src,
+  fallbackSrc,
+  alt,
+  className = "",
+  id,
+  priority = false,
+}: GalleryImageProps) {
   const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     setHasError(false);
     setCurrentSrc(src);
-    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
-      setIsLoaded(true);
-    } else {
-      setIsLoaded(false);
-    }
   }, [src]);
 
   const handleError = () => {
@@ -36,13 +38,14 @@ export default function GalleryImage({ src, fallbackSrc, alt, className = "", id
   if (!currentSrc || hasError) {
     return (
       <div
-        className={`w-full h-full bg-[#F4F1EC] dark:bg-[#22211E] flex flex-col items-center justify-center p-2 text-center select-none overflow-hidden ${className}`}
+        className={`w-full h-full bg-[#EFEBE3] dark:bg-[#1A1A1D] flex flex-col items-center justify-center p-2 text-center select-none overflow-hidden ${className}`}
         role="img"
         aria-label={alt}
       >
-        <div className="w-4 h-[1px] bg-[#966830] dark:bg-[#C89B62] mb-1 opacity-70" />
-        <span className="font-display text-[11px] leading-tight text-[#141413] dark:text-[#F3F1EC] line-clamp-2 px-1">{alt}</span>
-        <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-[#66625B] dark:text-[#A7A299] mt-0.5 opacity-80">
+        <span className="font-display text-[11px] font-bold uppercase leading-tight text-[#0B0B0C] dark:text-[#F3F2EE] line-clamp-2 px-1">
+          {alt}
+        </span>
+        <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/55 mt-0.5">
           BTNX
         </span>
       </div>
@@ -55,10 +58,12 @@ export default function GalleryImage({ src, fallbackSrc, alt, className = "", id
       id={id}
       src={currentSrc}
       alt={alt}
+      loading={priority ? "eager" : "lazy"}
+      decoding={priority ? "sync" : "async"}
+      fetchPriority={priority ? "high" : "auto"}
       referrerPolicy="no-referrer"
-      onLoad={() => setIsLoaded(true)}
       onError={handleError}
-      className={`${className} ${!isLoaded ? "skeleton-shimmer" : ""}`}
+      className={className}
     />
   );
 }

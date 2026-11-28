@@ -65,10 +65,10 @@ const SHOP_MEGA_COLUMNS = [
 ];
 
 const DEFAULT_ANNOUNCEMENTS = [
-  "OSUN TO THE WORLD",
-  "THE WORLD IS YOURS",
-  "NATIONWIDE EXPRESS DELIVERY",
-  "USE CODE BTNX50 FOR 50% OFF",
+  "BTNX TO THE WORLD",
+  "FRESH DROPS LIVE NOW",
+  "50% OFF WITH CODE BTNX50 — DON'T SLEEP",
+  "NATIONWIDE DELIVERY IN 2–4 DAYS",
 ];
 
 export default function Header({
@@ -118,7 +118,17 @@ export default function Header({
         if (docSnap.exists()) {
           const list = docSnap.data().announcements;
           if (Array.isArray(list) && list.length > 0) {
-            setAnnouncements(list.map((s: string) => String(s).trim()).filter(Boolean));
+            setAnnouncements(
+              list
+                .map((s: string) =>
+                  String(s)
+                    .trim()
+                    .replace(/OSUN TO THE WORLD/gi, "BTNX TO THE WORLD")
+                    .replace(/\bOSUN STORE\b/gi, "BTNX STORE")
+                    .replace(/\bOSUN\b/gi, "BTNX")
+                )
+                .filter(Boolean)
+            );
           }
         }
       } catch (err) {
@@ -128,26 +138,55 @@ export default function Header({
     fetchAnnouncements();
   }, []);
 
+  const isScrolledRef = useRef(false);
+  const isHeaderHiddenRef = useRef(false);
+  const scrollRafRef = useRef<number | null>(null);
+
   useEffect(() => {
-    const handleScroll = () => {
+    const updateOnScroll = () => {
+      scrollRafRef.current = null;
       const currentY = window.scrollY;
-      setIsScrolled(currentY > 44);
+      const nextScrolled = currentY > 44;
+      if (nextScrolled !== isScrolledRef.current) {
+        isScrolledRef.current = nextScrolled;
+        setIsScrolled(nextScrolled);
+      }
+
+      let nextHidden = isHeaderHiddenRef.current;
       if (
         currentY > 180 &&
-        currentY > lastScrollYRef.current + 8 &&
+        currentY > lastScrollYRef.current + 10 &&
         activeMega === "none" &&
         !isSearchOpen &&
         !isAccountOpen &&
         !isMobileMenuOpen
       ) {
-        setIsHeaderHidden(true);
-      } else if (currentY < lastScrollYRef.current - 6 || currentY <= 80) {
-        setIsHeaderHidden(false);
+        nextHidden = true;
+      } else if (currentY < lastScrollYRef.current - 8 || currentY <= 80) {
+        nextHidden = false;
+      }
+
+      if (nextHidden !== isHeaderHiddenRef.current) {
+        isHeaderHiddenRef.current = nextHidden;
+        setIsHeaderHidden(nextHidden);
       }
       lastScrollYRef.current = currentY;
     };
+
+    const handleScroll = () => {
+      if (scrollRafRef.current === null) {
+        scrollRafRef.current = window.requestAnimationFrame(updateOnScroll);
+      }
+    };
+
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
   }, [activeMega, isSearchOpen, isAccountOpen, isMobileMenuOpen]);
 
   useEffect(() => {

@@ -1,13 +1,14 @@
-import { StrictMode } from 'react';
+import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
-import SupportPortalApp from '../support/src/App.tsx';
-import AdminApp from '../admin/src/App.tsx';
 import './index.css';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
+
+const SupportPortalApp = lazy(() => import('../support/src/App.tsx'));
+const AdminApp = lazy(() => import('../admin/src/App.tsx'));
 
 // Suppress unhandled rejections/errors caused by browser extensions (e.g. MetaMask, Wallet injected scripts)
 window.addEventListener('unhandledrejection', (event) => {
@@ -19,7 +20,6 @@ window.addEventListener('unhandledrejection', (event) => {
     reason.toLowerCase().includes('provider')
   ) {
     event.preventDefault();
-    console.warn('Suppressed third-party wallet/extension rejection:', reason);
   }
 });
 
@@ -31,7 +31,6 @@ window.addEventListener('error', (event) => {
     msg.toLowerCase().includes('wallet')
   ) {
     event.preventDefault();
-    console.warn('Suppressed third-party wallet/extension error:', msg);
   }
 });
 
@@ -73,18 +72,19 @@ const isAdminRoot = currentPathname === '/admin' || currentPathname.startsWith('
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      {isAdminRoot ? (
-        <AdminApp />
-      ) : (
-        <ThemeProvider>
-          <AuthProvider>
-            <BrowserRouter>
-              {isSupportStaffRoot ? <SupportPortalApp /> : <App />}
-            </BrowserRouter>
-          </AuthProvider>
-        </ThemeProvider>
-      )}
+      <Suspense fallback={<div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C]" />}>
+        {isAdminRoot ? (
+          <AdminApp />
+        ) : (
+          <ThemeProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                {isSupportStaffRoot ? <SupportPortalApp /> : <App />}
+              </BrowserRouter>
+            </AuthProvider>
+          </ThemeProvider>
+        )}
+      </Suspense>
     </ErrorBoundary>
   </StrictMode>,
 );
-

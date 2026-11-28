@@ -66,13 +66,13 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
     .map(
       (item) => `
       <tr>
-        <td style="padding:14px 12px;border-bottom:1px solid #E6E2DA;">
-          <div style="font-weight:600;color:#141413;font-size:13px;">${escapeHtml(item.product?.name || "BTNX Garment")}</div>
-          <div style="color:#66625B;font-size:11px;margin-top:3px;">Size ${escapeHtml(item.size)} &middot; ${escapeHtml(item.color)}</div>
+        <td style="padding:14px 12px;border-bottom:1px solid #D8D5CD;">
+          <div style="font-weight:700;color:#0B0B0C;font-size:13px;text-transform:uppercase;">${escapeHtml(item.product?.name || "BTNX Piece")}</div>
+          <div style="color:#62605B;font-size:11px;font-family:monospace;margin-top:3px;">SIZE ${escapeHtml(item.size)} &middot; ${escapeHtml(item.color)}</div>
         </td>
-        <td style="padding:14px 12px;border-bottom:1px solid #E6E2DA;text-align:center;font-family:monospace;font-size:12px;">${item.quantity}</td>
-        <td style="padding:14px 12px;border-bottom:1px solid #E6E2DA;text-align:right;font-family:monospace;font-size:12px;">${escapeHtml(formatNaira(item.product?.price || 0))}</td>
-        <td style="padding:14px 12px;border-bottom:1px solid #E6E2DA;text-align:right;font-family:monospace;font-weight:600;font-size:12px;">${escapeHtml(formatNaira((item.product?.price || 0) * item.quantity))}</td>
+        <td style="padding:14px 12px;border-bottom:1px solid #D8D5CD;text-align:center;font-family:monospace;font-size:12px;">${item.quantity}</td>
+        <td style="padding:14px 12px;border-bottom:1px solid #D8D5CD;text-align:right;font-family:monospace;font-size:12px;">${escapeHtml(formatNaira(item.product?.price || 0))}</td>
+        <td style="padding:14px 12px;border-bottom:1px solid #D8D5CD;text-align:right;font-family:monospace;font-weight:700;font-size:12px;">${escapeHtml(formatNaira((item.product?.price || 0) * item.quantity))}</td>
       </tr>`
     )
     .join("");
@@ -81,20 +81,20 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>BTNX Store Invoice — ${escapeHtml(invoiceNumber)}</title>
+  <title>BTNX Receipt — ${escapeHtml(invoiceNumber)}</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FAF9F7; color: #141413; margin: 0; padding: 36px 20px; }
-    .sheet { max-width: 780px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E6E2DA; padding: 40px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #E6E2DA; padding-bottom: 24px; margin-bottom: 28px; }
-    .brand { font-size: 24px; font-weight: 700; letter-spacing: 0.16em; }
-    .muted { color: #66625B; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
-    .box { background: #FAF9F7; border: 1px solid #E6E2DA; padding: 16px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F3F2EE; color: #0B0B0C; margin: 0; padding: 36px 20px; }
+    .sheet { max-width: 780px; margin: 0 auto; background: #FFFFFF; border: 1px solid #D8D5CD; border-radius: 20px; padding: 40px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #D8D5CD; padding-bottom: 24px; margin-bottom: 28px; }
+    .brand { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; text-transform: uppercase; }
+    .muted { color: #62605B; font-size: 10.5px; font-family: monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+    .box { background: #F3F2EE; border: 1px solid #D8D5CD; border-radius: 14px; padding: 16px; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    th { text-align: left; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #66625B; border-bottom: 1px solid #141413; padding: 10px 12px; }
+    th { text-align: left; font-size: 10px; font-family: monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #62605B; border-bottom: 1px solid #0B0B0C; padding: 10px 12px; }
     .totals { max-width: 320px; margin-left: auto; font-size: 13px; }
-    .totals-row { display: flex; justify-content: space-between; padding: 6px 0; color: #66625B; }
-    .totals-grand { display: flex; justify-content: space-between; padding: 12px 0 0; margin-top: 8px; border-top: 1px solid #141413; font-size: 16px; font-weight: 700; color: #141413; }
+    .totals-row { display: flex; justify-content: space-between; padding: 6px 0; color: #62605B; }
+    .totals-grand { display: flex; justify-content: space-between; padding: 12px 0 0; margin-top: 8px; border-top: 1px solid #0B0B0C; font-size: 16px; font-weight: 700; color: #0B0B0C; }
     @media print { body { background: #FFFFFF; padding: 0; } .sheet { border: none; padding: 16px; } }
   </style>
 </head>
@@ -102,8 +102,8 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
   <div class="sheet">
     <div class="header">
       <div>
-        <div class="brand">BTNX STORE</div>
-        <div style="font-size:12px;color:#66625B;margin-top:6px;">Osun &middot; Nationwide<br/>WhatsApp Concierge: ${escapeHtml(BTNX_WHATSAPP_DISPLAY)}</div>
+        <div class="brand">BTNX</div>
+        <div style="font-size:11px;font-family:monospace;color:#62605B;margin-top:6px;">BTNX TO THE WORLD &middot; NATIONWIDE DELIVERY<br/>WhatsApp Concierge: ${escapeHtml(BTNX_WHATSAPP_DISPLAY)}</div>
       </div>
       <div style="text-align:right;">
         <div class="muted">Order Invoice</div>

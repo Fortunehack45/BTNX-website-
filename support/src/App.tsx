@@ -578,7 +578,7 @@ export default function SupportStaffPortal() {
       if (selectedTicket && selectedTicket.orderId === orderId) {
         const orderObj = orders.find((o) => o.id === orderId);
         await handleSendAgentReply(
-          `Logistics update: Order #${orderId} status has been updated to "${nextStatus}". Our Osogbo dispatch board has logged this update.`,
+          `Logistics update: Order #${orderId} status has been updated to "${nextStatus}". Our BTNX dispatch board has logged this update.`,
           {
             order: {
               id: orderId,
@@ -659,8 +659,8 @@ export default function SupportStaffPortal() {
   // Loading Screen
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-6">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#966830] dark:text-[#C89B62] mb-3" />
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-6">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#0B0B0C] dark:text-[#FFCF00] mb-3" />
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#66625B] dark:text-[#A7A299]">
           Verifying Support Staff Credentials...
         </p>
@@ -671,14 +671,14 @@ export default function SupportStaffPortal() {
   // Support Staff Authentication Gate
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] p-7 sm:p-9 space-y-6 shadow-[0_24px_60px_-15px_rgba(20,20,19,0.18)]">
-          <div className="space-y-2 text-center border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-5">
-            <div className="flex justify-center text-[#141413] dark:text-[#F3F1EC]">
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-7 sm:p-9 space-y-6 shadow-[0_24px_60px_-15px_rgba(20,20,19,0.18)]">
+          <div className="space-y-2 text-center border-b border-[#D8D5CD] dark:border-[#262629] pb-5">
+            <div className="flex justify-center text-[#0B0B0C] dark:text-[#F3F1EC]">
               <BrandLogo className="h-8 w-auto" />
             </div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#966830] dark:text-[#C89B62]">
-              Osogbo Desk · Client Care Console
+            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#0B0B0C] dark:text-[#FFCF00]">
+              BTNX Desk · Client Care Console
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-medium">
               {authMode === "login" ? "Support Staff Sign In" : "Register Support Staff"}
@@ -706,7 +706,7 @@ export default function SupportStaffPortal() {
                   value={authName}
                   onChange={(e) => setAuthName(e.target.value)}
                   placeholder="e.g. Adaobi N."
-                  className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
               </div>
             )}
@@ -721,7 +721,7 @@ export default function SupportStaffPortal() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="support@btnx.store"
-                className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs font-mono text-[#141413] dark:text-[#F3F1EC] outline-none"
+                className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
               />
             </div>
 
@@ -735,14 +735,14 @@ export default function SupportStaffPortal() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-10 px-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs font-mono text-[#141413] dark:text-[#F3F1EC] outline-none"
+                className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmittingAuth}
-              className="w-full h-10 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer hover:opacity-90 transition-opacity"
+              className="w-full h-10 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer hover:opacity-90 transition-opacity"
             >
               {isSubmittingAuth
                 ? "Verifying..."
@@ -752,14 +752,14 @@ export default function SupportStaffPortal() {
             </button>
           </form>
 
-          <div className="pt-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between text-xs">
+          <div className="pt-2 border-t border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between text-xs">
             <button
               type="button"
               onClick={() => {
                 setAuthMode(authMode === "login" ? "register" : "login");
                 setAuthError("");
               }}
-              className="text-[#966830] dark:text-[#C89B62] underline cursor-pointer text-[11px]"
+              className="text-[#0B0B0C] dark:text-[#FFCF00] underline cursor-pointer text-[11px]"
             >
               {authMode === "login"
                 ? "New support specialist? Register here"
@@ -776,25 +776,25 @@ export default function SupportStaffPortal() {
 
   // Main Support Staff Desk Console
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] font-sans antialiased flex flex-col">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] font-sans antialiased flex flex-col">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed top-4 right-4 z-50 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] px-4 py-2 text-xs font-mono rounded shadow-lg animate-fade-in">
+        <div className="fixed top-4 right-4 z-50 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] px-4 py-2 text-xs font-mono rounded shadow-lg animate-fade-in">
           {toastMsg}
         </div>
       )}
 
       {/* Top Staff Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26] px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629] px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <a href="/" className="hover:opacity-75 transition-opacity" title="Storefront">
             <BrandLogo className="h-6 w-auto" />
           </a>
-          <span className="h-4 w-[1px] bg-[#E6E2DA] dark:bg-[#2C2A26]" />
+          <span className="h-4 w-[1px] bg-[#D8D5CD] dark:bg-[#262629]" />
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em]">
-            <Headphones className="w-4 h-4 text-[#966830] dark:text-[#C89B62]" />
+            <Headphones className="w-4 h-4 text-[#0B0B0C] dark:text-[#FFCF00]" />
             <span className="font-semibold">Support Team Desk</span>
-            <span className="px-2 py-0.5 text-[9px] font-mono tracking-wider bg-[#F4EFE6] dark:bg-[#2A241A] text-[#966830] dark:text-[#C89B62] rounded-xs font-normal">
+            <span className="px-2 py-0.5 text-[9px] font-mono tracking-wider bg-[#F4EFE6] dark:bg-[#2A241A] text-[#0B0B0C] dark:text-[#FFCF00] rounded-xs font-normal">
               Staff Portal
             </span>
           </div>
@@ -803,14 +803,14 @@ export default function SupportStaffPortal() {
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 text-xs">
             <span className="text-[#66625B] dark:text-[#A7A299] text-[11px]">Specialist:</span>
-            <span className="font-mono text-xs font-medium bg-[#FAF9F7] dark:bg-[#141413] px-2 py-1 border border-[#E6E2DA] dark:border-[#2C2A26]">
+            <span className="font-mono text-xs font-medium bg-[#F3F2EE] dark:bg-[#0B0B0C] px-2 py-1 border border-[#D8D5CD] dark:border-[#262629]">
               {agentName} {userRole ? `(${userRole.toUpperCase()})` : ""}
             </span>
           </div>
 
           <a
             href="/"
-            className="h-8 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="h-8 px-3 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Storefront</span>
@@ -819,7 +819,7 @@ export default function SupportStaffPortal() {
           <button
             type="button"
             onClick={() => signOut(auth)}
-            className="h-8 px-3 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-opacity whitespace-nowrap cursor-pointer"
+            className="h-8 px-3 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-opacity whitespace-nowrap cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -830,16 +830,16 @@ export default function SupportStaffPortal() {
       {/* Main Workspace: 3-Column Support Console */}
       <div className="flex-1 max-w-[1720px] w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* COLUMN 1: TICKET QUEUE & ORDERS EXPLORER (4 Cols) */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
+        <div className="lg:col-span-4 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
           {/* View Mode Switcher: Inquiries vs All Orders */}
-          <div className="grid grid-cols-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413]">
+          <div className="grid grid-cols-2 border-b border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C]">
             <button
               type="button"
               onClick={() => setActiveTab("tickets")}
               className={`py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                 activeTab === "tickets"
-                  ? "border-[#966830] text-[#966830] dark:text-[#C89B62] bg-white dark:bg-[#191816]"
-                  : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                  ? "border-[#0B0B0C] text-[#0B0B0C] dark:text-[#FFCF00] bg-white dark:bg-[#141416]"
+                  : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
@@ -850,8 +850,8 @@ export default function SupportStaffPortal() {
               onClick={() => setActiveTab("orders")}
               className={`py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 border-b-2 cursor-pointer transition-colors ${
                 activeTab === "orders"
-                  ? "border-[#966830] text-[#966830] dark:text-[#C89B62] bg-white dark:bg-[#191816]"
-                  : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                  ? "border-[#0B0B0C] text-[#0B0B0C] dark:text-[#FFCF00] bg-white dark:bg-[#141416]"
+                  : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
               }`}
             >
               <Package className="w-3.5 h-3.5" />
@@ -862,7 +862,7 @@ export default function SupportStaffPortal() {
           {activeTab === "tickets" ? (
             <>
               {/* Queue Filter Bar */}
-              <div className="p-3 border-b border-[#E6E2DA] dark:border-[#2C2A26] space-y-2.5">
+              <div className="p-3 border-b border-[#D8D5CD] dark:border-[#262629] space-y-2.5">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-[#66625B] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -870,7 +870,7 @@ export default function SupportStaffPortal() {
                     placeholder="Search by client, email, or order #..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-8 pl-8 pr-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs outline-none"
+                    className="w-full h-8 pl-8 pr-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs outline-none"
                   />
                 </div>
 
@@ -880,8 +880,8 @@ export default function SupportStaffPortal() {
                     onClick={() => setFilterMode("all")}
                     className={`py-1.5 text-center border cursor-pointer ${
                       filterMode === "all"
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413]"
-                        : "border-[#E6E2DA] dark:border-[#2C2A26] text-[#66625B]"
+                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C]"
+                        : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B]"
                     }`}
                   >
                     All ({tickets.length})
@@ -891,8 +891,8 @@ export default function SupportStaffPortal() {
                     onClick={() => setFilterMode("human")}
                     className={`py-1.5 text-center border cursor-pointer relative ${
                       filterMode === "human"
-                        ? "bg-[#966830] text-white border-[#966830]"
-                        : "border-[#E6E2DA] dark:border-[#2C2A26] text-[#966830]"
+                        ? "bg-[#0B0B0C] text-white border-[#0B0B0C]"
+                        : "border-[#D8D5CD] dark:border-[#262629] text-[#0B0B0C]"
                     }`}
                   >
                     Human ({humanPendingCount})
@@ -905,8 +905,8 @@ export default function SupportStaffPortal() {
                     onClick={() => setFilterMode("open")}
                     className={`py-1.5 text-center border cursor-pointer ${
                       filterMode === "open"
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413]"
-                        : "border-[#E6E2DA] dark:border-[#2C2A26] text-[#66625B]"
+                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C]"
+                        : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B]"
                     }`}
                   >
                     Open
@@ -916,8 +916,8 @@ export default function SupportStaffPortal() {
                     onClick={() => setFilterMode("resolved")}
                     className={`py-1.5 text-center border cursor-pointer ${
                       filterMode === "resolved"
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413]"
-                        : "border-[#E6E2DA] dark:border-[#2C2A26] text-[#66625B]"
+                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C]"
+                        : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B]"
                     }`}
                   >
                     Done
@@ -926,7 +926,7 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Ticket Cards Stream */}
-              <div className="flex-1 overflow-y-auto divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+              <div className="flex-1 overflow-y-auto divide-y divide-[#D8D5CD] dark:divide-[#262629]">
                 {filteredTickets.length === 0 ? (
                   <div className="p-8 text-center text-xs text-[#66625B] space-y-2">
                     <MessageSquare className="w-6 h-6 mx-auto opacity-50" />
@@ -947,12 +947,12 @@ export default function SupportStaffPortal() {
                         }}
                         className={`p-3.5 cursor-pointer transition-colors space-y-1.5 ${
                           isSelected
-                            ? "bg-[#FAF9F7] dark:bg-[#201F1D] border-l-2 border-l-[#966830]"
-                            : "hover:bg-[#FAF9F7]/70 dark:hover:bg-[#201F1D]/50"
+                            ? "bg-[#F3F2EE] dark:bg-[#201F1D] border-l-2 border-l-[#0B0B0C]"
+                            : "hover:bg-[#F3F2EE]/70 dark:hover:bg-[#201F1D]/50"
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono">
-                          <span className="font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                          <span className="font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                             {t.userName}
                           </span>
                           <span className="text-[#66625B] dark:text-[#A7A299]">
@@ -960,7 +960,7 @@ export default function SupportStaffPortal() {
                           </span>
                         </div>
 
-                        <p className="text-xs font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                        <p className="text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC] truncate">
                           {t.subject || t.topic}
                         </p>
 
@@ -974,7 +974,7 @@ export default function SupportStaffPortal() {
                               className={`px-1.5 py-0.5 rounded-xs uppercase tracking-wider text-[9px] ${
                                 needsHuman
                                   ? "bg-[#FDF2F2] text-[#E5484D] dark:bg-[#2A1616]"
-                                  : "bg-[#F4EFE6] text-[#966830] dark:bg-[#2A241A] dark:text-[#C89B62]"
+                                  : "bg-[#F4EFE6] text-[#0B0B0C] dark:bg-[#2A241A] dark:text-[#FFCF00]"
                               }`}
                             >
                               {needsHuman ? "Human Agent Handling" : "Bot Active"}
@@ -985,7 +985,7 @@ export default function SupportStaffPortal() {
                               </span>
                             )}
                             {t.rating && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#966830] dark:text-[#C89B62] rounded-xs text-[9px] font-mono font-medium">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#0B0B0C] dark:text-[#FFCF00] rounded-xs text-[9px] font-mono font-medium">
                                 <Star className="w-2.5 h-2.5 fill-current" />
                                 <span>{t.rating}.0</span>
                               </span>
@@ -1006,7 +1006,7 @@ export default function SupportStaffPortal() {
           ) : (
             <>
               {/* All Orders Search & Filter Bar */}
-              <div className="p-3 border-b border-[#E6E2DA] dark:border-[#2C2A26] space-y-2.5">
+              <div className="p-3 border-b border-[#D8D5CD] dark:border-[#262629] space-y-2.5">
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-[#66625B] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -1014,7 +1014,7 @@ export default function SupportStaffPortal() {
                     placeholder="Search by order ID, garment, or status..."
                     value={ordersSearch}
                     onChange={(e) => setOrdersSearch(e.target.value)}
-                    className="w-full h-8 pl-8 pr-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs outline-none"
+                    className="w-full h-8 pl-8 pr-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs outline-none"
                   />
                 </div>
 
@@ -1032,8 +1032,8 @@ export default function SupportStaffPortal() {
                       onClick={() => setOrdersFilterStatus(st.id)}
                       className={`px-2.5 py-1 text-center border cursor-pointer whitespace-nowrap transition-colors ${
                         ordersFilterStatus === st.id
-                          ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413]"
-                          : "border-[#E6E2DA] dark:border-[#2C2A26] text-[#66625B] hover:text-[#141413]"
+                          ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C]"
+                          : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B] hover:text-[#0B0B0C]"
                       }`}
                     >
                       {st.label}
@@ -1043,7 +1043,7 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* All Orders Stream */}
-              <div className="flex-1 overflow-y-auto divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+              <div className="flex-1 overflow-y-auto divide-y divide-[#D8D5CD] dark:divide-[#262629]">
                 {filteredOrders.length === 0 ? (
                   <div className="p-8 text-center text-xs text-[#66625B] space-y-2">
                     <Package className="w-6 h-6 mx-auto opacity-50" />
@@ -1055,10 +1055,10 @@ export default function SupportStaffPortal() {
                     return (
                       <div
                         key={ord.id}
-                        className="p-3.5 hover:bg-[#FAF9F7] dark:hover:bg-[#201F1D]/50 transition-colors space-y-2"
+                        className="p-3.5 hover:bg-[#F3F2EE] dark:hover:bg-[#201F1D]/50 transition-colors space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                          <span className="font-mono text-xs font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                             #{ord.id}
                           </span>
                           <span
@@ -1069,7 +1069,7 @@ export default function SupportStaffPortal() {
                                 ? "bg-[#EBF5EE] text-[#1D7A46] dark:bg-[#132A1C] dark:text-[#67E28E]"
                                 : ord.status?.toLowerCase().includes("process")
                                 ? "bg-[#E6F4FE] text-[#0D74CE] dark:bg-[#0D2847] dark:text-[#70B8FF]"
-                                : "bg-[#F4EFE6] text-[#966830] dark:bg-[#2A241A] dark:text-[#C89B62]"
+                                : "bg-[#F4EFE6] text-[#0B0B0C] dark:bg-[#2A241A] dark:text-[#FFCF00]"
                             }`}
                           >
                             {ord.status}
@@ -1084,11 +1084,11 @@ export default function SupportStaffPortal() {
                                 <img
                                   src={item.product.image}
                                   alt={item.product.name}
-                                  className="w-7 h-7 object-cover border border-[#E6E2DA] dark:border-[#2C2A26] shrink-0"
+                                  className="w-7 h-7 object-cover border border-[#D8D5CD] dark:border-[#262629] shrink-0"
                                 />
                               )}
                               <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-medium truncate text-[#141413] dark:text-[#F3F1EC]">
+                                <p className="text-[11px] font-medium truncate text-[#0B0B0C] dark:text-[#F3F1EC]">
                                   {item.product?.name || "BTNX Garment Piece"}
                                 </p>
                                 <span className="text-[10px] text-[#66625B] dark:text-[#A7A299] font-mono">
@@ -1104,15 +1104,15 @@ export default function SupportStaffPortal() {
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-1 border-t border-[#E6E2DA]/50 dark:border-[#2C2A26]/50">
-                          <span className="font-mono text-xs font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                        <div className="flex items-center justify-between pt-1 border-t border-[#D8D5CD]/50 dark:border-[#262629]/50">
+                          <span className="font-mono text-xs font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                             {formatNaira(ord.total)}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => setInspectingOrder(ord)}
-                              className="h-6 px-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer"
+                              className="h-6 px-2 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Eye className="w-2.5 h-2.5" />
                               <span>Details</span>
@@ -1121,7 +1121,7 @@ export default function SupportStaffPortal() {
                               <button
                                 type="button"
                                 onClick={() => handleLinkOrderToTicket(ord.id)}
-                                className="h-6 px-2 bg-[#966830] text-white text-[10px] font-mono uppercase tracking-wider cursor-pointer hover:opacity-90"
+                                className="h-6 px-2 bg-[#0B0B0C] text-white text-[10px] font-mono uppercase tracking-wider cursor-pointer hover:opacity-90"
                                 title="Link this order to current ticket"
                               >
                                 Link
@@ -1139,28 +1139,28 @@ export default function SupportStaffPortal() {
         </div>
 
         {/* COLUMN 2: LIVE CHAT & CONVERSATION THREAD (5 Cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
+        <div className="lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
           {selectedTicket ? (
             <>
               {/* Active Ticket Header */}
-              <div className="p-3.5 border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-3 bg-[#FAF9F7] dark:bg-[#141413]">
+              <div className="p-3.5 border-b border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between gap-3 bg-[#F3F2EE] dark:bg-[#0B0B0C]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-medium text-xs text-[#141413] dark:text-[#F3F1EC] truncate">
+                    <h2 className="font-medium text-xs text-[#0B0B0C] dark:text-[#F3F1EC] truncate">
                       {selectedTicket.userName}
                     </h2>
                     <span className="text-[10px] font-mono text-[#66625B]">
                       (#{selectedTicket.id})
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#966830] dark:text-[#C89B62] truncate">
+                  <p className="text-[11px] text-[#0B0B0C] dark:text-[#FFCF00] truncate">
                     Topic: {selectedTicket.topic}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   {selectedTicket.rating && (
-                    <div className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#966830] dark:text-[#C89B62] border border-[#E6D4BE] dark:border-[#4A3925] rounded-xs text-[10px] font-mono font-medium">
+                    <div className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#0B0B0C] dark:text-[#FFCF00] border border-[#E6D4BE] dark:border-[#4A3925] rounded-xs text-[10px] font-mono font-medium">
                       <Star className="w-3 h-3 fill-current" />
                       <span>{selectedTicket.rating}/5 Rated</span>
                     </div>
@@ -1169,7 +1169,7 @@ export default function SupportStaffPortal() {
                     <button
                       type="button"
                       onClick={() => handleToggleMode("human")}
-                      className="h-7 px-2.5 bg-[#966830] text-white text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                      className="h-7 px-2.5 bg-[#0B0B0C] text-white text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
                     >
                       <UserCheck className="w-3 h-3" />
                       <span>Take Over</span>
@@ -1178,7 +1178,7 @@ export default function SupportStaffPortal() {
                     <button
                       type="button"
                       onClick={() => handleToggleMode("bot")}
-                      className="h-7 px-2 border border-[#E6E2DA] dark:border-[#2C2A26] text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer hover:border-[#141413] dark:hover:border-[#F3F1EC]"
+                      className="h-7 px-2 border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC]"
                     >
                       <Bot className="w-3 h-3" />
                       <span>Pass to Bot</span>
@@ -1189,7 +1189,7 @@ export default function SupportStaffPortal() {
                     <button
                       type="button"
                       onClick={() => handleToggleStatus("open")}
-                      className="h-7 px-2 border border-[#E6E2DA] dark:border-[#2C2A26] text-[10px] font-mono uppercase tracking-wider cursor-pointer"
+                      className="h-7 px-2 border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase tracking-wider cursor-pointer"
                     >
                       Reopen
                     </button>
@@ -1197,7 +1197,7 @@ export default function SupportStaffPortal() {
                     <button
                       type="button"
                       onClick={() => handleToggleStatus("resolved")}
-                      className="h-7 px-2 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-mono uppercase tracking-wider cursor-pointer"
+                      className="h-7 px-2 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-mono uppercase tracking-wider cursor-pointer"
                     >
                       Resolve
                     </button>
@@ -1206,7 +1206,7 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Chat Messages Stream */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#FAF9F7]/40 dark:bg-[#141413]/40">
+              <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#F3F2EE]/40 dark:bg-[#0B0B0C]/40">
                 {selectedTicket.messages.map((m) => {
                   const isAgent = m.sender === "agent";
                   const isCustomer = m.sender === "customer";
@@ -1215,7 +1215,7 @@ export default function SupportStaffPortal() {
                   if (isSystem) {
                     return (
                       <div key={m.id} className="text-center my-2">
-                        <span className="px-2.5 py-1 bg-[#E6E2DA]/50 dark:bg-[#2C2A26]/50 text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] rounded-xs">
+                        <span className="px-2.5 py-1 bg-[#D8D5CD]/50 dark:bg-[#262629]/50 text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] rounded-xs">
                           {m.text}
                         </span>
                       </div>
@@ -1229,7 +1229,7 @@ export default function SupportStaffPortal() {
                     >
                       <div className="flex items-center justify-between flex-nowrap w-full max-w-[85%] text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] mb-1 px-0.5 gap-2">
                         <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                          <span className="whitespace-nowrap font-medium text-[#141413] dark:text-[#F3F1EC] shrink-0">
+                          <span className="whitespace-nowrap font-medium text-[#0B0B0C] dark:text-[#F3F1EC] shrink-0">
                             {isAgent ? `Staff · ${m.senderName}` : isCustomer ? m.senderName : "Virtual Assistant"}
                           </span>
                         </div>
@@ -1241,8 +1241,8 @@ export default function SupportStaffPortal() {
                       <div
                         className={`max-w-[85%] p-3 text-xs leading-relaxed space-y-2 ${
                           isAgent
-                            ? "bg-[#141413] text-[#FAF9F7] dark:bg-[#F3F1EC] dark:text-[#141413]"
-                            : "bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[#141413] dark:text-[#F3F1EC]"
+                            ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F1EC] dark:text-[#0B0B0C]"
+                            : "bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[#0B0B0C] dark:text-[#F3F1EC]"
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{m.text}</p>
@@ -1255,7 +1255,7 @@ export default function SupportStaffPortal() {
                                 key={idx}
                                 src={img}
                                 alt="Attachment"
-                                className="w-20 h-20 object-cover border border-[#E6E2DA] dark:border-[#2C2A26] cursor-pointer"
+                                className="w-20 h-20 object-cover border border-[#D8D5CD] dark:border-[#262629] cursor-pointer"
                                 onClick={() => window.open(img, "_blank")}
                               />
                             ))}
@@ -1295,13 +1295,13 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Fast Canned Replies */}
-              <div className="p-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="p-2 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {CANNED_REPLIES.map((cr, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleSendAgentReply(cr.text)}
-                    className="h-6 px-2.5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[10px] whitespace-nowrap cursor-pointer text-[#141413] dark:text-[#F3F1EC]"
+                    className="h-6 px-2.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[10px] whitespace-nowrap cursor-pointer text-[#0B0B0C] dark:text-[#F3F1EC]"
                   >
                     {cr.label}
                   </button>
@@ -1309,13 +1309,13 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Agent Reply Composer */}
-              <div className="p-3 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] space-y-2">
+              <div className="p-3 border-t border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-[#66625B]">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="p-1 hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                      className="p-1 hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                       title="Attach photo"
                     >
                       <Paperclip className="w-3.5 h-3.5" />
@@ -1337,7 +1337,7 @@ export default function SupportStaffPortal() {
                             { order: orderAttachment }
                           );
                         }}
-                        className="p-1 hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                        className="p-1 hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                         title="Attach order card"
                       >
                         <Package className="w-3.5 h-3.5" />
@@ -1363,7 +1363,7 @@ export default function SupportStaffPortal() {
                           { product: productAttachment }
                         );
                       }}
-                      className="p-1 hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                      className="p-1 hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                       title="Recommend signature garment piece"
                     >
                       <Tag className="w-3.5 h-3.5" />
@@ -1391,13 +1391,13 @@ export default function SupportStaffPortal() {
                       }
                     }}
                     placeholder={`Reply to ${selectedTicket.userName} as support specialist...`}
-                    className="flex-1 p-2.5 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs outline-none resize-none"
+                    className="flex-1 p-2.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs outline-none resize-none"
                   />
                   <button
                     type="button"
                     disabled={isSending || !replyText.trim()}
                     onClick={() => handleSendAgentReply()}
-                    className="w-12 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                    className="w-12 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] flex items-center justify-center disabled:opacity-40 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -1413,18 +1413,18 @@ export default function SupportStaffPortal() {
         </div>
 
         {/* COLUMN 3: CUSTOMER & ORDER DOSSIER (3 Cols) */}
-        <div className="lg:col-span-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] p-4 h-[calc(100vh-100px)] overflow-y-auto space-y-5">
+        <div className="lg:col-span-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-4 h-[calc(100vh-100px)] overflow-y-auto space-y-5">
           {selectedTicket ? (
             <>
               {/* Client Profile Card */}
-              <div className="space-y-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62]">
+              <div className="space-y-2 border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00]">
                   Client Profile
                 </span>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <User className="w-3.5 h-3.5 text-[#66625B]" />
-                    <h3 className="font-medium text-sm text-[#141413] dark:text-[#F3F1EC]">
+                    <h3 className="font-medium text-sm text-[#0B0B0C] dark:text-[#F3F1EC]">
                       {selectedTicket.userName}
                     </h3>
                   </div>
@@ -1435,8 +1435,8 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Ticket Details */}
-              <div className="space-y-2.5 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4 text-xs">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62]">
+              <div className="space-y-2.5 border-b border-[#D8D5CD] dark:border-[#262629] pb-4 text-xs">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00]">
                   Ticket Dossier
                 </span>
                 <div className="space-y-1.5 font-mono text-[11px]">
@@ -1460,27 +1460,27 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Client Rating & Review Dossier */}
-              <div className="space-y-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
+              <div className="space-y-2 border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62]">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00]">
                     Client Review &amp; Rating
                   </span>
                   {selectedTicket.rating && (
-                    <span className="text-[10px] font-mono font-semibold text-[#966830] dark:text-[#C89B62]">
+                    <span className="text-[10px] font-mono font-semibold text-[#0B0B0C] dark:text-[#FFCF00]">
                       ★ {selectedTicket.rating}.0 / 5
                     </span>
                   )}
                 </div>
                 {selectedTicket.rating ? (
-                  <div className="p-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] space-y-2 rounded-xs">
+                  <div className="p-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] space-y-2 rounded-xs">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-[#966830] dark:text-[#C89B62]">
+                      <div className="flex items-center gap-1 text-[#0B0B0C] dark:text-[#FFCF00]">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             className={`w-3.5 h-3.5 ${
                               star <= (selectedTicket.rating || 5)
-                                ? "fill-[#966830] dark:fill-[#C89B62]"
+                                ? "fill-[#0B0B0C] dark:fill-[#FFCF00]"
                                 : "text-[#D1CBC1] dark:text-[#3E3A33]"
                             }`}
                           />
@@ -1502,14 +1502,14 @@ export default function SupportStaffPortal() {
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 bg-[#FAF9F7]/70 dark:bg-[#141413]/70 border border-dashed border-[#E6E2DA] dark:border-[#2C2A26] text-center space-y-1.5 rounded-xs">
+                  <div className="p-3 bg-[#F3F2EE]/70 dark:bg-[#0B0B0C]/70 border border-dashed border-[#D8D5CD] dark:border-[#262629] text-center space-y-1.5 rounded-xs">
                     <p className="text-[11px] text-[#66625B] dark:text-[#A7A299]">
                       Awaiting client post-support review.
                     </p>
                     <button
                       type="button"
                       onClick={() => handleSendAgentReply("We would appreciate your feedback! You can leave a quick rating on this conversation using the review card.")}
-                      className="text-[10px] text-[#966830] dark:text-[#C89B62] font-mono uppercase tracking-wider hover:underline cursor-pointer"
+                      className="text-[10px] text-[#0B0B0C] dark:text-[#FFCF00] font-mono uppercase tracking-wider hover:underline cursor-pointer"
                     >
                       Prompt Client for Rating
                     </button>
@@ -1518,9 +1518,9 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Active Linked Order Dossier */}
-              <div className="space-y-2.5 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
+              <div className="space-y-2.5 border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] flex items-center gap-1.5">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] flex items-center gap-1.5">
                     <Package className="w-3.5 h-3.5" />
                     <span>Active Order Dossier</span>
                   </span>
@@ -1528,7 +1528,7 @@ export default function SupportStaffPortal() {
                     <button
                       type="button"
                       onClick={() => setInspectingOrder(ticketOrder)}
-                      className="text-[10px] font-mono text-[#966830] dark:text-[#C89B62] hover:underline flex items-center gap-0.5 cursor-pointer"
+                      className="text-[10px] font-mono text-[#0B0B0C] dark:text-[#FFCF00] hover:underline flex items-center gap-0.5 cursor-pointer"
                     >
                       <Eye className="w-3 h-3" />
                       <span>Full View</span>
@@ -1537,9 +1537,9 @@ export default function SupportStaffPortal() {
                 </div>
 
                 {ticketOrder ? (
-                  <div className="space-y-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] p-3 rounded-xs text-xs">
+                  <div className="space-y-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] p-3 rounded-xs text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-semibold text-xs text-[#141413] dark:text-[#F3F1EC]">
+                      <span className="font-mono font-semibold text-xs text-[#0B0B0C] dark:text-[#F3F1EC]">
                         #{ticketOrder.id}
                       </span>
                       <span
@@ -1552,7 +1552,7 @@ export default function SupportStaffPortal() {
                             ? "bg-[#FDF2F2] text-[#E5484D] dark:bg-[#2A1616]"
                             : ticketOrder.status?.toLowerCase().includes("process")
                             ? "bg-[#E6F4FE] text-[#0D74CE] dark:bg-[#0D2847] dark:text-[#70B8FF]"
-                            : "bg-[#F4EFE6] text-[#966830] dark:bg-[#2A241A] dark:text-[#C89B62]"
+                            : "bg-[#F4EFE6] text-[#0B0B0C] dark:bg-[#2A241A] dark:text-[#FFCF00]"
                         }`}
                       >
                         {ticketOrder.status?.toLowerCase().includes("cancel") && (
@@ -1585,22 +1585,22 @@ export default function SupportStaffPortal() {
                     </div>
 
                     {/* Order Items Breakdown */}
-                    <div className="space-y-2 pt-2 border-t border-[#E6E2DA]/60 dark:border-[#2C2A26]/60">
+                    <div className="space-y-2 pt-2 border-t border-[#D8D5CD]/60 dark:border-[#262629]/60">
                       <span className="text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] uppercase tracking-wider block">
                         Purchased Items ({ticketOrder.items?.length || 0}):
                       </span>
                       <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
                         {ticketOrder.items?.map((it, idx) => (
-                          <div key={idx} className="flex items-center gap-2 text-xs bg-white dark:bg-[#191816] p-1.5 border border-[#E6E2DA] dark:border-[#2C2A26]">
+                          <div key={idx} className="flex items-center gap-2 text-xs bg-white dark:bg-[#141416] p-1.5 border border-[#D8D5CD] dark:border-[#262629]">
                             {it.product?.image && (
                               <img
                                 src={it.product.image}
                                 alt={it.product.name}
-                                className="w-9 h-9 object-cover border border-[#E6E2DA] dark:border-[#2C2A26] shrink-0"
+                                className="w-9 h-9 object-cover border border-[#D8D5CD] dark:border-[#262629] shrink-0"
                               />
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="text-[11px] font-medium truncate text-[#141413] dark:text-[#F3F1EC]">
+                              <p className="text-[11px] font-medium truncate text-[#0B0B0C] dark:text-[#F3F1EC]">
                                 {it.product?.name || "BTNX Garment"}
                               </p>
                               <div className="flex items-center justify-between text-[10px] text-[#66625B] dark:text-[#A7A299] font-mono">
@@ -1614,15 +1614,15 @@ export default function SupportStaffPortal() {
                     </div>
 
                     {/* Financial Summary */}
-                    <div className="pt-2 border-t border-[#E6E2DA]/60 dark:border-[#2C2A26]/60 flex items-center justify-between font-mono text-xs">
+                    <div className="pt-2 border-t border-[#D8D5CD]/60 dark:border-[#262629]/60 flex items-center justify-between font-mono text-xs">
                       <span className="text-[#66625B] dark:text-[#A7A299]">Total Paid:</span>
-                      <span className="font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                      <span className="font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                         {formatNaira(ticketOrder.total)}
                       </span>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3 bg-[#FAF9F7] dark:bg-[#141413] border border-dashed border-[#E6E2DA] dark:border-[#2C2A26] rounded-xs space-y-2 text-center">
+                  <div className="p-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-dashed border-[#D8D5CD] dark:border-[#262629] rounded-xs space-y-2 text-center">
                     <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
                       No order currently linked to this ticket.
                     </p>
@@ -1633,7 +1633,7 @@ export default function SupportStaffPortal() {
                           placeholder="Search orders to link..."
                           value={linkSearchQuery}
                           onChange={(e) => setLinkSearchQuery(e.target.value)}
-                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] font-mono outline-none"
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] font-mono outline-none"
                         />
                         <div className="max-h-32 overflow-y-auto space-y-1">
                           {orders
@@ -1653,7 +1653,7 @@ export default function SupportStaffPortal() {
                                   setIsLinkingOrder(false);
                                   setLinkSearchQuery("");
                                 }}
-                                className="w-full p-1.5 text-left bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[10px] font-mono flex items-center justify-between cursor-pointer"
+                                className="w-full p-1.5 text-left bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[10px] font-mono flex items-center justify-between cursor-pointer"
                               >
                                 <span>#{ord.id}</span>
                                 <span>{formatNaira(ord.total)}</span>
@@ -1672,7 +1672,7 @@ export default function SupportStaffPortal() {
                       <button
                         type="button"
                         onClick={() => setIsLinkingOrder(true)}
-                        className="text-[10px] font-mono uppercase tracking-wider text-[#966830] dark:text-[#C89B62] underline cursor-pointer"
+                        className="text-[10px] font-mono uppercase tracking-wider text-[#0B0B0C] dark:text-[#FFCF00] underline cursor-pointer"
                       >
                         + Link Existing Order
                       </button>
@@ -1682,8 +1682,8 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Customer Order History Dossier */}
-              <div className="space-y-2 border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] flex items-center justify-between">
+              <div className="space-y-2 border-b border-[#D8D5CD] dark:border-[#262629] pb-4">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] flex items-center justify-between">
                   <span>Customer Orders ({clientOrderHistory.length})</span>
                   <ShoppingBag className="w-3.5 h-3.5" />
                 </span>
@@ -1697,11 +1697,11 @@ export default function SupportStaffPortal() {
                     {clientOrderHistory.map((ord) => (
                       <div
                         key={ord.id}
-                        className="p-2 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between text-xs font-mono"
+                        className="p-2 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between text-xs font-mono"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                            <span className="font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                               #{ord.id}
                             </span>
                             <span className="text-[9px] text-[#66625B]">
@@ -1716,7 +1716,7 @@ export default function SupportStaffPortal() {
                           <button
                             type="button"
                             onClick={() => setInspectingOrder(ord)}
-                            className="p-1 hover:text-[#966830] dark:hover:text-[#C89B62] cursor-pointer"
+                            className="p-1 hover:text-[#0B0B0C] dark:hover:text-[#FFCF00] cursor-pointer"
                             title="Inspect order details"
                           >
                             <Eye className="w-3 h-3" />
@@ -1725,7 +1725,7 @@ export default function SupportStaffPortal() {
                             <button
                               type="button"
                               onClick={() => handleLinkOrderToTicket(ord.id)}
-                              className="px-1.5 py-0.5 bg-[#966830] text-white text-[9px] uppercase tracking-wider cursor-pointer"
+                              className="px-1.5 py-0.5 bg-[#0B0B0C] text-white text-[9px] uppercase tracking-wider cursor-pointer"
                               title="Link this order to ticket"
                             >
                               Link
@@ -1740,7 +1740,7 @@ export default function SupportStaffPortal() {
 
               {/* Quick Actions for Staff */}
               <div className="space-y-2.5">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62]">
+                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00]">
                   Quick Actions
                 </span>
                 <div className="space-y-1.5 text-xs">
@@ -1764,10 +1764,10 @@ export default function SupportStaffPortal() {
                             }
                           );
                         }}
-                        className="w-full h-8 px-2 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
+                        className="w-full h-8 px-2 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
                       >
                         <span className="flex items-center gap-1.5">
-                          <Package className="w-3 h-3 text-[#966830]" />
+                          <Package className="w-3 h-3 text-[#0B0B0C]" />
                           <span>Send Order Card to Chat</span>
                         </span>
                         <ChevronRight className="w-3 h-3 text-[#8C877D]" />
@@ -1780,10 +1780,10 @@ export default function SupportStaffPortal() {
                             `Here is the verified digital invoice for Order #${ticketOrder.id}: ${window.location.origin}/render/invoice/${ticketOrder.id}`
                           );
                         }}
-                        className="w-full h-8 px-2 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
+                        className="w-full h-8 px-2 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
                       >
                         <span className="flex items-center gap-1.5">
-                          <FileText className="w-3 h-3 text-[#966830]" />
+                          <FileText className="w-3 h-3 text-[#0B0B0C]" />
                           <span>Send Invoice Link</span>
                         </span>
                         <ChevronRight className="w-3 h-3 text-[#8C877D]" />
@@ -1797,7 +1797,7 @@ export default function SupportStaffPortal() {
                             `Your size exchange request for Order #${ticketOrder.id} has been reviewed and APPROVED by our customer care desk. Please keep the garment unworn with tags attached. Our courier will contact you for pickup.`
                           );
                         }}
-                        className="w-full h-8 px-2 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#1D7A46] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
+                        className="w-full h-8 px-2 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#1D7A46] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between cursor-pointer"
                       >
                         <span className="flex items-center gap-1.5 text-[#1D7A46]">
                           <CheckCircle2 className="w-3 h-3" />
@@ -1812,7 +1812,7 @@ export default function SupportStaffPortal() {
                     href={`/render/support/${selectedTicket.id}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-full h-8 px-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between"
+                    className="w-full h-8 px-2 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between"
                   >
                     <span className="flex items-center gap-1.5">
                       <Eye className="w-3 h-3" />
@@ -1826,7 +1826,7 @@ export default function SupportStaffPortal() {
                       href={`/render/track/${selectedTicket.orderId}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="w-full h-8 px-2 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between"
+                      className="w-full h-8 px-2 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-mono uppercase tracking-wider flex items-center justify-between"
                     >
                       <span className="flex items-center gap-1.5">
                         <Truck className="w-3 h-3" />
@@ -1847,16 +1847,16 @@ export default function SupportStaffPortal() {
       {/* COMPREHENSIVE ORDER INSPECTION MODAL */}
       {inspectingOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
+          <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between sticky top-0 bg-white dark:bg-[#191816] z-10">
+            <div className="p-4 sm:p-5 border-b border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between sticky top-0 bg-white dark:bg-[#141416] z-10">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-[#F4EFE6] dark:bg-[#2A241A] flex items-center justify-center text-[#966830] dark:text-[#C89B62]">
+                <div className="w-9 h-9 bg-[#F4EFE6] dark:bg-[#2A241A] flex items-center justify-center text-[#0B0B0C] dark:text-[#FFCF00]">
                   <Package className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-mono text-sm font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                    <h3 className="font-mono text-sm font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                       Order #{inspectingOrder.id}
                     </h3>
                     <span
@@ -1867,7 +1867,7 @@ export default function SupportStaffPortal() {
                           ? "bg-[#EBF5EE] text-[#1D7A46] dark:bg-[#132A1C] dark:text-[#67E28E]"
                           : inspectingOrder.status?.toLowerCase().includes("process")
                           ? "bg-[#E6F4FE] text-[#0D74CE] dark:bg-[#0D2847] dark:text-[#70B8FF]"
-                          : "bg-[#F4EFE6] text-[#966830] dark:bg-[#2A241A] dark:text-[#C89B62]"
+                          : "bg-[#F4EFE6] text-[#0B0B0C] dark:bg-[#2A241A] dark:text-[#FFCF00]"
                       }`}
                     >
                       {inspectingOrder.status}
@@ -1882,7 +1882,7 @@ export default function SupportStaffPortal() {
               <button
                 type="button"
                 onClick={() => setInspectingOrder(null)}
-                className="p-1.5 hover:bg-[#FAF9F7] dark:hover:bg-[#201F1D] text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                className="p-1.5 hover:bg-[#F3F2EE] dark:hover:bg-[#201F1D] text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1891,13 +1891,13 @@ export default function SupportStaffPortal() {
             {/* Modal Body */}
             <div className="p-5 sm:p-6 space-y-6 flex-1 text-xs">
               {/* Order Status Controller */}
-              <div className="p-3.5 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="p-3.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-[#66625B] dark:text-[#A7A299]">
                     Change Order Status
                   </span>
-                  <p className="text-[11px] text-[#141413] dark:text-[#F3F1EC]">
-                    Updates customer tracker and syncs to Osogbo logistics board.
+                  <p className="text-[11px] text-[#0B0B0C] dark:text-[#F3F1EC]">
+                    Updates customer tracker and syncs to BTNX logistics board.
                   </p>
                 </div>
                 <div className="w-full sm:w-48">
@@ -1921,12 +1921,12 @@ export default function SupportStaffPortal() {
 
               {/* Customer Destination / Address */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] space-y-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#966830] dark:text-[#C89B62] flex items-center gap-1.5">
+                <div className="p-3.5 border border-[#D8D5CD] dark:border-[#262629] space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#0B0B0C] dark:text-[#FFCF00] flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Shipping Destination</span>
                   </span>
-                  <div className="space-y-1 text-xs text-[#141413] dark:text-[#F3F1EC]">
+                  <div className="space-y-1 text-xs text-[#0B0B0C] dark:text-[#F3F1EC]">
                     <p className="font-medium">{(inspectingOrder as any).shippingAddress?.fullName || (inspectingOrder as any).recipientName || (inspectingOrder as any).customerName || "VIP BTNX Client"}</p>
                     <p className="text-[#66625B] dark:text-[#A7A299]">
                       {(inspectingOrder as any).shippingAddress?.address || "14 Victoria Island Boulevard, Lagos State"}
@@ -1935,12 +1935,12 @@ export default function SupportStaffPortal() {
                   </div>
                 </div>
 
-                <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] space-y-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#966830] dark:text-[#C89B62] flex items-center gap-1.5">
+                <div className="p-3.5 border border-[#D8D5CD] dark:border-[#262629] space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#0B0B0C] dark:text-[#FFCF00] flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5" />
                     <span>Customer Contact</span>
                   </span>
-                  <div className="space-y-1 text-xs text-[#141413] dark:text-[#F3F1EC] font-mono">
+                  <div className="space-y-1 text-xs text-[#0B0B0C] dark:text-[#F3F1EC] font-mono">
                     <p className="text-[#66625B] dark:text-[#A7A299]">
                       Phone: {(inspectingOrder as any).shippingAddress?.phone || "+234 803 000 1234"}
                     </p>
@@ -1957,32 +1957,32 @@ export default function SupportStaffPortal() {
 
               {/* Itemized Garments List */}
               <div className="space-y-3">
-                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62] block">
+                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#FFCF00] block">
                   Garments in this Order ({inspectingOrder.items?.length || 0})
                 </span>
 
-                <div className="border border-[#E6E2DA] dark:border-[#2C2A26] divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+                <div className="border border-[#D8D5CD] dark:border-[#262629] divide-y divide-[#D8D5CD] dark:divide-[#262629]">
                   {inspectingOrder.items?.map((item, idx) => (
                     <div key={idx} className="p-3 flex items-center gap-3">
                       {item.product?.image && (
                         <img
                           src={item.product.image}
                           alt={item.product.name}
-                          className="w-14 h-14 object-cover border border-[#E6E2DA] dark:border-[#2C2A26] shrink-0"
+                          className="w-14 h-14 object-cover border border-[#D8D5CD] dark:border-[#262629] shrink-0"
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-medium text-xs text-[#141413] dark:text-[#F3F1EC]">
+                        <h4 className="font-medium text-xs text-[#0B0B0C] dark:text-[#F3F1EC]">
                           {item.product?.name || "BTNX Luxury Piece"}
                         </h4>
                         <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] font-mono">
                           Size: {item.size} · Color: {item.color} · Qty: {item.quantity}
                         </p>
-                        <p className="text-[11px] font-mono text-[#141413] dark:text-[#F3F1EC] mt-0.5">
+                        <p className="text-[11px] font-mono text-[#0B0B0C] dark:text-[#F3F1EC] mt-0.5">
                           {formatNaira(item.product?.price || 0)} each
                         </p>
                       </div>
-                      <span className="font-mono text-xs font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                      <span className="font-mono text-xs font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                         {formatNaira((item.product?.price || 0) * (item.quantity || 1))}
                       </span>
                     </div>
@@ -1991,7 +1991,7 @@ export default function SupportStaffPortal() {
               </div>
 
               {/* Financial Calculation Breakdown */}
-              <div className="p-4 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] space-y-2 font-mono text-xs">
+              <div className="p-4 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] space-y-2 font-mono text-xs">
                 <div className="flex justify-between text-[#66625B] dark:text-[#A7A299]">
                   <span>Subtotal:</span>
                   <span>{formatNaira(inspectingOrder.total)}</span>
@@ -2004,7 +2004,7 @@ export default function SupportStaffPortal() {
                   <span>Value Added Tax (VAT):</span>
                   <span>Included</span>
                 </div>
-                <div className="pt-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex justify-between font-semibold text-sm text-[#141413] dark:text-[#F3F1EC]">
+                <div className="pt-2 border-t border-[#D8D5CD] dark:border-[#262629] flex justify-between font-semibold text-sm text-[#0B0B0C] dark:text-[#F3F1EC]">
                   <span>Total Amount Paid:</span>
                   <span>{formatNaira(inspectingOrder.total)}</span>
                 </div>
@@ -2012,13 +2012,13 @@ export default function SupportStaffPortal() {
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="p-4 sm:p-5 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <a
                   href={`/render/invoice/${inspectingOrder.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="h-8 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                  className="h-8 px-3 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Invoice View</span>
@@ -2027,7 +2027,7 @@ export default function SupportStaffPortal() {
                   href={`/track?order=${encodeURIComponent(inspectingOrder.id)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="h-8 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                  className="h-8 px-3 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                 >
                   <Truck className="w-3.5 h-3.5" />
                   <span>Track Page</span>
@@ -2042,7 +2042,7 @@ export default function SupportStaffPortal() {
                       handleLinkOrderToTicket(inspectingOrder.id);
                       setInspectingOrder(null);
                     }}
-                    className="h-8 px-3.5 bg-[#966830] text-white text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
+                    className="h-8 px-3.5 bg-[#0B0B0C] text-white text-[11px] font-mono uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Link to Current Ticket</span>
@@ -2051,7 +2051,7 @@ export default function SupportStaffPortal() {
                 <button
                   type="button"
                   onClick={() => setInspectingOrder(null)}
-                  className="h-8 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[11px] font-medium uppercase tracking-[0.12em] cursor-pointer"
+                  className="h-8 px-4 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.12em] cursor-pointer"
                 >
                   Close
                 </button>

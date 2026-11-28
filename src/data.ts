@@ -105,7 +105,7 @@ export const HERO_SLIDES: HeroSlide[] = [
 
 export const ATELIER_BACKDROP = {
   image: newsletterAtelierBackdrop,
-  alt: "BTNX Osun Store",
+  alt: "BTNX Store",
 };
 
 export const NEW_ARRIVALS = [
@@ -241,7 +241,7 @@ export const NEW_YEAR_PRODUCTS: Product[] = [
     isPinnedHero: true,
     heroOrder: 3,
     heroHeadline: "Birmania Sunt Knitwear",
-    heroSubheadline: "Unisex · Heavy Cotton Knit · Osun Hub",
+    heroSubheadline: "Unisex · Heavy Cotton Knit · BTNX Drop",
   },
   {
     id: "ny-4",

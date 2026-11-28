@@ -1,9 +1,8 @@
-import { motion } from "motion/react";
+import { useState, memo } from "react";
 import { Heart, Plus, Trash2, Check } from "lucide-react";
 import { CartItem, Product } from "../types";
 import { formatNaira } from "../utils/currency";
 import { getDiscountPercent } from "../utils/invoice";
-import { galleryCardVariants } from "../utils/motion";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import GalleryImage from "./GalleryImage";
 
@@ -22,7 +21,7 @@ interface ProductCardProps {
   cardId?: string;
 }
 
-export default function ProductCard({
+function ProductCard({
   product,
   cart,
   isSaved,
@@ -34,6 +33,8 @@ export default function ProductCard({
   wishlistVariant = "heart",
   cardId,
 }: ProductCardProps) {
+  const [hasHovered, setHasHovered] = useState(false);
+
   const secondaryImage =
     product.images && product.images.length > 1 && product.images[1] !== product.image
       ? product.images[1]
@@ -47,10 +48,12 @@ export default function ProductCard({
   const isSoldOut = product.stock === 0;
 
   return (
-    <motion.article
+    <article
       id={cardId}
-      variants={galleryCardVariants}
       onClick={() => onOpenProduct(product)}
+      onMouseEnter={() => {
+        if (secondaryImage && !hasHovered) setHasHovered(true);
+      }}
       className="group cursor-pointer flex flex-col"
     >
       {/* Exact ZTTW 1:1 Square Stone Media Frame */}
@@ -59,23 +62,21 @@ export default function ProductCard({
           src={product.image}
           fallbackSrc={LOCAL_PRODUCT_IMAGES[product.id]}
           alt={product.name}
-          className={`w-full h-full object-cover object-center transition-all duration-500 ease-out ${
-            secondaryImage ? "group-hover:opacity-0" : "group-hover:scale-[1.03]"
-          }`}
+          className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
 
-        {secondaryImage && (
+        {secondaryImage && hasHovered && (
           <GalleryImage
             src={secondaryImage}
             alt={`${product.name} alternate view`}
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-0 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500 ease-out"
+            className="absolute inset-0 z-[5] w-full h-full object-cover object-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-out"
           />
         )}
 
         {/* Top-Left ZTTW Stamp Badges */}
         <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10 flex flex-col items-start gap-1.5 pointer-events-none">
           {isSoldOut ? (
-            <span className="-rotate-3 px-2 py-0.5 bg-[#0B0B0C] text-[#F3F2EE] ring-1 ring-inset ring-white/55 shadow-xs font-mono text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.08em]">
+            <span className="-rotate-3 px-2 py-0.5 bg-[#0B0B0C] text-[#F3F2EE] ring-1 ring-inset ring-white/55 font-mono text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.08em]">
               SOLD OUT
             </span>
           ) : discountPct ? (
@@ -118,7 +119,7 @@ export default function ProductCard({
           </button>
         )}
 
-        {/* Bottom-Right ZTTW Frosted Quick-Add '+' Button */}
+        {/* Bottom-Right ZTTW Quick-Add '+' Button */}
         {!isSoldOut && (
           <button
             type="button"
@@ -132,7 +133,7 @@ export default function ProductCard({
               }
             }}
             aria-label={`Quick add ${product.name}`}
-            className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full cc-quick-btn flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all cursor-pointer shadow-xs"
+            className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full cc-quick-btn flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity cursor-pointer"
           >
             {totalInBag > 0 ? (
               <Check className="w-4 h-4 stroke-[2]" />
@@ -160,6 +161,8 @@ export default function ProductCard({
           )}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }
+
+export default memo(ProductCard);

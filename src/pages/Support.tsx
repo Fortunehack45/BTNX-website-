@@ -64,11 +64,11 @@ interface SupportProps {
 const FAQ_LIST = [
   {
     q: "How does the Bot vs. Human Customer Care work?",
-    a: "Every conversation starts with our instant BTNX Virtual Support Assistant, which can inspect orders, log address updates, and answer sizing or promo questions immediately. At any moment, tap 'Speak with Human' (or type 'human' in chat) to connect with a live Human Customer Care Specialist at our Osogbo, Osun desk.",
+    a: "Every conversation starts with our instant BTNX Virtual Support Assistant, which can inspect orders, log address updates, and answer sizing or promo questions immediately. At any moment, tap 'Speak with Human' (or type 'human' in chat) to connect with a live Human Customer Care Specialist at our BTNX desk.",
   },
   {
-    q: "How long does nationwide delivery take from Osun?",
-    a: "Orders placed at BTNX Store are inspected, packed, and dispatched from our Osogbo hub within 24 hours. Deliveries within Osun and South-West states arrive in 1 to 2 business days, while nationwide express deliveries across Nigeria arrive within 2 to 4 business days.",
+    q: "How long does nationwide delivery take nationwide?",
+    a: "Orders placed at BTNX Store are inspected, packed, and dispatched from our BTNX hub within 24 hours. Deliveries within Lagos and South-West states arrive in 1 to 2 business days, while nationwide express deliveries across Nigeria arrive within 2 to 4 business days.",
   },
   {
     q: "Can I send an order, product, or image directly in chat?",
@@ -264,7 +264,7 @@ export default function Support({
       senderRole: "Virtual Assistant",
       text: `Hello ${
         clientDisplayName.split(" ")[0]
-      }. Welcome to BTNX Client Care regarding "${chosenSubject}". Attach an order, product, or photo below—or select Speak with Human anytime to reach our Osun desk.`,
+      }. Welcome to BTNX Client Care regarding "${chosenSubject}". Attach an order, product, or photo below—or select Speak with Human anytime to reach our BTNX desk.`,
       createdAt: nowIso,
       quickReplies: [
         "Check my order status",
@@ -314,7 +314,7 @@ export default function Support({
       id: `msg-${Date.now()}-sys`,
       sender: "system",
       senderName: "System",
-      text: "Connecting with Human Customer Care · Osogbo, Osun Desk",
+      text: "Connecting with Human Customer Care · BTNX Desk",
       createdAt: nowIso,
     };
 
@@ -322,7 +322,7 @@ export default function Support({
       ...activeTicket,
       mode: "human",
       status: "human_active",
-      assignedAgent: "Adaobi N. · Osun Client Care",
+      assignedAgent: "Adaobi N. · BTNX Client Care",
       updatedAt: nowIso,
       unreadByAdmin: true,
       messages: [...activeTicket.messages, systemMsg],
@@ -338,10 +338,10 @@ export default function Support({
         id: `msg-${Date.now()}-agent`,
         sender: "agent",
         senderName: "Adaobi N.",
-        senderRole: "Human Care · Osun",
+        senderRole: "BTNX Support",
         text: `Hello ${
           clientDisplayName.split(" ")[0]
-        }, I am Adaobi from BTNX Client Care in Osogbo. I have taken over this conversation${
+        }, I am Adaobi from BTNX Client Care at BTNX. I have taken over this conversation${
           activeTicket.orderId ? ` and pulled up Order #${activeTicket.orderId}` : ""
         }.${
           reasonText ? ` Regarding "${reasonText}" — ` : " "
@@ -603,7 +603,7 @@ export default function Support({
         if (botOutcome.shouldEscalateToHuman) {
           nextMode = "human";
           nextStatus = "human_active";
-          nextAgent = "Adaobi N. · Osun Client Care";
+          nextAgent = "Adaobi N. · BTNX Client Care";
           nextMessages.push({
             id: `msg-${Date.now()}-handoff`,
             sender: "system",
@@ -654,15 +654,15 @@ export default function Support({
         id="customer-service-chat-page"
         className="w-full max-w-[1680px] mx-auto px-0 sm:px-4 lg:px-6 flex-1 flex flex-col py-0 sm:py-3 h-dvh max-h-dvh overflow-hidden"
       >
-        <div className="w-full flex-1 flex flex-col bg-white dark:bg-[#191816] border-0 sm:border border-[#E6E2DA] dark:border-[#2C2A26] h-full max-h-full overflow-hidden">
+        <div className="w-full flex-1 flex flex-col bg-white dark:bg-[#141416] border-0 sm:border border-[#D8D5CD] dark:border-[#262629] h-full max-h-full overflow-hidden">
           {/* Clean Single-Row Editorial Chat Header */}
-          <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={closeChatPageToHub}
                 aria-label="Back to all threads"
-                className="h-8 px-2.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className="h-8 px-2.5 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Threads</span>
@@ -670,14 +670,14 @@ export default function Support({
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] truncate">
-                  <span className="text-[#141413] dark:text-[#F3F1EC] font-semibold whitespace-nowrap">
+                  <span className="text-[#0B0B0C] dark:text-[#F3F1EC] font-semibold whitespace-nowrap">
                     #{activeTicket.id}
                   </span>
                   <span className="text-[#8C877D] select-none shrink-0">·</span>
                   <span
                     className={`whitespace-nowrap truncate max-w-[120px] sm:max-w-none ${
                       activeTicket.mode === "human"
-                        ? "text-[#966830] dark:text-[#C89B62]"
+                        ? "text-[#0B0B0C] dark:text-[#FFCF00]"
                         : ""
                     }`}
                   >
@@ -690,7 +690,7 @@ export default function Support({
                       <span>·</span>
                       <a
                         href={`/track?order=${encodeURIComponent(activeTicket.orderId)}`}
-                        className="text-[#966830] dark:text-[#C89B62] hover:underline"
+                        className="text-[#0B0B0C] dark:text-[#FFCF00] hover:underline"
                       >
                         #{activeTicket.orderId}
                       </a>
@@ -698,7 +698,7 @@ export default function Support({
                   )}
                 </div>
 
-                <h1 className="font-display text-lg sm:text-xl font-medium text-[#141413] dark:text-[#F3F1EC] truncate leading-tight mt-0.5">
+                <h1 className="font-display text-lg sm:text-xl font-medium text-[#0B0B0C] dark:text-[#F3F1EC] truncate leading-tight mt-0.5">
                   {activeTicket.subject}
                 </h1>
               </div>
@@ -716,8 +716,8 @@ export default function Support({
                 }}
                 className={`h-8 px-2.5 border text-[10px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
                   activeTicket.rating
-                    ? "border-[#E6D4BE] dark:border-[#4A3925] bg-[#FAF3EA] dark:bg-[#2C2318] text-[#966830] dark:text-[#C89B62]"
-                    : "border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[#966830] dark:text-[#C89B62]"
+                    ? "border-[#E6D4BE] dark:border-[#4A3925] bg-[#FAF3EA] dark:bg-[#2C2318] text-[#0B0B0C] dark:text-[#FFCF00]"
+                    : "border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[#0B0B0C] dark:text-[#FFCF00]"
                 }`}
                 title="Rate your support experience"
               >
@@ -730,7 +730,7 @@ export default function Support({
                   type="button"
                   onClick={() => handleEscalateToHuman()}
                   id="escalate-human-btn"
-                  className="h-8 px-3 bg-[#966830] dark:bg-[#C89B62] text-white dark:text-[#141413] hover:opacity-90 text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
+                  className="h-8 px-3 bg-[#0B0B0C] dark:bg-[#FFCF00] text-white dark:text-[#0B0B0C] hover:opacity-90 text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   <Headphones className="w-3 h-3 shrink-0" />
                   <span className="sm:hidden">Human</span>
@@ -741,7 +741,7 @@ export default function Support({
                   <button
                     type="button"
                     onClick={handleSwitchBackToBot}
-                    className="h-8 px-2.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="h-8 px-2.5 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Bot className="w-3 h-3" />
                     <span>Bot</span>
@@ -750,7 +750,7 @@ export default function Support({
                     <button
                       type="button"
                       onClick={handleMarkResolved}
-                      className="h-8 px-2.5 border border-[#141413] dark:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="h-8 px-2.5 border border-[#0B0B0C] dark:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Resolve</span>
@@ -762,15 +762,15 @@ export default function Support({
           </div>
 
           {/* Scrollable Editorial Message Stream */}
-          <div className="flex-1 px-3.5 sm:px-6 py-5 space-y-5 overflow-y-auto overscroll-contain bg-[#FAF9F7]/40 dark:bg-[#111110]/40">
+          <div className="flex-1 px-3.5 sm:px-6 py-5 space-y-5 overflow-y-auto overscroll-contain bg-[#F3F2EE]/40 dark:bg-[#111110]/40">
             {activeTicket.messages.map((msg) => {
               if (msg.sender === "system") {
                 return (
                   <div
                     key={msg.id}
-                    className="py-2 border-y border-[#E6E2DA] dark:border-[#2C2A26] text-center"
+                    className="py-2 border-y border-[#D8D5CD] dark:border-[#262629] text-center"
                   >
-                    <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62]">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#FFCF00]">
                       {msg.text.replace(/& Admin Portal/gi, "")}
                     </p>
                   </div>
@@ -790,7 +790,7 @@ export default function Support({
                   {/* Quiet Metadata Line (crisp single row with left sender info & right timestamp) */}
                   <div className="flex items-center justify-between flex-nowrap w-full max-w-[92%] sm:max-w-lg text-[10px] font-mono uppercase tracking-[0.08em] text-[#66625B] dark:text-[#A7A299] px-0.5 gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                      <span className="font-semibold text-[#141413] dark:text-[#F3F1EC] whitespace-nowrap shrink-0">
+                      <span className="font-semibold text-[#0B0B0C] dark:text-[#F3F1EC] whitespace-nowrap shrink-0">
                         {isCustomer ? "You" : msg.senderName}
                       </span>
                       {msg.senderRole && (
@@ -798,7 +798,7 @@ export default function Support({
                           <span className="text-[#8C877D] select-none shrink-0">·</span>
                           <span
                             className={`truncate whitespace-nowrap max-w-[130px] sm:max-w-none ${
-                              isHumanAgent ? "text-[#966830] dark:text-[#C89B62] font-semibold" : ""
+                              isHumanAgent ? "text-[#0B0B0C] dark:text-[#FFCF00] font-semibold" : ""
                             }`}
                           >
                             {msg.senderRole}
@@ -818,10 +818,10 @@ export default function Support({
                   <div
                     className={`max-w-[90%] sm:max-w-lg px-4 py-3 border space-y-3 ${
                       isCustomer
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413] dark:border-[#F3F1EC]"
+                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C] dark:border-[#F3F1EC]"
                         : isHumanAgent
-                        ? "bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] border-[#966830]/50 dark:border-[#C89B62]/50"
-                        : "bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] border-[#E6E2DA] dark:border-[#2C2A26]"
+                        ? "bg-white dark:bg-[#141416] text-[#0B0B0C] dark:text-[#F3F1EC] border-[#0B0B0C]/50 dark:border-[#FFCF00]/50"
+                        : "bg-white dark:bg-[#141416] text-[#0B0B0C] dark:text-[#F3F1EC] border-[#D8D5CD] dark:border-[#262629]"
                     }`}
                   >
                     {/* Attached Order Card */}
@@ -829,13 +829,13 @@ export default function Support({
                       <div
                         className={`p-2.5 border flex items-center justify-between gap-3 ${
                           isCustomer
-                            ? "bg-[#1F1E1B] dark:bg-[#FAF9F7] text-[#F3F1EC] dark:text-[#141413] border-white/15 dark:border-[#E6E2DA]"
-                            : "bg-[#FAF9F7] dark:bg-[#141413] text-[#141413] dark:text-[#F3F1EC] border-[#E6E2DA] dark:border-[#2C2A26]"
+                            ? "bg-[#1F1E1B] dark:bg-[#F3F2EE] text-[#F3F1EC] dark:text-[#0B0B0C] border-white/15 dark:border-[#D8D5CD]"
+                            : "bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F1EC] border-[#D8D5CD] dark:border-[#262629]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           {msg.attachedOrder.firstItemImage && (
-                            <div className="w-10 h-12 shrink-0 bg-[#F4F1EC] dark:bg-[#2A2824] overflow-hidden">
+                            <div className="w-10 h-12 shrink-0 bg-[#EFEBE3] dark:bg-[#2A2824] overflow-hidden">
                               <GalleryImage
                                 src={msg.attachedOrder.firstItemImage}
                                 alt={msg.attachedOrder.firstItemName}
@@ -844,7 +844,7 @@ export default function Support({
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62] truncate">
+                            <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#FFCF00] truncate">
                               Order #{msg.attachedOrder.id}
                             </p>
                             <p className="text-xs font-medium truncate">
@@ -874,12 +874,12 @@ export default function Support({
                       <div
                         className={`p-2.5 border flex items-center justify-between gap-3 ${
                           isCustomer
-                            ? "bg-[#1F1E1B] dark:bg-[#FAF9F7] text-[#F3F1EC] dark:text-[#141413] border-white/15 dark:border-[#E6E2DA]"
-                            : "bg-[#FAF9F7] dark:bg-[#141413] text-[#141413] dark:text-[#F3F1EC] border-[#E6E2DA] dark:border-[#2C2A26]"
+                            ? "bg-[#1F1E1B] dark:bg-[#F3F2EE] text-[#F3F1EC] dark:text-[#0B0B0C] border-white/15 dark:border-[#D8D5CD]"
+                            : "bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F1EC] border-[#D8D5CD] dark:border-[#262629]"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-10 h-12 shrink-0 bg-[#F4F1EC] dark:bg-[#2A2824] overflow-hidden">
+                          <div className="w-10 h-12 shrink-0 bg-[#EFEBE3] dark:bg-[#2A2824] overflow-hidden">
                             <GalleryImage
                               src={msg.attachedProduct.image}
                               alt={msg.attachedProduct.name}
@@ -887,7 +887,7 @@ export default function Support({
                             />
                           </div>
                           <div className="min-w-0">
-                            <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62] block">
+                            <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#FFCF00] block">
                               {msg.attachedProduct.category}
                             </span>
                             <p className="text-xs font-medium truncate">
@@ -921,12 +921,12 @@ export default function Support({
                       <div
                         className={`p-2.5 border space-y-1.5 ${
                           isCustomer
-                            ? "bg-[#1F1E1B] dark:bg-[#FAF9F7] text-[#F3F1EC] dark:text-[#141413] border-white/15 dark:border-[#E6E2DA]"
-                            : "bg-[#FAF9F7] dark:bg-[#141413] text-[#141413] dark:text-[#F3F1EC] border-[#E6E2DA] dark:border-[#2C2A26]"
+                            ? "bg-[#1F1E1B] dark:bg-[#F3F2EE] text-[#F3F1EC] dark:text-[#0B0B0C] border-white/15 dark:border-[#D8D5CD]"
+                            : "bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F1EC] border-[#D8D5CD] dark:border-[#262629]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-current/15 pb-1">
-                          <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62] font-medium">
+                          <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#FFCF00] font-medium">
                             {msg.attachedAction.title}
                           </span>
                           <span className="text-[10px] font-mono uppercase opacity-75">
@@ -960,7 +960,7 @@ export default function Support({
                             key={i}
                             type="button"
                             onClick={() => setLightboxImage(imgSrc)}
-                            className="relative group aspect-[4/3] overflow-hidden border border-current/20 bg-[#F4F1EC] dark:bg-[#22211E] cursor-pointer"
+                            className="relative group aspect-[4/3] overflow-hidden border border-current/20 bg-[#EFEBE3] dark:bg-[#1A1A1D] cursor-pointer"
                           >
                             <img
                               src={imgSrc}
@@ -985,14 +985,14 @@ export default function Support({
                     {msg.sender === "bot" &&
                       msg.suggestHumanTransfer &&
                       activeTicket.mode === "bot" && (
-                        <div className="pt-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-2">
+                        <div className="pt-2 border-t border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between gap-2">
                           <span className="text-[11px] text-[#66625B] dark:text-[#A7A299]">
                             Need personal review?
                           </span>
                           <button
                             type="button"
                             onClick={() => handleEscalateToHuman(msg.text.slice(0, 50))}
-                            className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                            className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#FFCF00] hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>Speak with Human →</span>
                           </button>
@@ -1025,7 +1025,7 @@ export default function Support({
                               handleSendMessage(qr);
                             }
                           }}
-                          className="h-7 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[11px] text-[#141413] dark:text-[#F3F1EC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-7 px-3 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[11px] text-[#0B0B0C] dark:text-[#F3F1EC] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           {qr}
                         </button>
@@ -1038,20 +1038,20 @@ export default function Support({
 
             {typingResponder && (
               <div className="flex items-center gap-2 text-[11px] font-mono text-[#66625B] dark:text-[#A7A299] py-1">
-                <RefreshCw className="w-3 h-3 animate-spin text-[#966830] dark:text-[#C89B62]" />
+                <RefreshCw className="w-3 h-3 animate-spin text-[#0B0B0C] dark:text-[#FFCF00]" />
                 <span>{typingResponder} is typing...</span>
               </div>
             )}
 
             {/* Interactive Customer Review / Rating Component */}
             {(!activeTicket.rating || isReviewOpen) && (activeTicket.status === "resolved" || isReviewOpen) ? (
-              <div className="p-4 sm:p-5 border border-[#966830]/40 bg-white dark:bg-[#191816] shadow-sm rounded-xs space-y-4 my-2">
-                <div className="flex items-center justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-3">
+              <div className="p-4 sm:p-5 border border-[#0B0B0C]/40 bg-white dark:bg-[#141416] shadow-sm rounded-xs space-y-4 my-2">
+                <div className="flex items-center justify-between border-b border-[#D8D5CD] dark:border-[#262629] pb-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] block">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] block">
                       Client Feedback &amp; Review
                     </span>
-                    <h4 className="font-display text-base font-medium text-[#141413] dark:text-[#F3F1EC]">
+                    <h4 className="font-display text-base font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                       How was your support experience today?
                     </h4>
                   </div>
@@ -1059,7 +1059,7 @@ export default function Support({
                     <button
                       type="button"
                       onClick={() => setIsReviewOpen(false)}
-                      className="text-xs text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] p-1 cursor-pointer"
+                      className="text-xs text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] p-1 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -1083,14 +1083,14 @@ export default function Support({
                           <Star
                             className={`w-6 h-6 transition-colors ${
                               star <= (reviewHoverStar || reviewRating)
-                                ? "fill-[#966830] text-[#966830] dark:fill-[#C89B62] dark:text-[#C89B62]"
+                                ? "fill-[#0B0B0C] text-[#0B0B0C] dark:fill-[#FFCF00] dark:text-[#FFCF00]"
                                 : "text-[#D1CBC1] dark:text-[#3E3A33]"
                             }`}
                           />
                         </button>
                       ))}
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[#966830] dark:text-[#C89B62]">
+                    <span className="font-mono text-xs font-semibold text-[#0B0B0C] dark:text-[#FFCF00]">
                       {reviewHoverStar || reviewRating} / 5 ·{" "}
                       {(reviewHoverStar || reviewRating) === 5
                         ? "Exceptional Service"
@@ -1120,7 +1120,7 @@ export default function Support({
                       onClick={() =>
                         setReviewComment((prev) => (prev ? `${prev} · ${tag}` : tag))
                       }
-                      className="h-6 px-2.5 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#966830] text-[10px] text-[#66625B] dark:text-[#A7A299] whitespace-nowrap cursor-pointer transition-colors"
+                      className="h-6 px-2.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] text-[10px] text-[#66625B] dark:text-[#A7A299] whitespace-nowrap cursor-pointer transition-colors"
                     >
                       +{tag}
                     </button>
@@ -1134,17 +1134,17 @@ export default function Support({
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder="Share a brief note about this resolution (optional)..."
-                    className="w-full p-2.5 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-xs text-[#141413] dark:text-[#F3F1EC] outline-none focus:border-[#966830] transition-colors resize-none"
+                    className="w-full p-2.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none focus:border-[#0B0B0C] transition-colors resize-none"
                   />
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] text-[#66625B] dark:text-[#A7A299] font-mono">
-                      Feedback is shared with our Osogbo Client Care team.
+                      Feedback is shared with our BTNX Client Care team.
                     </span>
                     <button
                       type="button"
                       onClick={() => handleSubmitReview()}
                       disabled={isSubmittingReview}
-                      className="h-8 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:opacity-90 text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-opacity"
+                      className="h-8 px-4 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] hover:opacity-90 text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-opacity"
                     >
                       {isSubmittingReview ? (
                         <RefreshCw className="w-3 h-3 animate-spin" />
@@ -1157,10 +1157,10 @@ export default function Support({
                 </div>
               </div>
             ) : activeTicket.rating ? (
-              <div className="p-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] rounded-xs space-y-2 my-2">
+              <div className="p-3.5 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] rounded-xs space-y-2 my-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62]">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#FFCF00]">
                       Your Verified Review
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -1169,13 +1169,13 @@ export default function Support({
                           key={star}
                           className={`w-3 h-3 ${
                             star <= (activeTicket.rating || 5)
-                              ? "fill-[#966830] text-[#966830] dark:fill-[#C89B62] dark:text-[#C89B62]"
+                              ? "fill-[#0B0B0C] text-[#0B0B0C] dark:fill-[#FFCF00] dark:text-[#FFCF00]"
                               : "text-[#D1CBC1] dark:text-[#3E3A33]"
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="font-mono text-[11px] font-medium text-[#141413] dark:text-[#F3F1EC]">
+                    <span className="font-mono text-[11px] font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                       {activeTicket.rating}.0 / 5
                     </span>
                   </div>
@@ -1186,7 +1186,7 @@ export default function Support({
                       setReviewComment(activeTicket.feedbackComment || "");
                       setIsReviewOpen(true);
                     }}
-                    className="text-[10px] font-mono uppercase tracking-wider text-[#966830] dark:text-[#C89B62] hover:underline cursor-pointer"
+                    className="text-[10px] font-mono uppercase tracking-wider text-[#0B0B0C] dark:text-[#FFCF00] hover:underline cursor-pointer"
                   >
                     Edit Review
                   </button>
@@ -1204,15 +1204,15 @@ export default function Support({
 
           {/* Inline Picker Drawers (Sharp Editorial Styling) */}
           {activePicker === "order" && (
-            <div className="p-3.5 sm:p-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-2.5 max-h-[42vh] overflow-y-auto shrink-0">
+            <div className="p-3.5 sm:p-4 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-2.5 max-h-[42vh] overflow-y-auto shrink-0">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC]">
                   Attach Order
                 </span>
                 <button
                   type="button"
                   onClick={() => setActivePicker("none")}
-                  className="p-1 text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                  className="p-1 text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1229,17 +1229,17 @@ export default function Support({
                         setStagedOrder(att);
                         setActivePicker("none");
                       }}
-                      className="p-2.5 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-left flex items-center justify-between gap-2 cursor-pointer"
+                      className="p-2.5 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-left flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC]">
+                        <p className="font-mono text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                           #{ord.id} · {ord.status}
                         </p>
                         <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] truncate">
                           {att.firstItemName}
                         </p>
                       </div>
-                      <span className="font-mono text-xs text-[#141413] dark:text-[#F3F1EC] shrink-0 tabular-nums">
+                      <span className="font-mono text-xs text-[#0B0B0C] dark:text-[#F3F1EC] shrink-0 tabular-nums">
                         {formatNaira(ord.total)}
                       </span>
                     </button>
@@ -1253,7 +1253,7 @@ export default function Support({
                   value={customOrderIdInput}
                   onChange={(e) => setCustomOrderIdInput(e.target.value)}
                   placeholder="Or enter Order ID (e.g. BX-849201)"
-                  className="flex-1 h-9 px-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs font-mono text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="flex-1 h-9 px-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
                 <button
                   type="button"
@@ -1271,7 +1271,7 @@ export default function Support({
                     setCustomOrderIdInput("");
                     setActivePicker("none");
                   }}
-                  className="h-9 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-medium uppercase tracking-[0.14em] cursor-pointer"
+                  className="h-9 px-4 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-medium uppercase tracking-[0.14em] cursor-pointer"
                 >
                   Attach
                 </button>
@@ -1280,15 +1280,15 @@ export default function Support({
           )}
 
           {activePicker === "product" && (
-            <div className="p-3.5 sm:p-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-2.5 max-h-[42vh] overflow-y-auto shrink-0">
+            <div className="p-3.5 sm:p-4 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-2.5 max-h-[42vh] overflow-y-auto shrink-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC]">
                   Attach Garment
                 </span>
                 <button
                   type="button"
                   onClick={() => setActivePicker("none")}
-                  className="p-1 text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                  className="p-1 text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1301,7 +1301,7 @@ export default function Support({
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="Filter pieces..."
-                  className="w-full h-9 pl-8 pr-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="w-full h-9 pl-8 pr-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
               </div>
 
@@ -1314,9 +1314,9 @@ export default function Support({
                       setStagedProduct(productToSupportAttachment(prod));
                       setActivePicker("none");
                     }}
-                    className="p-2 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-left flex items-center gap-2.5 cursor-pointer"
+                    className="p-2 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-left flex items-center gap-2.5 cursor-pointer"
                   >
-                    <div className="w-9 h-11 shrink-0 bg-[#F4F1EC] dark:bg-[#2A2824] overflow-hidden">
+                    <div className="w-9 h-11 shrink-0 bg-[#EFEBE3] dark:bg-[#2A2824] overflow-hidden">
                       <GalleryImage
                         src={prod.image}
                         alt={prod.name}
@@ -1324,7 +1324,7 @@ export default function Support({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                      <p className="text-xs font-medium text-[#0B0B0C] dark:text-[#F3F1EC] truncate">
                         {prod.name}
                       </p>
                       <p className="font-mono text-[11px] text-[#66625B] dark:text-[#A7A299] tabular-nums">
@@ -1338,15 +1338,15 @@ export default function Support({
           )}
 
           {activePicker === "image" && (
-            <div className="p-3.5 sm:p-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-2.5 shrink-0">
+            <div className="p-3.5 sm:p-4 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-2.5 shrink-0">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC]">
                   Attach Photo(s)
                 </span>
                 <button
                   type="button"
                   onClick={() => setActivePicker("none")}
-                  className="p-1 text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                  className="p-1 text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1357,7 +1357,7 @@ export default function Support({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingImage}
-                  className="h-9 px-3.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>{isUploadingImage ? "Processing..." : "Upload Photo(s)"}</span>
@@ -1369,16 +1369,16 @@ export default function Support({
           {activePicker === "action" && (
             <form
               onSubmit={handleStageActionCard}
-              className="p-3.5 sm:p-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-2.5 max-h-[45vh] overflow-y-auto shrink-0"
+              className="p-3.5 sm:p-4 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-2.5 max-h-[45vh] overflow-y-auto shrink-0"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC]">
                   Service Request Card
                 </span>
                 <button
                   type="button"
                   onClick={() => setActivePicker("none")}
-                  className="p-1 text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                  className="p-1 text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1398,8 +1398,8 @@ export default function Support({
                     onClick={() => setActionType(opt.id)}
                     className={`h-8 px-3 text-[10px] font-medium uppercase tracking-[0.12em] border cursor-pointer whitespace-nowrap ${
                       actionType === opt.id
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border-[#141413] dark:border-[#F3F1EC]"
-                        : "bg-white dark:bg-[#191816] text-[#66625B] dark:text-[#A7A299] border-[#E6E2DA] dark:border-[#2C2A26]"
+                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C] dark:border-[#F3F1EC]"
+                        : "bg-white dark:bg-[#141416] text-[#66625B] dark:text-[#A7A299] border-[#D8D5CD] dark:border-[#262629]"
                     }`}
                   >
                     {opt.label}
@@ -1413,7 +1413,7 @@ export default function Support({
                   value={actionOrderId}
                   onChange={(e) => setActionOrderId(e.target.value)}
                   placeholder="Order ID (e.g. BX-849201)"
-                  className="h-9 px-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs font-mono text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="h-9 px-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
                 <input
                   type="text"
@@ -1426,7 +1426,7 @@ export default function Support({
                       ? "Garment Name"
                       : "Payment Reference"
                   }
-                  className="h-9 px-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="h-9 px-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
                 <input
                   type="text"
@@ -1439,14 +1439,14 @@ export default function Support({
                       ? "Requested Size (e.g. XL)"
                       : "Promo Code (e.g. BTNX50)"
                   }
-                  className="h-9 px-3 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+                  className="h-9 px-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                 />
               </div>
 
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="h-8 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-medium uppercase tracking-[0.14em] cursor-pointer"
+                  className="h-8 px-4 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-medium uppercase tracking-[0.14em] cursor-pointer"
                 >
                   Attach Card
                 </button>
@@ -1459,21 +1459,21 @@ export default function Support({
             stagedProduct ||
             stagedAction ||
             stagedImages.length > 0) && (
-            <div className="px-3.5 sm:px-6 py-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
-              <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#966830] dark:text-[#C89B62] shrink-0">
+            <div className="px-3.5 sm:px-6 py-2 border-t border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+              <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#FFCF00] shrink-0">
                 Attached:
               </span>
 
               {stagedOrder && (
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[11px] shrink-0">
-                  <Package className="w-3 h-3 text-[#966830]" />
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[11px] shrink-0">
+                  <Package className="w-3 h-3 text-[#0B0B0C]" />
                   <span className="font-mono">
                     #{stagedOrder.id} ({formatNaira(stagedOrder.total)})
                   </span>
                   <button
                     type="button"
                     onClick={() => setStagedOrder(undefined)}
-                    className="text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                    className="text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1481,13 +1481,13 @@ export default function Support({
               )}
 
               {stagedProduct && (
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[11px] shrink-0">
-                  <ShoppingBag className="w-3 h-3 text-[#966830]" />
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[11px] shrink-0">
+                  <ShoppingBag className="w-3 h-3 text-[#0B0B0C]" />
                   <span className="truncate max-w-[150px]">{stagedProduct.name}</span>
                   <button
                     type="button"
                     onClick={() => setStagedProduct(undefined)}
-                    className="text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                    className="text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1495,13 +1495,13 @@ export default function Support({
               )}
 
               {stagedAction && (
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] text-[11px] shrink-0">
-                  <FileText className="w-3 h-3 text-[#966830]" />
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-[11px] shrink-0">
+                  <FileText className="w-3 h-3 text-[#0B0B0C]" />
                   <span>{stagedAction.title}</span>
                   <button
                     type="button"
                     onClick={() => setStagedAction(undefined)}
-                    className="text-[#66625B] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                    className="text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1511,7 +1511,7 @@ export default function Support({
               {stagedImages.map((img, idx) => (
                 <div
                   key={idx}
-                  className="relative w-10 h-10 shrink-0 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] overflow-hidden"
+                  className="relative w-10 h-10 shrink-0 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] overflow-hidden"
                 >
                   <img
                     src={img}
@@ -1533,7 +1533,7 @@ export default function Support({
           )}
 
           {/* Clean, Non-Chunky Bottom Composer */}
-          <div className="sticky bottom-0 z-20 px-3.5 sm:px-6 pt-2.5 pb-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] space-y-2 shrink-0">
+          <div className="sticky bottom-0 z-20 px-3.5 sm:px-6 pt-2.5 pb-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] space-y-2 shrink-0">
             <input
               ref={fileInputRef}
               type="file"
@@ -1553,8 +1553,8 @@ export default function Support({
                   }
                   className={`inline-flex items-center gap-1 py-1 cursor-pointer whitespace-nowrap transition-colors ${
                     activePicker === "order" || stagedOrder
-                      ? "text-[#966830] dark:text-[#C89B62] underline underline-offset-4"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "text-[#0B0B0C] dark:text-[#FFCF00] underline underline-offset-4"
+                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                   }`}
                 >
                   <Package className="w-3 h-3" />
@@ -1568,8 +1568,8 @@ export default function Support({
                   }
                   className={`inline-flex items-center gap-1 py-1 cursor-pointer whitespace-nowrap transition-colors ${
                     activePicker === "product" || stagedProduct
-                      ? "text-[#966830] dark:text-[#C89B62] underline underline-offset-4"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "text-[#0B0B0C] dark:text-[#FFCF00] underline underline-offset-4"
+                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                   }`}
                 >
                   <ShoppingBag className="w-3 h-3" />
@@ -1583,8 +1583,8 @@ export default function Support({
                   }
                   className={`inline-flex items-center gap-1 py-1 cursor-pointer whitespace-nowrap transition-colors ${
                     activePicker === "image" || stagedImages.length > 0
-                      ? "text-[#966830] dark:text-[#C89B62] underline underline-offset-4"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "text-[#0B0B0C] dark:text-[#FFCF00] underline underline-offset-4"
+                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                   }`}
                 >
                   <ImageIcon className="w-3 h-3" />
@@ -1600,8 +1600,8 @@ export default function Support({
                   }
                   className={`inline-flex items-center gap-1 py-1 cursor-pointer whitespace-nowrap transition-colors ${
                     activePicker === "action" || stagedAction
-                      ? "text-[#966830] dark:text-[#C89B62] underline underline-offset-4"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "text-[#0B0B0C] dark:text-[#FFCF00] underline underline-offset-4"
+                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                   }`}
                 >
                   <FileText className="w-3 h-3" />
@@ -1613,7 +1613,7 @@ export default function Support({
                 <button
                   type="button"
                   onClick={() => handleEscalateToHuman()}
-                  className="hidden sm:inline-flex items-center gap-1 py-1 text-[#966830] dark:text-[#C89B62] hover:underline cursor-pointer shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1 py-1 text-[#0B0B0C] dark:text-[#FFCF00] hover:underline cursor-pointer shrink-0"
                 >
                   <UserCheck className="w-3 h-3" />
                   <span>Human Agent</span>
@@ -1627,7 +1627,7 @@ export default function Support({
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="flex items-center border border-[#E6E2DA] dark:border-[#2C2A26] focus-within:border-[#141413] dark:focus-within:border-[#F3F1EC] bg-[#FAF9F7] dark:bg-[#141413] transition-colors"
+              className="flex items-center border border-[#D8D5CD] dark:border-[#262629] focus-within:border-[#0B0B0C] dark:focus-within:border-[#F3F1EC] bg-[#F3F2EE] dark:bg-[#0B0B0C] transition-colors"
             >
               <input
                 type="text"
@@ -1635,15 +1635,15 @@ export default function Support({
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={
                   activeTicket.mode === "human"
-                    ? "Message Adaobi N. (Osun Client Care)..."
+                    ? "Message Adaobi N. (BTNX Client Care)..."
                     : "Write a message or type 'human'..."
                 }
-                className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent text-[16px] sm:text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none min-w-0"
+                className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent text-[16px] sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none min-w-0"
               />
               <button
                 type="submit"
                 aria-label="Send message"
-                className="h-10 sm:h-11 px-4 sm:px-6 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                className="h-10 sm:h-11 px-4 sm:px-6 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Send</span>
@@ -1660,7 +1660,7 @@ export default function Support({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-3xl w-full bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] p-2"
+              className="relative max-w-3xl w-full bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-2"
             >
               <button
                 type="button"
@@ -1710,7 +1710,7 @@ export default function Support({
               SUPPORT
             </h1>
             <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-xl leading-relaxed">
-              Open a conversation below to chat with our automated support desk or connect directly with a Human Specialist at our Osogbo, Osun hub.
+              Open a conversation below to chat with our automated support desk or connect directly with a Human Specialist at our BTNX hub.
             </p>
           </div>
 
@@ -1736,15 +1736,15 @@ export default function Support({
 
         {/* Optional New Thread Drawer */}
         {activePicker === "new_ticket" && (
-          <div className="p-4 sm:p-5 bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-2.5">
-              <h2 className="font-display text-lg sm:text-xl font-medium text-[#141413] dark:text-[#F3F1EC]">
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D8D5CD] dark:border-[#262629] pb-2.5">
+              <h2 className="font-display text-lg sm:text-xl font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                 Start a New Support Thread
               </h2>
               <button
                 type="button"
                 onClick={() => setActivePicker("none")}
-                className="p-1 text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                className="p-1 text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1770,12 +1770,12 @@ export default function Support({
                     value={newSubject}
                     onChange={(e) => setNewSubject(e.target.value)}
                     placeholder="e.g. Delivery address update for Order #BX-849201"
-                    className="flex-1 h-10 px-3 bg-[#FAF9F7] dark:bg-[#141413] border border-[#E6E2DA] dark:border-[#2C2A26] text-[16px] sm:text-xs text-[#141413] dark:text-[#F3F1EC] outline-none"
+                    className="flex-1 h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-[16px] sm:text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleCreateNewTicket()}
-                    className="h-10 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer whitespace-nowrap"
+                    className="h-10 px-4 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer whitespace-nowrap"
                   >
                     Open Chat
                   </button>
@@ -1786,8 +1786,8 @@ export default function Support({
         )}
 
         {/* Standalone Support Hub Container */}
-        <div className="bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] flex flex-col overflow-hidden">
-          <div className="grid grid-cols-3 border-b border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413]">
+        <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col overflow-hidden">
+          <div className="grid grid-cols-3 border-b border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C]">
             {(
               [
                 { id: "chats", label: `Threads (${tickets.length})` },
@@ -1803,8 +1803,8 @@ export default function Support({
                   onClick={() => setHubTab(tab.id)}
                   className={`py-3.5 px-3 text-[11px] font-medium uppercase tracking-[0.12em] border-b-2 transition-colors cursor-pointer whitespace-nowrap truncate ${
                     isSelected
-                      ? "border-[#141413] dark:border-[#F3F1EC] text-[#141413] dark:text-[#F3F1EC] bg-white dark:bg-[#191816]"
-                      : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "border-[#0B0B0C] dark:border-[#F3F1EC] text-[#0B0B0C] dark:text-[#F3F1EC] bg-white dark:bg-[#141416]"
+                      : "border-transparent text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC]"
                   }`}
                 >
                   {tab.label}
@@ -1814,7 +1814,7 @@ export default function Support({
           </div>
 
           {hubTab === "chats" && (
-            <div className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26]">
+            <div className="divide-y divide-[#D8D5CD] dark:divide-[#262629]">
               {tickets.map((t) => {
                 const lastMsg = t.messages[t.messages.length - 1];
                 return (
@@ -1822,18 +1822,18 @@ export default function Support({
                     key={t.id}
                     type="button"
                     onClick={() => openChatPage(t.id)}
-                    className="w-full p-4 sm:p-5 text-left transition-colors cursor-pointer flex items-center justify-between gap-4 bg-white dark:bg-[#191816] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]/60 group"
+                    className="w-full p-4 sm:p-5 text-left transition-colors cursor-pointer flex items-center justify-between gap-4 bg-white dark:bg-[#141416] hover:bg-[#F3F2EE] dark:hover:bg-[#1A1A1D]/60 group"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-mono text-[#66625B] dark:text-[#A7A299]">
-                        <span className="font-semibold text-[#141413] dark:text-[#F3F1EC] whitespace-nowrap">
+                        <span className="font-semibold text-[#0B0B0C] dark:text-[#F3F1EC] whitespace-nowrap">
                           #{t.id}
                         </span>
                         <span className="text-[#8C877D] select-none">·</span>
                         <span
                           className={`whitespace-nowrap ${
                             t.mode === "human"
-                              ? "text-[#966830] dark:text-[#C89B62] font-medium"
+                              ? "text-[#0B0B0C] dark:text-[#FFCF00] font-medium"
                               : ""
                           }`}
                         >
@@ -1852,7 +1852,7 @@ export default function Support({
                         {t.rating && (
                           <>
                             <span className="text-[#8C877D] select-none">·</span>
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#966830] dark:text-[#C89B62] rounded-xs font-semibold whitespace-nowrap">
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#FAF3EA] dark:bg-[#2C2318] text-[#0B0B0C] dark:text-[#FFCF00] rounded-xs font-semibold whitespace-nowrap">
                               <Star className="w-2.5 h-2.5 fill-current" />
                               <span>{t.rating}.0</span>
                             </span>
@@ -1867,13 +1867,13 @@ export default function Support({
                         </span>
                       </div>
 
-                      <p className="text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
+                      <p className="text-sm font-medium text-[#0B0B0C] dark:text-[#F3F1EC] truncate">
                         {t.subject}
                       </p>
 
                       {lastMsg && (
                         <p className="text-xs text-[#66625B] dark:text-[#A7A299] line-clamp-1">
-                          <span className="font-medium text-[#141413] dark:text-[#F3F1EC]">
+                          <span className="font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                             {lastMsg.sender === "customer"
                               ? "You: "
                               : lastMsg.sender === "bot"
@@ -1887,7 +1887,7 @@ export default function Support({
                       )}
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC]">
+                    <div className="shrink-0 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC]">
                       <span className="hidden sm:inline">Open</span>
                       <ChevronRight className="w-4 h-4 text-[#66625B] group-hover:translate-x-0.5 transition-transform" />
                     </div>
@@ -1895,11 +1895,11 @@ export default function Support({
                 );
               })}
 
-              <div className="p-4 bg-[#FAF9F7] dark:bg-[#141413]">
+              <div className="p-4 bg-[#F3F2EE] dark:bg-[#0B0B0C]">
                 <button
                   type="button"
                   onClick={() => handleCreateNewTicket()}
-                  className="w-full h-10 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full h-10 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC] flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Start Fresh Inquiry</span>
@@ -1920,13 +1920,13 @@ export default function Support({
                   return (
                     <div
                       key={ord.id}
-                      className="p-4 border border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413] space-y-2.5"
+                      className="p-4 border border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C] space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#141413] dark:text-[#F3F1EC]">
+                        <span className="font-mono text-xs font-semibold text-[#0B0B0C] dark:text-[#F3F1EC]">
                           #{ord.id}
                         </span>
-                        <span className="text-[11px] font-mono text-[#966830] dark:text-[#C89B62] tabular-nums">
+                        <span className="text-[11px] font-mono text-[#0B0B0C] dark:text-[#FFCF00] tabular-nums">
                           {ord.status} · {formatNaira(ord.total)}
                         </span>
                       </div>
@@ -1946,14 +1946,14 @@ export default function Support({
                               handleCreateNewTicket("Order & Delivery Status", undefined, att);
                             }
                           }}
-                          className="flex-1 h-8 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 h-8 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <MessageSquare className="w-3 h-3" />
                           <span>Chat About Order</span>
                         </button>
                         <a
                           href={`/track?order=${encodeURIComponent(ord.id)}`}
-                          className="h-8 px-3 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] text-[10px] font-medium uppercase tracking-[0.14em] text-[#141413] dark:text-[#F3F1EC] inline-flex items-center justify-center cursor-pointer"
+                          className="h-8 px-3 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center justify-center cursor-pointer"
                         >
                           Track
                         </a>
@@ -1967,7 +1967,7 @@ export default function Support({
 
           {hubTab === "faq" && (
             <div className="p-4 sm:p-5 space-y-5">
-              <div className="divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+              <div className="divide-y divide-[#D8D5CD] dark:divide-[#262629] border-b border-[#D8D5CD] dark:border-[#262629]">
                 {FAQ_LIST.map((item, idx) => {
                   const isOpen = openFaqIdx === idx;
                   return (
@@ -1977,7 +1977,7 @@ export default function Support({
                         onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
                         className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
                       >
-                        <span className="text-xs sm:text-sm font-medium text-[#141413] dark:text-[#F3F1EC]">
+                        <span className="text-xs sm:text-sm font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                           {item.q}
                         </span>
                         {isOpen ? (
@@ -1997,38 +1997,38 @@ export default function Support({
               </div>
 
               <div className="space-y-2.5 text-xs">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-[#966830] dark:text-[#C89B62] font-medium">
-                  Direct Osun &amp; Nationwide Desk
+                <p className="text-[10px] uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#FFCF00] font-medium">
+                  BTNX Live Support Desk
                 </p>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#D8D5CD] dark:border-[#262629]">
                   <span className="text-[#66625B] dark:text-[#A7A299] flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5" /> Email
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy("hello@btnx.store", "Support email")}
-                    className="font-mono text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="font-mono text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>hello@btnx.store</span>
                     {copiedField === "Support email" ? (
-                      <Check className="w-3 h-3 text-[#966830]" />
+                      <Check className="w-3 h-3 text-[#0B0B0C]" />
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
                   </button>
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-[#E6E2DA] dark:border-[#2C2A26]">
+                <div className="flex items-center justify-between py-1.5 border-b border-[#D8D5CD] dark:border-[#262629]">
                   <span className="text-[#66625B] dark:text-[#A7A299] flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5" /> Dispatch Line
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopy("+2348104920194", "Dispatch phone")}
-                    className="font-mono text-[#141413] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="font-mono text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>+234 810 492 0194</span>
                     {copiedField === "Dispatch phone" ? (
-                      <Check className="w-3 h-3 text-[#966830]" />
+                      <Check className="w-3 h-3 text-[#0B0B0C]" />
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
@@ -2038,8 +2038,8 @@ export default function Support({
                   <span className="text-[#66625B] dark:text-[#A7A299] flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" /> Hub Location
                   </span>
-                  <span className="text-[#141413] dark:text-[#F3F1EC]">
-                    Osogbo, Osun · Mon–Sat
+                  <span className="text-[#0B0B0C] dark:text-[#F3F1EC]">
+                    BTNX HQ · Mon–Sat
                   </span>
                 </div>
               </div>

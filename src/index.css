@@ -85,44 +85,45 @@
 }
 
 @layer components {
-  /* ZTTW Liquid Frosted Glass — Capsule Header (Hero Light Mode) */
+  /* ZTTW Liquid Frosted Glass — Capsule Header (GPU Composited, Fast Blur) */
   .cc-capsule-light {
-    background: rgba(243, 242, 238, 0.78);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
-    backdrop-filter: blur(22px) saturate(145%);
+    background: rgba(243, 242, 238, 0.85);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
     border: 1px solid rgba(255, 255, 255, 0.55);
-    box-shadow: 0 12px 34px -10px rgba(11, 11, 12, 0.16);
+    box-shadow: 0 10px 28px -10px rgba(11, 11, 12, 0.14);
     color: #0B0B0C;
+    transform: translateZ(0);
   }
 
   /* ZTTW Liquid Frosted Glass — Smoked Capsule Header (Scrolled & Inner Pages) */
   .cc-capsule-dark {
-    background: rgba(46, 46, 50, 0.78);
-    -webkit-backdrop-filter: blur(24px) saturate(145%);
-    backdrop-filter: blur(24px) saturate(145%);
+    background: rgba(42, 42, 46, 0.86);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 14px 38px -10px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.3);
     color: #F3F2EE;
+    transform: translateZ(0);
   }
 
   /* ZTTW Floating Inset Glass Drawer & Mega-Menu Surface */
   .cc-glass-drawer {
-    background: rgba(22, 22, 25, 0.84);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-    backdrop-filter: blur(28px) saturate(150%);
+    background: rgba(20, 20, 23, 0.9);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.62);
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.58);
     color: #F3F2EE;
+    transform: translateZ(0);
   }
 
-  /* ZTTW Quick-Add Circular Glass Trigger */
+  /* ZTTW Quick-Add Circular Trigger */
   .cc-quick-btn {
-    background: rgba(243, 242, 238, 0.82);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
+    background: rgba(243, 242, 238, 0.92);
     border: 1px solid rgba(11, 11, 12, 0.1);
     color: #0B0B0C;
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+    transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
   }
 
   .cc-quick-btn:hover {
@@ -380,7 +381,20 @@
 .cc-marquee-track {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: cc-marquee-scroll var(--marquee-dur, 32s) linear infinite;
+}
+
+.cc-runway-stage {
+  --rw-item: 70%;
+  --rw-offset: 15%;
+}
+
+@media (min-width: 640px) {
+  .cc-runway-stage {
+    --rw-item: 33.333333%;
+    --rw-offset: 33.333333%;
+  }
 }
 
 .cc-marquee-wrap:hover .cc-marquee-track,

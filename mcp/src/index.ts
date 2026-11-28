@@ -203,7 +203,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: "btnx_message_support",
         description:
-          "Submit a customer service ticket or message the BTNX customer care desk. Dispatches directly to the customer support team triage desk in Osogbo.",
+          "Submit a customer service ticket or message the BTNX support desk directly.",
         inputSchema: {
           type: "object",
           properties: {
@@ -807,7 +807,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               id: `msg-${Date.now() + 1}`,
               sender: "bot",
               senderName: "BTNX Support Desk",
-              text: `Inquiry registered with reference #${ticketId}. Routed to customer care staff desk at Osogbo.`,
+              text: `Inquiry registered with reference #${ticketId}. Routed to BTNX Support Desk.`,
               timestamp: new Date().toISOString(),
             },
           ],
@@ -829,9 +829,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 {
                   success: true,
                   ticketId,
-                  message: `Ticket #${ticketId} dispatched to BTNX Customer Service Team Desk.`,
+                  message: `Ticket #${ticketId} dispatched to BTNX Support Desk.`,
                   status: "open",
-                  assignedDesk: "Osogbo Fulfillment & Client Care",
+                  assignedDesk: "BTNX Fulfillment & Client Care",
                   liveSupportThreadUrl: `${BASE_URL}/render/support/${ticketId}`,
                   ticketSummary: ticket,
                 },
