@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { HERO_SLIDES, GALLERY_INDEX_ITEMS, HeroSlide, LOCAL_PRODUCT_IMAGES, HERO_MEDIA } from "../data";
+import { HERO_SLIDES, HeroSlide, LOCAL_PRODUCT_IMAGES, HERO_MEDIA } from "../data";
 import { Product } from "../types";
 import GalleryImage from "./GalleryImage";
 import { db } from "../lib/firebase";
@@ -13,27 +13,25 @@ interface HeroProps {
   products?: Product[];
 }
 
-const SLIDE_VARIANTS = {
-  enter: (direction: number) => ({
-    x: direction >= 0 ? 32 : -32,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction >= 0 ? -24 : 24,
-    opacity: 0,
-  }),
-};
+const TAPE_PHRASES = [
+  "THE WORLD IS YOURS",
+  "OSUN TO THE WORLD",
+  "BTNX ATELIER",
+  "ZERO COMPROMISE",
+  "THE WORLD IS YOURS",
+  "OSUN TO THE WORLD",
+  "BTNX ATELIER",
+  "ZERO COMPROMISE",
+];
 
 export default function Hero({ onOpenProduct, products }: HeroProps) {
   const navigate = useNavigate();
-  const [[activeIndex, direction], setSlide] = useState<[number, number]>([0, 1]);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  const getPinnedSlides = (sourceProducts?: Product[]): { slides: HeroSlide[]; map: Record<string, Product> } => {
+  const getPinnedSlides = (
+    sourceProducts?: Product[]
+  ): { slides: HeroSlide[]; map: Record<string, Product> } => {
     const list = sourceProducts || [];
     const pinned = list.filter((p) => Boolean(p.isPinnedHero));
     if (pinned.length === 0) {
@@ -42,14 +40,14 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
           slides: [
             {
               id: "slide-empty",
-              lookNumber: "Atelier",
-              title: "Collection In Preparation",
+              lookNumber: "BTNX ATELIER",
+              title: "OSUN TO THE WORLD",
               subtitle: "BTNX Store · Nationwide Delivery",
               image: HERO_MEDIA.image,
               alt: "BTNX Collection",
-            }
+            },
           ],
-          map: {}
+          map: {},
         };
       }
       return { slides: HERO_SLIDES, map: {} };
@@ -57,15 +55,18 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
     pinned.sort((a, b) => (a.heroOrder ?? 0) - (b.heroOrder ?? 0));
     const dynamicSlides: HeroSlide[] = pinned.map((prod, idx) => {
       const localFallback = prod.id ? LOCAL_PRODUCT_IMAGES[prod.id] : undefined;
-      const slideImg = (prod.heroImage && !prod.heroImage.includes("/og/"))
-        ? prod.heroImage
-        : ((prod.image && !prod.image.includes("/og/")) ? prod.image : (localFallback || prod.heroImage || prod.image));
+      const slideImg =
+        prod.heroImage && !prod.heroImage.includes("/og/")
+          ? prod.heroImage
+          : prod.image && !prod.image.includes("/og/")
+          ? prod.image
+          : localFallback || prod.heroImage || prod.image;
 
       return {
         id: `hero-pinned-${prod.id}`,
-        lookNumber: prod.heroLookNumber || `Look 0${idx + 1}`,
+        lookNumber: prod.heroLookNumber || `LOOK 0${idx + 1}`,
         title: prod.heroHeadline || prod.name,
-        subtitle: prod.heroSubheadline || `${prod.category} · Featured Look`,
+        subtitle: prod.heroSubheadline || `${prod.category} · Featured Drop`,
         image: slideImg,
         alt: prod.name,
         productId: prod.id,
@@ -80,7 +81,9 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
   const initialPinned = getPinnedSlides(products);
   const [slides, setSlides] = useState<HeroSlide[]>(initialPinned.slides);
-  const [pinnedProductsMap, setPinnedProductsMap] = useState<Record<string, Product>>(initialPinned.map);
+  const [pinnedProductsMap, setPinnedProductsMap] = useState<Record<string, Product>>(
+    initialPinned.map
+  );
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -100,70 +103,34 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
         q,
         (snapshot) => {
           if (!snapshot.empty) {
-            const fetched = snapshot.docs.map((doc) => ({
-              id: doc.id,
-              ...doc.data(),
+            const fetched = snapshot.docs.map((d) => ({
+              id: d.id,
+              ...d.data(),
             })) as Product[];
             const res = getPinnedSlides(fetched);
             setPinnedProductsMap(res.map);
             setSlides(res.slides);
-            setSlide([0, 1]);
-          } else if (products && products.length > 0) {
-            const res = getPinnedSlides(products);
-            setSlides(res.slides);
-            setPinnedProductsMap(res.map);
-          } else {
-            setSlides(HERO_SLIDES);
+            setActiveIndex(0);
           }
         },
-        () => {
-          // If firestore fails or offline, use local products or default lookbook slides
-          if (products && products.length > 0) {
-            const res = getPinnedSlides(products);
-            setSlides(res.slides);
-            setPinnedProductsMap(res.map);
-          } else {
-            setSlides(HERO_SLIDES);
-          }
-        }
+        () => {}
       );
       return () => unsubscribe();
-    } catch {
-      if (products && products.length > 0) {
-        const res = getPinnedSlides(products);
-        setSlides(res.slides);
-        setPinnedProductsMap(res.map);
-      } else {
-        setSlides(HERO_SLIDES);
-      }
-    }
-  }, [products]);
+    } catch {}
+  }, []);
 
-  const totalSlides = slides.length;
-  const currentSlide = slides[activeIndex] || slides[0] || HERO_SLIDES[0];
+  const visibleSlides = slides.slice(0, 4);
+  const totalSlides = visibleSlides.length || 1;
+  const safeIndex = activeIndex % totalSlides;
+  const currentSlide = visibleSlides[safeIndex] || HERO_SLIDES[0];
 
   useEffect(() => {
     if (isPaused || totalSlides <= 1) return;
     const timer = setInterval(() => {
-      setSlide(([prev]) => [(prev + 1) % totalSlides, 1]);
-    }, 5500);
+      setActiveIndex((prev) => (prev + 1) % totalSlides);
+    }, 5000);
     return () => clearInterval(timer);
   }, [isPaused, totalSlides]);
-
-  const handlePrev = () => {
-    setSlide(([prev]) => [(prev - 1 + totalSlides) % totalSlides, -1]);
-  };
-
-  const handleNext = () => {
-    setSlide(([prev]) => [(prev + 1) % totalSlides, 1]);
-  };
-
-  const handleGoTo = (targetIdx: number) => {
-    setSlide(([prev]) => {
-      if (targetIdx === prev) return [prev, direction];
-      return [targetIdx, targetIdx > prev ? 1 : -1];
-    });
-  };
 
   const handleInspectSlide = () => {
     if (currentSlide.productId && onOpenProduct) {
@@ -178,230 +145,156 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
     navigate("/shop");
   };
 
-  const handleScrollToCollection = () => {
-    document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
-    <section
-      id="hero-section"
-      className="w-full bg-[#FAF9F7] dark:bg-[#111110] border-b border-[#E6E2DA] dark:border-[#2C2A26] transition-colors duration-200"
-    >
-      <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-8 pb-10 sm:pt-10 sm:pb-14 lg:pt-12 lg:pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-stretch">
-          {/* Left Editorial Column */}
-          <div className="lg:col-span-5 flex flex-col justify-between gap-7 sm:gap-10 pb-1 lg:pb-6">
-            <div className="flex items-center gap-2.5 text-xs text-[#66625B] dark:text-[#A7A299] whitespace-nowrap">
-              <span className="uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium">
-                BTNX Store
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="uppercase tracking-[0.14em]">Official Collection</span>
-            </div>
+    <div className="relative bg-[#0B0B0C] -mt-[70px] sm:-mt-[78px]">
+      {/* 1. Exact ZTTW Fullscreen Bleed Hero Carousel */}
+      <section
+        id="hero-section"
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0].clientX;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current !== null) {
+            const delta = e.changedTouches[0].clientX - touchStartX.current;
+            if (Math.abs(delta) > 40) {
+              if (delta < 0) setActiveIndex((prev) => (prev + 1) % totalSlides);
+              else setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
+            }
+          }
+          touchStartX.current = null;
+        }}
+        className="relative w-full h-[84vh] sm:h-[90vh] lg:h-[93vh] min-h-[560px] bg-[#0B0B0C] overflow-hidden select-none"
+        aria-roledescription="carousel"
+        aria-label="BTNX featured drops"
+      >
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={currentSlide.id}
+            initial={{ opacity: 0, scale: 1.03 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            onClick={handleInspectSlide}
+            className="absolute inset-0 cursor-pointer"
+          >
+            <GalleryImage
+              src={currentSlide.image}
+              fallbackSrc={
+                currentSlide.productId ? LOCAL_PRODUCT_IMAGES[currentSlide.productId] : undefined
+              }
+              alt={currentSlide.alt}
+              id="hero-bg-img"
+              className="w-full h-full object-cover object-center"
+            />
+          </motion.div>
+        </AnimatePresence>
 
-            <div className="space-y-5 sm:space-y-6 my-auto">
-              <h1
-                id="hero-headline"
-                className="font-display text-[clamp(2.4rem,4.8vw,4.6rem)] font-medium leading-[1.03] tracking-[-0.015em] text-[#141413] dark:text-[#F3F1EC] text-balance"
+        {/* Subtle Dark Editorial Scrims */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/80 via-[#0B0B0C]/18 to-[#0B0B0C]/25 pointer-events-none" />
+
+        {/* Bottom-Left Headline + ZTTW Coin Pill CTA & Bottom-Right Progress Scrub Bars */}
+        <div className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1720px] mx-auto px-4 sm:px-7 lg:px-10 pb-12 sm:pb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-3 sm:space-y-4 max-w-2xl">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentSlide.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-2"
               >
-                Everyday style,{" "}
-                <em className="italic font-normal text-[#966830] dark:text-[#C89B62]">done right.</em>
-              </h1>
-
-              <p className="text-[15px] sm:text-base text-[#66625B] dark:text-[#A7A299] leading-[1.68] max-w-md">
-                Welcome to BTNX. Quality clothing, clean fits, and standout pieces made to keep you looking sharp wherever you go.
-              </p>
-
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-3 sm:gap-5 pt-2">
-                <button
-                  onClick={handleScrollToCollection}
-                  id="hero-explore-btn"
-                  className="min-h-[46px] sm:min-h-[48px] px-4 sm:px-8 py-3 sm:py-3.5 bg-[#141413] text-[#FAF9F7] hover:bg-[#2B2A28] dark:bg-[#F3F1EC] dark:text-[#141413] dark:hover:bg-[#E2DFD7] text-[11px] sm:text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.15em] transition-colors flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer rounded-sm"
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">
+                  {currentSlide.subtitle}
+                </p>
+                <h1
+                  id="hero-headline"
+                  className="font-display text-[clamp(2.25rem,6vw,4.75rem)] font-bold uppercase leading-[0.95] tracking-[-0.035em] text-[#F3F2EE]"
                 >
-                  <span>Explore Collection</span>
-                </button>
+                  {currentSlide.title}
+                </h1>
+              </motion.div>
+            </AnimatePresence>
 
-                <Link
-                  to="/shop"
-                  className="min-h-[46px] sm:min-h-[48px] px-4 sm:px-6 py-3 sm:py-3.5 border border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC] bg-white/75 dark:bg-[#191816] inline-flex items-center justify-center text-[11px] sm:text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.15em] text-[#141413] dark:text-[#F3F1EC] hover:text-[#966830] dark:hover:text-[#C89B62] transition-colors whitespace-nowrap shrink-0 rounded-sm"
-                >
-                  <span>Browse Catalog</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="pt-5 sm:pt-6 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-2 text-xs text-[#66625B] dark:text-[#A7A299]">
-              <span className="whitespace-nowrap">Osun Store · Nationwide Delivery</span>
-              <span className="font-mono text-[11px] text-[#966830] dark:text-[#C89B62] whitespace-nowrap">
-                Code: BTNX50
-              </span>
+            <div className="pt-1 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                id="hero-explore-btn"
+                onClick={handleInspectSlide}
+                className="cc-btn-light"
+              >
+                <span>SHOP LATEST</span>
+                <span className="cc-coin">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
             </div>
           </div>
 
-          {/* Right Studio Lookbook Slide Frame */}
-          <div className="lg:col-span-7">
-            <div
-              onMouseEnter={() => setIsPaused(true)}
-              onMouseLeave={() => setIsPaused(false)}
-              onTouchStart={(e) => {
-                touchStartX.current = e.touches[0].clientX;
-                setIsPaused(true);
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current !== null) {
-                  const delta = e.changedTouches[0].clientX - touchStartX.current;
-                  if (Math.abs(delta) > 40) {
-                    if (delta < 0) handleNext();
-                    else handlePrev();
-                  }
-                }
-                touchStartX.current = null;
-                setIsPaused(false);
-              }}
-              className="relative h-[360px] sm:h-[490px] lg:h-[600px] bg-[#F4F1EC] dark:bg-[#22211E] overflow-hidden rounded-sm group select-none"
-            >
-              <AnimatePresence initial={false} custom={direction}>
-                <motion.div
-                  key={currentSlide.id}
-                  custom={direction}
-                  variants={SLIDE_VARIANTS}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  onClick={handleInspectSlide}
-                  className="absolute inset-0 cursor-pointer will-change-transform"
-                >
-                  <GalleryImage
-                    src={currentSlide.image}
-                    fallbackSrc={currentSlide.productId ? LOCAL_PRODUCT_IMAGES[currentSlide.productId] : undefined}
-                    alt={currentSlide.alt}
-                    id="hero-bg-img"
-                    className="w-full h-full object-cover object-center"
-                  />
-                </motion.div>
-              </AnimatePresence>
-
-              {/* Full-height multi-stop eased scrim so fade has zero visible edge line */}
-              <div className="absolute inset-0 editorial-scrim-bottom pointer-events-none" />
-
-              {/* Flanking Minimal Edge Arrows */}
-              {totalSlides > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handlePrev();
-                    }}
-                    aria-label="Previous lookbook slide"
-                    className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#141413]/28 hover:bg-[#141413]/55 text-white border border-white/20 backdrop-blur-[4px] flex items-center justify-center transition-all duration-200 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4 stroke-[1.75]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleNext();
-                    }}
-                    aria-label="Next lookbook slide"
-                    className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[#141413]/28 hover:bg-[#141413]/55 text-white border border-white/20 backdrop-blur-[4px] flex items-center justify-center transition-all duration-200 cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4 stroke-[1.75]" />
-                  </button>
-                </>
-              )}
-
-              {/* Bottom Editorial Caption & Containerless Indicators */}
-              <div className="absolute inset-x-0 bottom-0 z-10 px-5 pt-4 pb-11 sm:p-7 flex items-end justify-between gap-4 pointer-events-none">
-                <button
-                  type="button"
-                  onClick={handleInspectSlide}
-                  className="text-left group/cap min-w-0 flex-1 sm:pr-28 cursor-pointer pointer-events-auto"
-                >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentSlide.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#E6C08A] font-medium drop-shadow-xs">
-                        {currentSlide.lookNumber} · {currentSlide.subtitle}
-                      </p>
-                      <p className="font-display text-xl sm:text-2xl text-white tracking-wide truncate mt-0.5 group-hover/cap:underline underline-offset-4 drop-shadow-xs">
-                        {currentSlide.title}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
-                </button>
-              </div>
-
-              {/* Bare Editorial Dots (No Container Box) */}
-              {totalSlides > 1 && (
-                <div
-                  className="absolute bottom-3.5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-7 sm:bottom-7 z-10 flex items-center gap-2"
-                  aria-label="Lookbook slide indicators"
-                >
-                  {slides.map((slide, idx) => (
+          {/* ZTTW Bottom-Right 4-Bar Progress Scrubs + Pause Button */}
+          {totalSlides > 1 && (
+            <div className="flex items-center gap-3 self-start sm:self-end">
+              <div className="flex items-center gap-2" role="group" aria-label="Hero slides">
+                {visibleSlides.map((slide, idx) => {
+                  const active = idx === safeIndex;
+                  return (
                     <button
                       key={slide.id}
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleGoTo(idx);
-                      }}
-                      aria-label={`View ${slide.lookNumber}`}
-                      aria-current={idx === activeIndex ? "true" : undefined}
-                      className="p-1 cursor-pointer flex items-center justify-center"
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={`Slide ${idx + 1}`}
+                      className="py-2 cursor-pointer"
                     >
-                      <span
-                        className={`block w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                          idx === activeIndex
-                            ? "bg-white scale-125"
-                            : "bg-white/40 hover:bg-white/75"
-                        }`}
-                      />
+                      <span className="block w-8 sm:w-10 h-[2.5px] rounded-full bg-white/30 overflow-hidden">
+                        <span
+                          className={`block h-full bg-white transition-all duration-500 ${
+                            active ? "w-full" : idx < safeIndex ? "w-full opacity-60" : "w-0"
+                          }`}
+                        />
+                      </span>
                     </button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsPaused((p) => !p)}
+                aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+              >
+                {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
+              </button>
             </div>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Exact ZTTW Tilted Brand Tape Marquee Overlapping the Hero/Sheet Seam */}
+      <div
+        id="hero-marquee-bar"
+        className="relative z-20 -mt-5 -mb-5 overflow-hidden py-3 pointer-events-auto cc-marquee-wrap"
+      >
+        <div className="w-[106%] -ml-[3%] -rotate-[1.35deg] bg-[#0B0B0C] border-y border-white/15 py-2.5 sm:py-3 shadow-xl">
+          <div className="cc-marquee-track items-center" style={{ ["--marquee-dur" as any]: "28s" }}>
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center shrink-0" aria-hidden={dup === 1}>
+                {TAPE_PHRASES.map((phrase, i) => (
+                  <span
+                    key={`${dup}-${i}`}
+                    className="inline-flex items-center font-display text-sm sm:text-base font-bold uppercase tracking-[-0.01em] text-[#F3F2EE] whitespace-nowrap"
+                  >
+                    <span className="px-4 sm:px-6">{phrase}</span>
+                    <span className="text-white/70 text-xs" aria-hidden="true">
+                      ✦
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
-
-        {/* Clean 3-Column Store Highlights Strip below the split */}
-        <div
-          id="hero-marquee-bar"
-          className="mt-8 sm:mt-10 pt-6 sm:pt-7 border-t border-[#E6E2DA] dark:border-[#2C2A26] grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6"
-        >
-          {GALLERY_INDEX_ITEMS.map((item) => (
-            <button
-              key={item.code}
-              type="button"
-              onClick={() => {
-                if (item.code === "01") {
-                  document.getElementById("new-arrivals")?.scrollIntoView({ behavior: "smooth" });
-                } else if (item.code === "02") {
-                  navigate("/shop");
-                } else {
-                  navigate("/promos");
-                }
-              }}
-              className="flex items-center gap-2.5 text-left group cursor-pointer min-w-0"
-            >
-              <span className="font-mono text-xs text-[#966830] dark:text-[#C89B62] tabular-nums shrink-0">
-                {item.code}.
-              </span>
-              <span className="text-[11px] sm:text-xs font-medium tracking-[0.06em] sm:tracking-[0.08em] text-[#141413] dark:text-[#F3F1EC] group-hover:text-[#966830] dark:group-hover:text-[#C89B62] transition-colors uppercase whitespace-nowrap truncate">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
-    </section>
+    </div>
   );
 }

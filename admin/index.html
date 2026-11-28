@@ -12,21 +12,17 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem("btnx_theme") || localStorage.getItem("btnx_theme_preference");
-          var isDark =
-            pref === "dark" ||
-            ((!pref || pref === "system") &&
-              window.matchMedia &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var pref = localStorage.getItem("btnx_theme_zttw");
+          var isDark = pref === "dark";
           var root = document.documentElement;
           if (isDark) {
             root.classList.add("dark");
             root.style.colorScheme = "dark";
-            root.style.backgroundColor = "#111110";
+            root.style.backgroundColor = "#0B0B0C";
           } else {
             root.classList.remove("dark");
             root.style.colorScheme = "light";
-            root.style.backgroundColor = "#FAF9F7";
+            root.style.backgroundColor = "#F3F2EE";
           }
         } catch (e) {}
       })();
@@ -34,11 +30,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700;1,800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,500..700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Karla:ital,wght@0,400..700;1,400&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] antialiased">
+  <body class="bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] antialiased">
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>

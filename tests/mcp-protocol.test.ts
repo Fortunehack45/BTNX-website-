@@ -268,7 +268,7 @@ describe("BTNX MCP Streamable HTTP & Protocol Compliance Suite", () => {
   });
 
   test("MCP Shopping Bag tools (add, get, update, clear) render BTNX Luxury Card by default and respect plainTextOnly", async () => {
-    const testSessionHeader = { "content-type": "application/json", "mcp-session-id": "mcp_sess_bagtest_99887766" };
+    const testSessionHeader = { "content-type": "application/json", "mcp-session-id": `mcp_sess_bagtest_${Date.now()}` };
 
     // 1. Add Purple Brooklyn (by garment name) to Bag — default should include htmlSnippet card
     const addCall = makeMockReqRes({

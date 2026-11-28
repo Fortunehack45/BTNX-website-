@@ -11,7 +11,7 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
-const STORAGE_KEY = "btnx_theme";
+const STORAGE_KEY = "btnx_theme_zttw";
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
@@ -21,7 +21,7 @@ function getSystemTheme(): ResolvedTheme {
 }
 
 function getInitialTheme(): ThemePreference {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "light";
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "system" || stored === "light" || stored === "dark") {
@@ -30,7 +30,7 @@ function getInitialTheme(): ThemePreference {
   } catch {
     // Ignore storage access errors
   }
-  return "system";
+  return "light";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -54,11 +54,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (resolvedTheme === "dark") {
       root.classList.add("dark");
       root.style.colorScheme = "dark";
-      root.style.backgroundColor = "#111110";
+      root.style.backgroundColor = "#0B0B0C";
     } else {
       root.classList.remove("dark");
       root.style.colorScheme = "light";
-      root.style.backgroundColor = "#FAF9F7";
+      root.style.backgroundColor = "#F3F2EE";
     }
     try {
       localStorage.setItem(STORAGE_KEY, theme);

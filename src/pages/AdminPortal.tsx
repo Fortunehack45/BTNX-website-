@@ -1686,40 +1686,40 @@ export default function AdminPortal() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] font-sans flex flex-col lg:flex-row transition-colors duration-200">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] font-sans flex flex-col lg:flex-row transition-colors duration-200">
       {/* Toast Notification Banner */}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[95] px-4 py-3 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] border border-[#E6E2DA]/20 shadow-lg flex items-center gap-2.5 text-xs font-medium">
-          <Check className="w-4 h-4 text-[#C89B62] dark:text-[#966830]" />
+        <div className="fixed bottom-5 right-5 z-[95] px-4 py-3 rounded-2xl cc-glass-drawer flex items-center gap-2.5 text-xs font-medium">
+          <Check className="w-4 h-4 text-[#FFCF00]" />
           <span>{toastMsg}</span>
         </div>
       )}
 
       {/* Left Sidebar (Desktop 260px) */}
-      <aside className="w-full lg:w-64 xl:w-72 bg-white dark:bg-[#191816] border-b lg:border-b-0 lg:border-r border-[#E6E2DA] dark:border-[#2C2A26] shrink-0 flex flex-col justify-between lg:min-h-screen lg:sticky lg:top-0">
+      <aside className="w-full lg:w-64 xl:w-72 bg-[#0B0B0C] text-[#F3F2EE] border-b lg:border-b-0 lg:border-r border-white/12 shrink-0 flex flex-col justify-between lg:min-h-screen lg:sticky lg:top-0">
         <div>
           {/* Brand Header */}
-          <div className="h-16 lg:h-[68px] px-5 border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between gap-3">
+          <div className="h-16 lg:h-[68px] px-5 border-b border-white/12 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <a
                 href="/"
-                className="text-[#141413] dark:text-[#F3F1EC] hover:opacity-80 transition-opacity"
+                className="text-[#F3F2EE] hover:opacity-80 transition-opacity"
                 title="BTNX Storefront"
               >
                 <BrandLogo className="h-6 w-auto" />
               </a>
-              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] border-l border-[#E6E2DA] dark:border-[#2C2A26] pl-3">
-                Admin Studio
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#FFCF00] border-l border-white/15 pl-3">
+                ADMIN STUDIO
               </span>
             </div>
 
             <a
               href="/"
-              className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1"
+              className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/70 hover:text-white inline-flex items-center gap-1"
               title="Back to Storefront"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline lg:hidden xl:inline">Store</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">STORE</span>
             </a>
           </div>
 
@@ -1733,10 +1733,10 @@ export default function AdminPortal() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs font-medium uppercase tracking-[0.13em] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-full font-mono text-[11px] uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isSelected
-                      ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413]"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] hover:bg-[#FAF9F7] dark:hover:bg-[#22211E]"
+                      ? "bg-[#F3F2EE] text-[#0B0B0C] font-bold"
+                      : "text-white/70 hover:text-white hover:bg-white/8"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -1746,9 +1746,7 @@ export default function AdminPortal() {
                   {item.badge !== undefined && (
                     <span
                       className={`font-mono text-[10px] tabular-nums ${
-                        isSelected
-                          ? "text-[#C89B62] dark:text-[#966830]"
-                          : "text-[#966830] dark:text-[#C89B62]"
+                        isSelected ? "text-[#0B0B0C]" : "text-[#FFCF00]"
                       }`}
                     >
                       {item.badge}
@@ -1761,12 +1759,12 @@ export default function AdminPortal() {
         </div>
 
         {/* Bottom Sidebar Controls: Theme Switcher & Store Links */}
-        <div className="hidden lg:flex flex-col gap-4 p-4 border-t border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#141413]">
+        <div className="hidden lg:flex flex-col gap-4 p-4 border-t border-white/12 bg-[#0B0B0C]">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-white/60">
               Appearance
             </span>
-            <div className="inline-flex items-center p-0.5 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816]">
+            <div className="inline-flex items-center p-0.5 rounded-full border border-white/20 bg-white/5">
               {(
                 [
                   { value: "system", icon: Monitor },
@@ -1781,10 +1779,8 @@ export default function AdminPortal() {
                     key={opt.value}
                     type="button"
                     onClick={() => setTheme(opt.value)}
-                    className={`w-7 h-7 flex items-center justify-center cursor-pointer ${
-                      active
-                        ? "bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413]"
-                        : "text-[#66625B] dark:text-[#A7A299]"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${
+                      active ? "bg-[#F3F2EE] text-[#0B0B0C]" : "text-white/60"
                     }`}
                     title={`${opt.value} mode`}
                   >

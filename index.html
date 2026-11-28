@@ -6,19 +6,17 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("btnx_theme");
-          var prefersDark =
-            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var isDark = saved === "dark" || ((saved === "system" || !saved) && prefersDark);
+          var saved = localStorage.getItem("btnx_theme_zttw");
+          var isDark = saved === "dark";
           var root = document.documentElement;
           if (isDark) {
             root.classList.add("dark");
             root.style.colorScheme = "dark";
-            root.style.backgroundColor = "#111110";
+            root.style.backgroundColor = "#0B0B0C";
           } else {
             root.classList.remove("dark");
             root.style.colorScheme = "light";
-            root.style.backgroundColor = "#FAF9F7";
+            root.style.backgroundColor = "#F3F2EE";
           }
         } catch (e) {}
       })();
@@ -26,19 +24,18 @@
     <style>
       html,
       body {
-        background-color: #FAF9F7;
-        color: #141413;
+        background-color: #F3F2EE;
+        color: #0B0B0C;
       }
       html.dark,
       html.dark body {
-        background-color: #111110 !important;
-        color: #F3F1EC !important;
+        background-color: #0B0B0C !important;
+        color: #F3F2EE !important;
         color-scheme: dark;
       }
     </style>
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#FAF9F7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0B0B0C" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
@@ -48,7 +45,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,600;1,700;1,800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,500..700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Karla:ital,wght@0,400..700;1,400&display=swap"
     />
     <title>BTNX — Fashion &amp; Everyday Clothing Store</title>
     <meta
@@ -104,7 +101,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#FAF9F7] text-[#141413] dark:bg-[#111110] dark:text-[#F3F1EC]">
+  <body class="bg-[#F3F2EE] text-[#0B0B0C] dark:bg-[#0B0B0C] dark:text-[#F3F2EE]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

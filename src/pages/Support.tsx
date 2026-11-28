@@ -1687,29 +1687,29 @@ export default function Support({
   // ============================================================================
   return (
     <section
-      className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-8 sm:pt-10 lg:pt-12 pb-24 lg:pb-16"
+      className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-24 lg:pb-16"
       id="customer-service-page"
     >
       <div className="w-full space-y-8">
-        {/* Top Breadcrumb & Editorial Header */}
-        <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        {/* ZTTW Header */}
+        <div className="border-b border-[#D8D5CD] dark:border-white/14 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/60">
               <a
                 href="/"
-                className="hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors"
+                className="hover:text-[#0B0B0C] dark:hover:text-[#F3F2EE] transition-colors"
               >
-                Storefront
+                STOREFRONT
               </a>
               <span>/</span>
-              <span className="text-[#966830] dark:text-[#C89B62] font-medium">
-                Client Care
+              <span className="text-[#0B0B0C] dark:text-[#F3F2EE] font-semibold">
+                SUPPORT &amp; FAQ
               </span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#141413] dark:text-[#F3F1EC]">
-              Client Care &amp; Support
+            <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[-0.035em] leading-none text-[#0B0B0C] dark:text-[#F3F2EE]">
+              SUPPORT
             </h1>
-            <p className="text-xs sm:text-sm text-[#66625B] dark:text-[#A7A299] max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-xl leading-relaxed">
               Open a conversation below to chat with our automated support desk or connect directly with a Human Specialist at our Osogbo, Osun hub.
             </p>
           </div>
@@ -1718,18 +1718,18 @@ export default function Support({
             <button
               type="button"
               onClick={() => setActivePicker(activePicker === "new_ticket" ? "none" : "new_ticket")}
-              className="h-9 px-4 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
+              className="h-10 px-5 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-xs font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>New Thread</span>
+              <span>NEW THREAD</span>
             </button>
 
             <a
               href="/track"
-              className="h-9 px-4 border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816] text-[#141413] dark:text-[#F3F1EC] hover:border-[#141413] dark:hover:border-[#F3F1EC] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="h-10 px-5 rounded-full border border-[#0B0B0C]/45 dark:border-white/30 hover:border-[#0B0B0C] dark:hover:border-white font-mono text-[11px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Track Order</span>
+              <span>TRACK ORDER</span>
             </a>
           </div>
         </div>

@@ -1,18 +1,20 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { CartItem, Order } from "../types";
 import {
   X,
   ShoppingBag,
-  Trash2,
   Plus,
   Minus,
   Check,
   ArrowRight,
   MessageCircle,
   ExternalLink,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
 import GalleryImage from "./GalleryImage";
 import WhatsAppCheckoutForm from "./WhatsAppCheckoutForm";
@@ -54,6 +56,7 @@ export default function CartDrawer({
   onRemoveVoucher,
 }: CartDrawerProps) {
   const [voucherInput, setVoucherInput] = useState("");
+  const [isPromoOpen, setIsPromoOpen] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<"cart" | "payment" | "success">("cart");
   const [orderId, setOrderId] = useState("");
   const [lastWhatsappUrl, setLastWhatsappUrl] = useState("");
@@ -68,7 +71,6 @@ export default function CartDrawer({
 
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
-  // Promo codes apply ONLY to full-price products
   const eligibleSubtotal = cart.reduce((sum, item) => {
     const hasExistingDiscount = Boolean(
       item.product.originalPrice && item.product.originalPrice > item.product.price
@@ -76,11 +78,6 @@ export default function CartDrawer({
     return hasExistingDiscount ? sum : sum + item.product.price * item.quantity;
   }, 0);
   const discountAmount = eligibleSubtotal * appliedDiscount;
-  const hasExcludedDiscountedItems =
-    appliedDiscount > 0 &&
-    cart.some(
-      (item) => Boolean(item.product.originalPrice && item.product.originalPrice > item.product.price)
-    );
   const shippingFee =
     cart.length === 0 ||
     subtotal >= 150000 ||
@@ -114,332 +111,345 @@ export default function CartDrawer({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 overflow-hidden">
+      <div className="fixed inset-0 z-[65] overflow-hidden">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           onClick={onClose}
-          className="absolute inset-0 bg-[#141413]/45 dark:bg-black/65 backdrop-blur-sm cursor-pointer"
+          className="fixed inset-0 bg-[#0B0B0C]/45 backdrop-blur-xs cursor-pointer"
         />
 
-        <div className="absolute inset-y-0 right-0 max-w-full flex pl-0 sm:pl-6">
-          <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "tween", duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="w-screen sm:max-w-md bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] sm:border-l border-[#E6E2DA] dark:border-[#2C2A26] flex flex-col h-full shadow-2xl"
-          >
-            {/* Header */}
-            <div className="px-6 py-5 m3-haze-bar border-b border-[#E6E2DA] dark:border-[#2C2A26] flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <h3 className="font-display text-2xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                  Shopping Bag
-                </h3>
-                <span className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] tabular-nums">
-                  ({totalCount})
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/bag"
-                  onClick={onClose}
-                  className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] underline"
-                >
-                  Full Page
-                </Link>
-                <button
-                  onClick={onClose}
-                  className="p-2 text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
-                  aria-label="Close bag"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+        <motion.aside
+          initial={{ x: "105%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "105%" }}
+          transition={{ type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed top-3 bottom-3 right-3 w-[calc(100vw-24px)] sm:w-[475px] rounded-[20px] cc-glass-drawer flex flex-col overflow-hidden z-10"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Shopping cart"
+        >
+          {/* Header */}
+          <div className="px-6 py-4.5 border-b border-white/12 flex items-center justify-between shrink-0">
+            <div className="flex items-baseline gap-2.5">
+              <h3 className="font-display text-2xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
+                CART
+              </h3>
+              <span className="font-mono text-xs text-white/60 tabular-nums">
+                ({totalCount})
+              </span>
             </div>
+            <div className="flex items-center gap-3">
+              <Link
+                to="/bag"
+                onClick={onClose}
+                className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/75 hover:text-white underline underline-offset-4"
+              >
+                CART PAGE
+              </Link>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-9 h-9 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                aria-label="Close cart"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
 
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <AnimatePresence mode="wait">
-                {checkoutStep === "success" ? (
-                  <motion.div
-                    key="success"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-white dark:bg-[#191816]"
-                  >
-                    <div className="w-12 h-12 bg-[#25D366]/15 border border-[#25D366] rounded-sm flex items-center justify-center mb-6">
-                      <Check className="w-5 h-5 text-[#15803D] dark:text-[#4ADE80]" />
-                    </div>
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <AnimatePresence mode="wait">
+              {checkoutStep === "success" ? (
+                <motion.div
+                  key="success"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex-1 flex flex-col items-center justify-center p-8 text-center"
+                >
+                  <div className="w-12 h-12 bg-[#25D366]/20 border border-[#25D366] rounded-full flex items-center justify-center mb-5">
+                    <Check className="w-5 h-5 text-[#4ADE80]" />
+                  </div>
 
-                    <span className="text-[11px] uppercase tracking-[0.18em] text-[#966830] dark:text-[#C89B62] font-medium mb-2">
-                      WhatsApp Concierge · {BTNX_WHATSAPP_DISPLAY}
-                    </span>
-                    <h4 className="font-display text-3xl font-medium text-[#141413] dark:text-[#F3F1EC] mb-3">
-                      Order Ready on WhatsApp
-                    </h4>
-                    <p className="font-mono text-xs text-[#66625B] dark:text-[#A7A299] mb-6">
-                      Reference: <strong className="text-[#141413] dark:text-[#F3F1EC]">#{orderId}</strong>
-                    </p>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFCF00] mb-2">
+                    WHATSAPP CONCIERGE · {BTNX_WHATSAPP_DISPLAY}
+                  </span>
+                  <h4 className="font-display text-3xl font-bold uppercase text-[#F3F2EE] mb-2">
+                    ORDER DISPATCHED
+                  </h4>
+                  <p className="font-mono text-xs text-white/70 mb-6">
+                    REF: <strong className="text-white">#{orderId}</strong>
+                  </p>
 
-                    {lastWhatsappUrl && (
-                      <a
-                        href={lastWhatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full max-w-xs py-3.5 mb-3 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] font-semibold text-xs uppercase tracking-[0.14em] rounded-sm transition-colors flex items-center justify-center gap-2"
-                      >
-                        <MessageCircle className="w-4 h-4 fill-current" />
-                        <span>Open WhatsApp Chat</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-
-                    <button
-                      onClick={handleSuccessClose}
-                      className="w-full max-w-xs py-3.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-xs font-medium uppercase tracking-[0.14em] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  {lastWhatsappUrl && (
+                    <a
+                      href={lastWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full max-w-xs py-3.5 mb-3 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display font-bold text-xs uppercase tracking-[0.08em] rounded-full transition-colors flex items-center justify-center gap-2"
                     >
-                      <span>Continue Browsing</span>
+                      <MessageCircle className="w-4 h-4 fill-current" />
+                      <span>OPEN WHATSAPP CHAT</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleSuccessClose}
+                    className="w-full max-w-xs cc-btn-light"
+                  >
+                    <span>CONTINUE SHOPPING</span>
+                    <span className="cc-coin">
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </motion.div>
-                ) : checkoutStep === "payment" ? (
-                  <motion.div
-                    key="payment"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 overflow-y-auto p-6 bg-white dark:bg-[#191816] space-y-5"
-                  >
+                    </span>
+                  </button>
+                </motion.div>
+              ) : checkoutStep === "payment" ? (
+                <motion.div
+                  key="payment"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex-1 overflow-y-auto p-6 bg-[#F3F2EE] text-[#0B0B0C] space-y-4"
+                >
+                  <div className="flex items-center justify-between border-b border-[#D8D5CD] pb-3.5">
                     <button
+                      type="button"
                       onClick={() => setCheckoutStep("cart")}
-                      className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
+                      className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#0B0B0C] underline underline-offset-4 cursor-pointer"
                     >
-                      ← Back to Bag
+                      ← BACK TO CART
                     </button>
+                    <span className="font-mono text-sm font-semibold text-[#0B0B0C] tabular-nums">
+                      {formatNaira(finalTotal)}
+                    </span>
+                  </div>
 
-                    <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] pb-4 flex items-baseline justify-between">
-                      <h4 className="font-display text-2xl font-medium text-[#141413] dark:text-[#F3F1EC]">
-                        Delivery Details
-                      </h4>
-                      <span className="font-mono text-sm font-semibold text-[#141413] dark:text-[#F3F1EC] tabular-nums">
-                        {formatNaira(finalTotal)}
-                      </span>
+                  <WhatsAppCheckoutForm
+                    cart={cart}
+                    subtotal={subtotal}
+                    discountAmount={discountAmount}
+                    appliedCode={appliedCode}
+                    shippingFee={shippingFee}
+                    finalTotal={finalTotal}
+                    currentUser={currentUser}
+                    userData={userData}
+                    compact
+                    onOpenAuth={onOpenAuth}
+                    onAddToast={onAddToast}
+                    onOrderCreated={handleOrderCreated}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="cart"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex-1 flex flex-col overflow-hidden"
+                >
+                  {/* Free Delivery Bar */}
+                  {cart.length > 0 && (
+                    <div className="px-6 py-3.5 border-b border-white/10">
+                      <div className="flex justify-between items-center font-mono text-[10px] uppercase tracking-[0.08em] mb-1.5">
+                        <span className="text-white/70">FREE NATIONWIDE DELIVERY</span>
+                        <span className="text-[#F3F2EE] tabular-nums">
+                          {subtotal >= 150000
+                            ? "UNLOCKED"
+                            : `${formatNaira(Math.max(0, 150000 - subtotal))} AWAY`}
+                        </span>
+                      </div>
+                      <div className="w-full h-1 bg-white/12 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#F3F2EE] transition-all duration-300"
+                          style={{ width: `${Math.min((subtotal / 150000) * 100, 100)}%` }}
+                        />
+                      </div>
                     </div>
+                  )}
 
-                    <WhatsAppCheckoutForm
-                      cart={cart}
-                      subtotal={subtotal}
-                      discountAmount={discountAmount}
-                      appliedCode={appliedCode}
-                      shippingFee={shippingFee}
-                      finalTotal={finalTotal}
-                      currentUser={currentUser}
-                      userData={userData}
-                      compact
-                      onOpenAuth={onOpenAuth}
-                      onAddToast={onAddToast}
-                      onOrderCreated={handleOrderCreated}
-                    />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="cart"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex-1 flex flex-col overflow-hidden"
-                  >
-                    {/* Free Packaging Progress */}
-                    {cart.length > 0 && (
-                      <div className="px-6 py-4 bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
-                        <div className="flex justify-between items-center text-[11px] mb-2">
-                          <span className="uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
-                            Free Nationwide Delivery
-                          </span>
-                          <span className="font-mono text-[#141413] dark:text-[#F3F1EC] tabular-nums">
-                            {subtotal >= 150000
-                              ? "Unlocked"
-                              : `${formatNaira(Math.max(0, 150000 - subtotal))} away`}
-                          </span>
-                        </div>
-                        <div className="w-full h-1 bg-[#F4F1EC] dark:bg-[#22211E] rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#141413] dark:bg-[#C89B62] transition-all duration-300"
-                            style={{ width: `${Math.min((subtotal / 150000) * 100, 100)}%` }}
+                  {/* Line Items */}
+                  <div className="flex-1 overflow-y-auto divide-y divide-white/10 px-6">
+                    {cart.map((item) => (
+                      <div
+                        key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
+                        className="py-5 flex gap-4"
+                      >
+                        <div className="w-20 h-20 bg-[#EFEBE3] rounded-lg shrink-0 overflow-hidden">
+                          <GalleryImage
+                            src={item.product.image}
+                            fallbackSrc={LOCAL_PRODUCT_IMAGES[item.product.id]}
+                            alt={item.product.name}
+                            className="w-full h-full object-cover"
                           />
                         </div>
-                      </div>
-                    )}
 
-                    {/* Bag Items */}
-                    <div className="flex-1 overflow-y-auto divide-y divide-[#E6E2DA] dark:divide-[#2C2A26] bg-white dark:bg-[#191816]">
-                      {cart.map((item) => (
-                        <div
-                          key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
-                          className="p-5 flex gap-4"
-                        >
-                          <div className="w-20 h-24 bg-[#F4F1EC] dark:bg-[#22211E] rounded-sm shrink-0 overflow-hidden">
-                            <GalleryImage
-                              src={item.product.image}
-                              alt={item.product.name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-
-                          <div className="flex-1 flex flex-col justify-between min-w-0">
-                            <div>
-                              <div className="flex items-baseline justify-between gap-2">
-                                <h4 className="text-sm font-medium text-[#141413] dark:text-[#F3F1EC] truncate">
-                                  {item.product.name}
-                                </h4>
-                                <span className="font-mono text-xs font-medium text-[#141413] dark:text-[#F3F1EC] tabular-nums shrink-0">
-                                  {formatNaira(item.product.price * item.quantity)}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-[#66625B] dark:text-[#A7A299] mt-1">
-                                Size {item.selectedSize || "M"} · {item.selectedColor || "Default"}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h4 className="font-display text-xs sm:text-[13px] font-bold uppercase text-[#F3F2EE] truncate">
+                                {item.product.name}
+                              </h4>
+                              <p className="font-mono text-[10px] uppercase text-white/60 mt-0.5">
+                                {item.selectedSize || "M"} · {item.selectedColor || "Default"}
                               </p>
                             </div>
+                            <span className="font-mono text-xs font-medium text-[#F3F2EE] tabular-nums shrink-0">
+                              {formatNaira(item.product.price * item.quantity)}
+                            </span>
+                          </div>
 
-                            <div className="flex items-center justify-between pt-2">
-                              <div className="flex items-center border border-[#E6E2DA] dark:border-[#2C2A26] bg-[#FAF9F7] dark:bg-[#22211E] rounded-sm">
-                                <button
-                                  onClick={() =>
-                                    onUpdateQuantity(
-                                      item.product.id,
-                                      item.selectedSize || "M",
-                                      item.selectedColor || "Default",
-                                      item.quantity - 1
-                                    )
-                                  }
-                                  className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
-                                  aria-label="Decrease quantity"
-                                >
-                                  <Minus className="w-3.5 h-3.5" />
-                                </button>
-                                <span className="px-2.5 font-mono text-xs tabular-nums text-[#141413] dark:text-[#F3F1EC]">
-                                  {item.quantity}
-                                </span>
-                                <button
-                                  onClick={() =>
-                                    onUpdateQuantity(
-                                      item.product.id,
-                                      item.selectedSize || "M",
-                                      item.selectedColor || "Default",
-                                      item.quantity + 1
-                                    )
-                                  }
-                                  className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] cursor-pointer"
-                                  aria-label="Increase quantity"
-                                >
-                                  <Plus className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
+                          <div className="flex items-center justify-between pt-3">
+                            <div className="inline-flex items-center h-9 rounded-full border border-white/25 px-1">
                               <button
+                                type="button"
                                 onClick={() =>
-                                  onRemoveItem(
+                                  onUpdateQuantity(
                                     item.product.id,
                                     item.selectedSize || "M",
-                                    item.selectedColor || "Default"
+                                    item.selectedColor || "Default",
+                                    item.quantity - 1
                                   )
                                 }
-                                className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#66625B] dark:text-[#A7A299] hover:text-rose-700 dark:hover:text-rose-400 cursor-pointer"
-                                aria-label="Remove item"
+                                className="w-7 h-7 flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
+                                aria-label="Decrease quantity"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="px-2.5 font-mono text-xs tabular-nums text-[#F3F2EE]">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateQuantity(
+                                    item.product.id,
+                                    item.selectedSize || "M",
+                                    item.selectedColor || "Default",
+                                    item.quantity + 1
+                                  )
+                                }
+                                className="w-7 h-7 flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
+                                aria-label="Increase quantity"
+                              >
+                                <Plus className="w-3 h-3" />
                               </button>
                             </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onRemoveItem(
+                                  item.product.id,
+                                  item.selectedSize || "M",
+                                  item.selectedColor || "Default"
+                                )
+                              }
+                              className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/60 hover:text-white underline underline-offset-4 cursor-pointer"
+                            >
+                              REMOVE
+                            </button>
                           </div>
                         </div>
-                      ))}
+                      </div>
+                    ))}
 
-                      {cart.length === 0 && (
-                        <div className="py-24 px-6 text-center">
-                          <ShoppingBag className="w-8 h-8 text-[#66625B] dark:text-[#A7A299] mx-auto mb-3 stroke-[1.25]" />
-                          <p className="font-display text-2xl text-[#141413] dark:text-[#F3F1EC] mb-1">
-                            Your bag is empty
-                          </p>
-                          <p className="text-xs text-[#66625B] dark:text-[#A7A299]">
-                            Add pieces from the shop to get started.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Footer Totals */}
-                    {cart.length > 0 && (
-                      <div className="border-t border-[#E6E2DA] dark:border-[#2C2A26] p-6 bg-[#FAF9F7] dark:bg-[#111110] space-y-4">
-                        <div className="flex border border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#22211E] rounded-sm overflow-hidden">
-                          <input
-                            type="text"
-                            placeholder="Voucher code (e.g. BTNX50)"
-                            value={voucherInput}
-                            onChange={(e) => setVoucherInput(e.target.value)}
-                            className="flex-1 px-3.5 py-2.5 text-xs font-mono uppercase text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none bg-transparent"
-                          />
-                          <button
-                            onClick={handleApplyClick}
-                            className="px-4 py-2.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[11px] font-medium uppercase tracking-[0.12em] transition-colors cursor-pointer"
-                          >
-                            Apply
-                          </button>
-                        </div>
-
-                        <div className="space-y-2 text-xs text-[#66625B] dark:text-[#A7A299]">
-                          <div className="flex justify-between">
-                            <span>Subtotal</span>
-                            <span className="font-mono text-[#141413] dark:text-[#F3F1EC] tabular-nums">
-                              {formatNaira(subtotal)}
-                            </span>
-                          </div>
-                          {appliedDiscount > 0 && (
-                            <>
-                              <div className="flex justify-between text-[#966830] dark:text-[#C89B62]">
-                                <span>Promo ({appliedCode || "50%"})</span>
-                                <span className="font-mono tabular-nums">
-                                  -{formatNaira(discountAmount)}
-                                </span>
-                              </div>
-                              {hasExcludedDiscountedItems && (
-                                <p className="text-[10px] text-[#8C877D] italic leading-tight">
-                                  * Discount applied only to full-price items. Already discounted pieces are excluded.
-                                </p>
-                              )}
-                            </>
-                          )}
-                          <div className="flex justify-between">
-                            <span>Nationwide Delivery</span>
-                            <span className="font-mono text-[#141413] dark:text-[#F3F1EC]">
-                              {shippingFee === 0 ? "Free" : formatNaira(shippingFee)}
-                            </span>
-                          </div>
-                          <div className="pt-2 border-t border-[#E6E2DA] dark:border-[#2C2A26] flex justify-between items-baseline text-[#141413] dark:text-[#F3F1EC]">
-                            <span className="font-medium text-sm">Total</span>
-                            <span className="font-mono text-lg font-medium tabular-nums">
-                              {formatNaira(finalTotal)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={handleCheckout}
-                          className="w-full py-4 bg-[#141413] dark:bg-[#F3F1EC] hover:bg-[#2B2A28] dark:hover:bg-[#E2DFD7] text-[#FAF9F7] dark:text-[#141413] text-xs font-medium uppercase tracking-[0.14em] rounded-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <MessageCircle className="w-4 h-4 text-[#25D366] dark:text-[#15803D]" />
-                          <span>Proceed to WhatsApp Checkout</span>
-                        </button>
+                    {cart.length === 0 && (
+                      <div className="py-24 text-center space-y-3">
+                        <ShoppingBag className="w-8 h-8 text-white/45 mx-auto stroke-[1.4]" />
+                        <p className="font-display text-2xl font-bold uppercase text-[#F3F2EE]">
+                          YOUR CART IS EMPTY
+                        </p>
+                        <p className="text-xs text-white/65">
+                          Explore the latest BTNX drops to fill your cart.
+                        </p>
                       </div>
                     )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        </div>
+                  </div>
+
+                  {/* Footer Totals */}
+                  {cart.length > 0 && (
+                    <div className="border-t border-white/12 p-6 space-y-4 shrink-0">
+                      {/* Collapsible Promo Code Row */}
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setIsPromoOpen((v) => !v)}
+                          className="w-full flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.08em] text-white/80 hover:text-white cursor-pointer"
+                        >
+                          <span>
+                            {appliedDiscount > 0
+                              ? `PROMO ACTIVE: ${appliedCode}`
+                              : "PROMO / VOUCHER CODE"}
+                          </span>
+                          {isPromoOpen ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+
+                        {isPromoOpen && (
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <input
+                              type="text"
+                              placeholder="ENTER CODE (E.G. BTNX50)"
+                              value={voucherInput}
+                              onChange={(e) => setVoucherInput(e.target.value)}
+                              className="flex-1 h-10 px-3.5 rounded-full bg-white/8 border border-white/20 font-mono text-xs uppercase text-[#F3F2EE] placeholder-white/45 outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleApplyClick}
+                              className="h-10 px-4 rounded-full bg-[#F3F2EE] text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.06em] cursor-pointer"
+                            >
+                              APPLY
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5 text-xs">
+                        {appliedDiscount > 0 && (
+                          <div className="flex justify-between font-mono text-[11px] text-[#FFCF00]">
+                            <span>DISCOUNT ({appliedCode})</span>
+                            <span>-{formatNaira(discountAmount)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between items-baseline pt-1">
+                          <span className="font-display text-xs font-bold uppercase tracking-[0.08em] text-[#F3F2EE]">
+                            SUBTOTAL
+                          </span>
+                          <span className="font-mono text-lg font-semibold text-[#F3F2EE] tabular-nums">
+                            {formatNaira(Math.max(0, subtotal - discountAmount))}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-white/60">
+                          Nationwide shipping ({shippingFee === 0 ? "Free" : formatNaira(shippingFee)}) &amp; WhatsApp confirmation at checkout.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleCheckout}
+                        className="w-full h-[52px] px-5 rounded-full bg-[#0B0B0C] hover:bg-black text-[#F3F2EE] border border-white/15 flex items-center justify-between font-display text-xs font-bold uppercase tracking-[0.08em] transition-all cursor-pointer"
+                      >
+                        <span>CHECK OUT</span>
+                        <span className="w-8 h-8 rounded-full bg-[#F3F2EE] text-[#0B0B0C] flex items-center justify-center shrink-0">
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </motion.aside>
       </div>
     </AnimatePresence>
   );

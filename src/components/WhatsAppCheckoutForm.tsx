@@ -328,30 +328,30 @@ export default function WhatsAppCheckoutForm({
 
   return (
     <form onSubmit={handleSubmitOrder} className="space-y-5">
-      {/* Luxury WhatsApp Concierge Banner */}
-      <div className="p-4 sm:p-5 bg-[#141413] dark:bg-[#111110] border border-[#2C2A26] text-[#FAF9F7] rounded-sm space-y-3">
+      {/* ZTTW Dark WhatsApp Concierge Banner */}
+      <div className="p-4 sm:p-5 bg-[#0B0B0C] border border-white/12 text-[#F3F2EE] rounded-2xl space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <BrandLogo className="h-4 w-auto text-[#FAF9F7]" />
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#25D366]/15 border border-[#25D366]/40 text-[#4ADE80] text-[10px] font-mono uppercase tracking-[0.12em] rounded-xs shrink-0">
+          <BrandLogo className="h-5 w-auto text-[#F3F2EE]" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#25D366]/18 border border-[#25D366]/40 text-[#4ADE80] text-[10px] font-mono uppercase tracking-[0.1em] rounded-full shrink-0">
             <MessageCircle className="w-3 h-3" />
-            WhatsApp Checkout
+            WHATSAPP CHECKOUT
           </span>
         </div>
-        <p className="text-xs text-[#D5D0C5] leading-relaxed">
+        <p className="text-xs text-white/75 leading-relaxed">
           Enter your delivery details below and click submit. You will be redirected directly to our official WhatsApp Payment Desk (
-          <strong className="font-mono text-[#FAF9F7]">{BTNX_WHATSAPP_DISPLAY}</strong>) with your product links, sizes, and full delivery summary pre-filled.
+          <strong className="font-mono text-[#F3F2EE]">{BTNX_WHATSAPP_DISPLAY}</strong>) with your product links, sizes, and full delivery summary pre-filled.
         </p>
       </div>
 
       {/* Smart 1-Click Autofill Bar */}
-      <div className="p-3.5 bg-[#FAF9F7] dark:bg-[#22211E] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-sm flex flex-wrap items-center justify-between gap-2.5">
+      <div className="p-3.5 bg-[#EFEBE3] dark:bg-white/6 border border-[#D8D5CD] dark:border-white/12 rounded-2xl flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-[#966830] dark:text-[#C89B62] shrink-0" />
+          <Sparkles className="w-4 h-4 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0" />
           <div className="min-w-0">
-            <span className="text-[11px] font-semibold text-[#141413] dark:text-[#F3F1EC] block">
-              Instant Checkout Autofill
+            <span className="font-display text-xs font-bold uppercase text-[#0B0B0C] dark:text-[#F3F2EE] block">
+              INSTANT CHECKOUT AUTOFILL
             </span>
-            <span className="text-[10px] text-[#66625B] dark:text-[#A7A299] block truncate">
+            <span className="text-[11px] text-[#62605B] dark:text-white/65 block truncate">
               {autofillAppliedBadge
                 ? `✓ ${autofillAppliedBadge}`
                 : hasSavedProfile
@@ -365,9 +365,9 @@ export default function WhatsAppCheckoutForm({
           <button
             type="button"
             onClick={() => applySmartAutofill(true)}
-            className="min-h-[34px] px-3 py-1.5 bg-[#141413] dark:bg-[#F3F1EC] text-[#FAF9F7] dark:text-[#141413] text-[10px] font-mono uppercase tracking-[0.12em] font-semibold rounded-xs inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+            className="min-h-[34px] px-3.5 py-1.5 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-mono uppercase tracking-[0.1em] font-semibold rounded-full inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
           >
-            <Sparkles className="w-3 h-3 text-[#C89B62] dark:text-[#966830]" />
+            <Sparkles className="w-3 h-3 text-[#FFCF00] dark:text-[#0B0B0C]" />
             <span>{hasSavedProfile ? "Autofill Details" : "Sign In & Autofill"}</span>
           </button>
         </div>
@@ -570,10 +570,10 @@ export default function WhatsAppCheckoutForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full min-h-[50px] py-3.5 px-5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B141A] font-semibold text-xs uppercase tracking-[0.14em] rounded-sm transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-sm disabled:opacity-60"
+        className="w-full min-h-[52px] py-3.5 px-5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display font-bold text-xs uppercase tracking-[0.08em] rounded-full transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-sm disabled:opacity-60"
       >
         <MessageCircle className="w-4 h-4 fill-current" />
-        <span>Submit &amp; Pay on WhatsApp ({formatNaira(finalTotal)})</span>
+        <span>SUBMIT &amp; PAY ON WHATSAPP ({formatNaira(finalTotal)})</span>
       </button>
 
       <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] text-center">

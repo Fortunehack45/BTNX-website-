@@ -334,27 +334,27 @@ export default function TrackOrder({
     : 25;
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] pb-20 lg:pb-16">
-      {/* Slim Editorial Header & Search Bar */}
-      <div className="border-b border-[#E6E2DA] dark:border-[#2C2A26] bg-white dark:bg-[#191816]">
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-8 pb-8 sm:pt-10 sm:pb-10 lg:pt-12 lg:pb-12">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] pb-20 lg:pb-16">
+      {/* ZTTW Header & Search Bar */}
+      <div className="border-b border-[#D8D5CD] dark:border-white/14 bg-[#F3F2EE] dark:bg-[#0B0B0C]">
+        <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 sm:pt-10 sm:pb-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-1.5">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62] font-medium">
-                Osun Dispatch · Nationwide Courier
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60">
+                OSUN DISPATCH · NATIONWIDE COURIER
               </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[#141413] dark:text-[#F3F1EC]">
-                {selectedOrder ? `Shipment #${selectedOrder.id}` : "Order Tracking"}
+              <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[-0.035em] leading-none">
+                {selectedOrder ? `ORDER #${selectedOrder.id}` : "TRACK ORDER"}
               </h1>
             </div>
 
             <div className="w-full lg:w-auto lg:min-w-[420px]">
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex items-center border-b border-[#141413] dark:border-[#F3F1EC] pb-1.5 gap-2"
+                className="flex items-center rounded-full border border-[#0B0B0C]/45 dark:border-white/30 px-4 py-2 gap-2"
                 id="order-tracking-lookup-form"
               >
-                <Search className="w-3.5 h-3.5 text-[#66625B] dark:text-[#A7A299] shrink-0" />
+                <Search className="w-4 h-4 opacity-60 shrink-0" />
                 <input
                   type="text"
                   value={searchInput}
@@ -364,9 +364,9 @@ export default function TrackOrder({
                       setSearchParams({}, { replace: true });
                     }
                   }}
-                  placeholder="Search by Order ID, tracking code, or item..."
+                  placeholder="SEARCH BY ORDER ID (E.G. BX-...) OR ITEM"
                   aria-label="Search orders by ID, tracking code, or item"
-                  className="w-full bg-transparent text-xs sm:text-sm text-[#141413] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none py-1"
+                  className="w-full bg-transparent font-mono text-xs uppercase placeholder:opacity-60 outline-none py-1"
                 />
                 {searchInput && (
                   <button

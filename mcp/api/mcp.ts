@@ -442,12 +442,15 @@ function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: 
   <meta name="twitter:description" content="${formatNaira(product.price)} &middot; ${escapeHtml(product.category || 'Luxury Garment')}." />
   <meta name="twitter:image" content="${escapeHtml(publicImageUrl)}" />
   <link rel="image_src" href="${escapeHtml(publicImageUrl)}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #FAF9F7;
-      color: #141413;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #F3F2EE;
+      color: #0B0B0C;
+      font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif;
       padding: 16px;
       display: flex;
       justify-content: center;
@@ -455,33 +458,35 @@ function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: 
       min-height: 100vh;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111110; color: #F3F1EC; }
-      .btnx-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
-      .btnx-chip { background: #262420 !important; border-color: #38342E !important; color: #C89B62 !important; }
-      .btnx-border { border-color: #2C2A26 !important; }
-      .btnx-muted { color: #A7A299 !important; }
-      .btnx-hero-btn { background-color: #C89B62 !important; color: #111110 !important; }
-      .logo-wrap { color: #FAF9F7 !important; }
+      body { background-color: #0B0B0C; color: #F3F2EE; }
+      .btnx-card { background-color: #161618 !important; border-color: rgba(255,255,255,0.14) !important; color: #F3F2EE !important; }
+      .btnx-chip { background: #222226 !important; border-color: rgba(255,255,255,0.16) !important; color: #FFCF00 !important; }
+      .btnx-border { border-color: rgba(255,255,255,0.14) !important; }
+      .btnx-muted { color: rgba(243,242,238,0.68) !important; }
+      .btnx-hero-btn { background-color: #F3F2EE !important; color: #0B0B0C !important; }
+      .logo-wrap { color: #F3F2EE !important; }
     }
     .logo-wrap {
       display: inline-block;
       height: 24px;
       width: auto;
-      color: #141413;
+      color: #0B0B0C;
     }
     .btnx-card {
-      background-color: #FFFFFF;
-      border: 1px solid #E6E2DA;
+      background-color: #F3F2EE;
+      border: 1px solid #D8D5CD;
       width: 100%;
       max-width: 440px;
-      border-radius: 4px;
+      border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12);
+      box-shadow: 0 20px 50px -12px rgba(11,11,12,0.18);
     }
     .img-wrap {
       width: 100%;
-      height: 380px;
-      background: #EFECE6;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      max-height: 390px;
+      background: #EFEBE3;
       position: relative;
       overflow: hidden;
     }
@@ -495,32 +500,35 @@ function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: 
       position: absolute;
       top: 14px;
       left: 14px;
-      background: rgba(17,17,16,0.85);
-      backdrop-filter: blur(8px);
-      color: #F3F1EC;
+      background: #0B0B0C;
+      color: #F3F2EE;
+      font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
+      font-weight: 600;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       padding: 5px 10px;
       border-radius: 2px;
     }
     .content {
-      padding: 22px 20px;
+      padding: 20px;
     }
     .brand-tag {
+      font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #966830;
-      font-weight: 700;
+      color: #62605B;
+      font-weight: 600;
       margin-bottom: 6px;
     }
     .title {
-      font-size: 20px;
+      font-family: "DM Sans", sans-serif;
+      font-size: 22px;
       font-weight: 700;
-      letter-spacing: -0.01em;
-      line-height: 1.25;
+      text-transform: uppercase;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
       margin-bottom: 8px;
     }
     .price-row {
@@ -528,49 +536,51 @@ function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: 
       align-items: baseline;
       gap: 10px;
       margin-bottom: 14px;
+      font-family: "IBM Plex Mono", monospace;
     }
     .price-current {
-      font-size: 22px;
-      font-weight: 800;
-      color: #141413;
+      font-size: 18px;
+      font-weight: 600;
+      color: #0B0B0C;
     }
     @media (prefers-color-scheme: dark) {
-      .price-current { color: #F3F1EC; }
+      .price-current { color: #F3F2EE; }
     }
     .price-original {
-      font-size: 14px;
+      font-size: 13px;
       text-decoration: line-through;
-      color: #8C887B;
+      color: #7A7872;
     }
     .discount-pill {
-      background: #FAF0E4;
-      color: #966830;
-      font-size: 11px;
-      font-weight: 700;
+      background: #0B0B0C;
+      color: #FFCF00;
+      font-size: 10px;
+      font-weight: 600;
       padding: 2px 7px;
       border-radius: 2px;
     }
     .desc {
       font-size: 12.5px;
       line-height: 1.55;
-      color: #66625B;
-      margin-bottom: 18px;
+      color: #62605B;
+      margin-bottom: 16px;
     }
     .specs-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       padding-top: 14px;
-      border-top: 1px solid #E6E2DA;
+      border-top: 1px solid #D8D5CD;
     }
     .spec-item {
       font-size: 11px;
     }
     .spec-label {
+      font-family: "IBM Plex Mono", monospace;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #8C887B;
+      letter-spacing: 0.08em;
+      color: #7A7872;
       font-size: 9.5px;
       margin-bottom: 2px;
     }
@@ -581,15 +591,16 @@ function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: 
       display: block;
       width: 100%;
       text-align: center;
-      background: #141413;
-      color: #FAF9F7;
+      background: #0B0B0C;
+      color: #F3F2EE;
       text-decoration: none;
+      font-family: "DM Sans", sans-serif;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       padding: 13px;
-      border-radius: 2px;
+      border-radius: 999px;
       transition: opacity 0.2s;
     }
     .cta-btn:hover {
@@ -682,12 +693,15 @@ function renderInvoiceHtml(order: any, host: string, preloadedItemImages?: Recor
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Invoice #${escapeHtml(order.id)} &middot; BTNX Atelier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #FAF9F7;
-      color: #141413;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #F3F2EE;
+      color: #0B0B0C;
+      font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif;
       padding: 20px;
       display: flex;
       justify-content: center;
@@ -695,27 +709,27 @@ function renderInvoiceHtml(order: any, host: string, preloadedItemImages?: Recor
       min-height: 100vh;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111110; color: #F3F1EC; }
-      .invoice-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
-      .btnx-border { border-color: #2C2A26 !important; }
-      .meta-box { background-color: #141413 !important; border-color: #2C2A26 !important; }
-      .logo-wrap { color: #FAF9F7 !important; }
+      body { background-color: #0B0B0C; color: #F3F2EE; }
+      .invoice-card { background-color: #161618 !important; border-color: rgba(255,255,255,0.14) !important; color: #F3F2EE !important; }
+      .btnx-border { border-color: rgba(255,255,255,0.14) !important; }
+      .meta-box { background-color: rgba(255,255,255,0.05) !important; border-color: rgba(255,255,255,0.12) !important; }
+      .logo-wrap { color: #F3F2EE !important; }
     }
     .logo-wrap {
       display: inline-block;
       height: 28px;
       width: auto;
       max-width: 90px;
-      color: #141413;
+      color: #0B0B0C;
     }
     .invoice-card {
-      background-color: #FFFFFF;
-      border: 1px solid #E6E2DA;
+      background-color: #F3F2EE;
+      border: 1px solid #D8D5CD;
       width: 100%;
       max-width: 500px;
-      border-radius: 4px;
-      padding: 30px 26px;
-      box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px -12px rgba(11,11,12,0.16);
     }
   </style>
 </head>
@@ -832,12 +846,15 @@ function renderTrackingStepperHtml(order: any, host: string): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tracking #${escapeHtml(order.id)} &middot; BTNX Express</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #FAF9F7;
-      color: #141413;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #F3F2EE;
+      color: #0B0B0C;
+      font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif;
       padding: 20px;
       display: flex;
       justify-content: center;
@@ -845,27 +862,27 @@ function renderTrackingStepperHtml(order: any, host: string): string {
       min-height: 100vh;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111110; color: #F3F1EC; }
-      .track-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
-      .btnx-border { border-color: #2C2A26 !important; }
-      .meta-box { background-color: #141413 !important; border-color: #2C2A26 !important; }
-      .logo-wrap { color: #FAF9F7 !important; }
+      body { background-color: #0B0B0C; color: #F3F2EE; }
+      .track-card { background-color: #161618 !important; border-color: rgba(255,255,255,0.14) !important; color: #F3F2EE !important; }
+      .btnx-border { border-color: rgba(255,255,255,0.14) !important; }
+      .meta-box { background-color: rgba(255,255,255,0.05) !important; border-color: rgba(255,255,255,0.12) !important; }
+      .logo-wrap { color: #F3F2EE !important; }
     }
     .logo-wrap {
       display: inline-block;
       height: 24px;
       width: auto;
       max-width: 80px;
-      color: #141413;
+      color: #0B0B0C;
     }
     .track-card {
-      background-color: #FFFFFF;
-      border: 1px solid #E6E2DA;
+      background-color: #F3F2EE;
+      border: 1px solid #D8D5CD;
       width: 100%;
       max-width: 480px;
-      border-radius: 4px;
+      border-radius: 20px;
       padding: 28px 24px;
-      box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12);
+      box-shadow: 0 20px 50px -12px rgba(11,11,12,0.16);
     }
   </style>
 </head>
@@ -954,18 +971,21 @@ function renderBagCardHtml(bagData: any, host: string, preloadedItemImages?: Rec
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Shopping Bag (${totalQty}) &middot; BTNX Atelier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background-color: #FAF9F7; color: #141413; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    body { background-color: #F3F2EE; color: #0B0B0C; font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111110; color: #F3F1EC; }
-      .bag-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
-      .btnx-border { border-color: #2C2A26 !important; }
-      .logo-wrap { color: #FAF9F7 !important; }
-      .secondary-btn { background-color: #22211E !important; color: #F3F1EC !important; border-color: #2C2A26 !important; }
+      body { background-color: #0B0B0C; color: #F3F2EE; }
+      .bag-card { background-color: #161618 !important; border-color: rgba(255,255,255,0.14) !important; color: #F3F2EE !important; }
+      .btnx-border { border-color: rgba(255,255,255,0.14) !important; }
+      .logo-wrap { color: #F3F2EE !important; }
+      .secondary-btn { background-color: #F3F2EE !important; color: #0B0B0C !important; border-color: #F3F2EE !important; }
     }
-    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #141413; }
-    .bag-card { background-color: #FFFFFF; border: 1px solid #E6E2DA; width: 100%; max-width: 500px; border-radius: 4px; padding: 26px 24px; box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12); }
+    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #0B0B0C; }
+    .bag-card { background-color: #F3F2EE; border: 1px solid #D8D5CD; width: 100%; max-width: 500px; border-radius: 20px; padding: 26px 24px; box-shadow: 0 20px 50px -12px rgba(11,11,12,0.16); }
   </style>
 </head>
 <body>
@@ -1070,20 +1090,23 @@ function renderOrdersOverviewCardHtml(orders: any[], customerLabel: string, host
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Client Orders &amp; Receipts &middot; BTNX Atelier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background-color: #FAF9F7; color: #141413; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    body { background-color: #F3F2EE; color: #0B0B0C; font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #111110; color: #F3F1EC; }
-      .orders-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
-      .order-row { background-color: #141413 !important; }
-      .btnx-border { border-color: #2C2A26 !important; }
-      .status-pill { background-color: #2C2318 !important; color: #C89B62 !important; }
-      .primary-action { background-color: #C89B62 !important; color: #111110 !important; }
-      .logo-wrap { color: #FAF9F7 !important; }
+      body { background-color: #0B0B0C; color: #F3F2EE; }
+      .orders-card { background-color: #161618 !important; border-color: rgba(255,255,255,0.14) !important; color: #F3F2EE !important; }
+      .order-row { background-color: rgba(255,255,255,0.04) !important; }
+      .btnx-border { border-color: rgba(255,255,255,0.14) !important; }
+      .status-pill { background-color: rgba(255,207,0,0.15) !important; color: #FFCF00 !important; }
+      .primary-action { background-color: #F3F2EE !important; color: #0B0B0C !important; }
+      .logo-wrap { color: #F3F2EE !important; }
     }
-    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #141413; }
-    .orders-card { background-color: #FFFFFF; border: 1px solid #E6E2DA; width: 100%; max-width: 520px; border-radius: 4px; padding: 26px 22px; box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12); }
+    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #0B0B0C; }
+    .orders-card { background-color: #F3F2EE; border: 1px solid #D8D5CD; width: 100%; max-width: 520px; border-radius: 20px; padding: 26px 22px; box-shadow: 0 20px 50px -12px rgba(11,11,12,0.16); }
   </style>
 </head>
 <body>
@@ -5861,14 +5884,17 @@ function renderOAuthAuthorizePage(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>BTNX Atelier &middot; Account Authorization</title>
+  <title>BTNX &middot; Account Authorization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Karla:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html {
       font-size: 15px;
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
-      background-color: #111110;
+      background-color: #0B0B0C;
       width: 100%;
       min-height: 100%;
     }
@@ -5876,9 +5902,9 @@ function renderOAuthAuthorizePage(params: {
       width: 100%;
       min-height: 100vh;
       min-height: -webkit-fill-available;
-      background-color: #111110;
-      color: #F3F1EC;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background-color: #0B0B0C;
+      color: #F3F2EE;
+      font-family: "Karla", -apple-system, BlinkMacSystemFont, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -5891,15 +5917,17 @@ function renderOAuthAuthorizePage(params: {
     }
     .auth-container {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       margin: 0 auto;
     }
     .auth-card {
-      background-color: #181715;
-      border: 1px solid #2C2A26;
-      border-radius: 8px;
-      padding: 24px 20px;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+      background: rgba(24, 24, 27, 0.88);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
       width: 100%;
     }
     @media (max-width: 440px) {
@@ -5907,65 +5935,66 @@ function renderOAuthAuthorizePage(params: {
         padding: 16px 10px 36px;
       }
       .auth-card {
-        padding: 20px 14px;
-        border-radius: 6px;
+        padding: 22px 16px;
+        border-radius: 20px;
       }
     }
     .brand-logo-wrap {
       display: flex;
       justify-content: center;
       align-items: center;
-      margin: 0 auto 10px auto;
-      color: #C89B62;
-      height: 38px;
+      margin: 0 auto 12px auto;
+      color: #F3F2EE;
+      height: 36px;
       width: 100%;
       max-width: 130px;
     }
     .brand-logo-wrap svg {
-      height: 38px;
+      height: 36px;
       width: auto;
       max-width: 100%;
-      fill: #C89B62;
+      fill: #F3F2EE;
       display: block;
     }
     .brand-sub {
+      font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #C89B62;
+      color: #FFCF00;
       text-align: center;
-      font-weight: 700;
+      font-weight: 600;
       margin-bottom: 8px;
     }
     .desc {
-      font-size: 12px;
+      font-size: 12.5px;
       line-height: 1.45;
-      color: #A7A299;
+      color: rgba(243, 242, 238, 0.72);
       text-align: center;
       margin-bottom: 16px;
       padding-bottom: 14px;
-      border-bottom: 1px solid #2C2A26;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     }
     .error-banner {
-      background: rgba(220, 38, 38, 0.14);
+      background: rgba(220, 38, 38, 0.16);
       border: 1px solid rgba(239, 68, 68, 0.5);
       color: #fca5a5;
       padding: 10px 14px;
       font-size: 12px;
       margin-bottom: 16px;
       text-align: center;
-      border-radius: 6px;
+      border-radius: 12px;
       line-height: 1.45;
       word-break: break-word;
     }
     .auth-tabs {
       display: flex;
-      background: #111110;
-      border: 1px solid #2C2A26;
-      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
       padding: 3px;
-      margin-bottom: 16px;
-      gap: 3px;
+      margin-bottom: 18px;
+      gap: 4px;
       width: 100%;
     }
     .auth-tab-btn {
@@ -5973,12 +6002,13 @@ function renderOAuthAuthorizePage(params: {
       min-height: 38px;
       background: transparent;
       border: none;
-      color: #8C887B;
+      color: rgba(243, 242, 238, 0.65);
+      font-family: "IBM Plex Mono", monospace;
       font-size: 10.5px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      border-radius: 4px;
+      border-radius: 999px;
       cursor: pointer;
       transition: all 0.15s ease;
       display: flex;
@@ -5988,9 +6018,8 @@ function renderOAuthAuthorizePage(params: {
       white-space: nowrap;
     }
     .auth-tab-btn.active {
-      background: #24221E;
-      color: #C89B62;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      background: #F3F2EE;
+      color: #0B0B0C;
     }
     .form-panel {
       display: none;
@@ -6004,71 +6033,73 @@ function renderOAuthAuthorizePage(params: {
     }
     label {
       display: block;
+      font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: #A7A299;
+      letter-spacing: 0.1em;
+      color: rgba(243, 242, 238, 0.72);
       margin-bottom: 6px;
-      font-weight: 700;
+      font-weight: 600;
     }
     input {
       width: 100%;
       height: 46px;
-      background: #121110;
-      border: 1px solid #2C2A26;
-      color: #F3F1EC;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #F3F2EE;
       padding: 0 14px;
-      font-size: 16px !important; /* CRITICAL: 16px prevents iOS Safari from auto-zooming */
+      font-size: 16px !important;
       outline: none;
       transition: border-color 0.2s;
-      border-radius: 4px;
+      border-radius: 12px;
       -webkit-appearance: none;
       appearance: none;
       font-family: inherit;
     }
     input:focus {
-      border-color: #C89B62;
-      box-shadow: 0 0 0 1px #C89B62;
+      border-color: #F3F2EE;
     }
     .btn-submit {
       width: 100%;
-      min-height: 46px;
-      background: #C89B62;
-      color: #111110;
-      font-size: 11.5px;
+      min-height: 48px;
+      background: #F3F2EE;
+      color: #0B0B0C;
+      font-family: "DM Sans", sans-serif;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.08em;
       border: none;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 14px;
-      transition: filter 0.2s;
+      padding: 10px 16px;
+      transition: opacity 0.2s;
       margin-top: 8px;
     }
     .btn-submit:hover {
-      filter: brightness(1.1);
+      opacity: 0.92;
     }
     .btn-google {
       width: 100%;
       min-height: 46px;
       background: #FFFFFF;
-      color: #1F1F1F;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      border: 1px solid #747775;
-      border-radius: 4px;
+      color: #0B0B0C;
+      font-family: "DM Sans", sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
       cursor: pointer;
       margin-bottom: 14px;
-      transition: background-color 0.2s;
     }
     .btn-google:hover {
       background: #F8F9FA;

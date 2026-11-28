@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -15,6 +15,7 @@ interface CustomSelectProps {
   ariaLabel?: string;
   className?: string;
   size?: "sm" | "md";
+  pill?: boolean;
 }
 
 export default function CustomSelect({
@@ -25,6 +26,7 @@ export default function CustomSelect({
   ariaLabel,
   className = "",
   size = "md",
+  pill = false,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +50,12 @@ export default function CustomSelect({
 
   const selectedOption = options.find((opt) => opt.value === value) || options[0];
 
-  const heightClass = size === "sm" ? "min-h-[32px] h-8 px-2.5 text-[11px]" : "min-h-[40px] px-3.5 text-xs";
+  const heightClass =
+    size === "sm"
+      ? "min-h-[34px] h-8.5 px-3 text-[11px]"
+      : "min-h-[42px] px-4 text-[11.5px]";
+
+  const radiusClass = pill ? "rounded-full" : "rounded-md";
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -58,19 +65,19 @@ export default function CustomSelect({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel || prefix || "Select option"}
-        className={`w-full ${heightClass} bg-white dark:bg-[#191816] border rounded-sm flex items-center justify-between gap-2 font-medium text-[#141413] dark:text-[#F3F1EC] transition-colors cursor-pointer ${
+        className={`w-full ${heightClass} ${radiusClass} bg-transparent border flex items-center justify-between gap-2.5 font-mono uppercase tracking-[0.04em] text-[#0B0B0C] dark:text-[#F3F2EE] transition-colors cursor-pointer ${
           isOpen
-            ? "border-[#141413] dark:border-[#F3F1EC]"
-            : "border-[#E6E2DA] dark:border-[#2C2A26] hover:border-[#141413] dark:hover:border-[#F3F1EC]"
+            ? "border-[#0B0B0C] dark:border-[#F3F2EE]"
+            : "border-[#0B0B0C]/45 dark:border-white/25 hover:border-[#0B0B0C] dark:hover:border-[#F3F2EE]"
         }`}
       >
         <span className="truncate">
-          {prefix && <span className="text-[#66625B] dark:text-[#A7A299] font-normal mr-1">{prefix}:</span>}
+          {prefix && <span className="opacity-60 mr-1.5">{prefix}:</span>}
           <span>{selectedOption?.label}</span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#66625B] dark:text-[#A7A299] shrink-0 transition-transform duration-150 ${
-            isOpen ? "rotate-180 text-[#141413] dark:text-[#F3F1EC]" : ""
+          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+            isOpen ? "rotate-180" : ""
           }`}
         />
       </button>
@@ -83,7 +90,7 @@ export default function CustomSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.985 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 right-0 mt-1.5 m3-haze-surface border border-[#E6E2DA]/90 dark:border-[#2C2A26]/90 rounded-md p-1.5 z-50 max-h-60 overflow-y-auto space-y-0.5"
+            className="absolute left-0 right-0 mt-1.5 rounded-2xl cc-glass-drawer p-1.5 z-50 max-h-60 overflow-y-auto space-y-0.5 min-w-[190px]"
           >
             {options.map((opt) => {
               const isSelected = opt.value === value;
@@ -97,14 +104,14 @@ export default function CustomSelect({
                     onChange(opt.value);
                     setIsOpen(false);
                   }}
-                  className={`w-full min-h-[40px] px-3 py-2 text-left text-xs rounded-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  className={`w-full min-h-[38px] px-3 py-2 text-left font-mono text-[11px] uppercase tracking-[0.04em] rounded-xl flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[#141413]/[0.06] dark:bg-white/[0.08] text-[#141413] dark:text-[#F3F1EC] font-semibold"
-                      : "text-[#66625B] dark:text-[#A7A299] hover:bg-[#141413]/[0.04] dark:hover:bg-white/[0.05] hover:text-[#141413] dark:hover:text-[#F3F1EC]"
+                      ? "bg-white/16 text-[#F3F2EE] font-semibold"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#966830] dark:text-[#C89B62] shrink-0" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[#FFCF00] shrink-0" />}
                 </button>
               );
             })}

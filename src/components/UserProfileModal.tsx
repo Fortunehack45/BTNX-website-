@@ -569,31 +569,30 @@ export default function UserProfileModal({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
-      className="fixed inset-x-0 top-0 bottom-[60px] lg:bottom-0 z-[45] bg-[#FAF9F7] dark:bg-[#111110] flex flex-col overflow-hidden text-[#141413] dark:text-[#F3F1EC]"
+      className="fixed inset-0 z-[55] bg-[#F3F2EE] dark:bg-[#0B0B0C] flex flex-col overflow-hidden text-[#0B0B0C] dark:text-[#F3F2EE]"
       id="user-profile-fullscreen-page"
     >
       {/* Top Portal Bar */}
-      <header className="m3-haze-bar border-b border-[#E6E2DA] dark:border-[#2C2A26] shrink-0">
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+      <header className="m3-haze-bar border-b border-[#D8D5CD] dark:border-white/12 shrink-0">
+        <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
           <button
             onClick={onClose}
             id="profile-back-to-store"
-            className="min-h-[44px] flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] hover:text-[#141413] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
+            className="min-h-[44px] flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[#62605B] dark:text-white/70 hover:text-[#0B0B0C] dark:hover:text-white transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <span>BACK TO STORE</span>
           </button>
 
           <div className="flex items-center gap-2">
-            <BrandLogo className="h-5 w-auto text-[#141413] dark:text-[#F3F1EC]" />
-            <span className="hidden sm:inline text-xs uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299]">Account</span>
+            <BrandLogo className="h-6 w-auto text-[#0B0B0C] dark:text-[#F3F2EE]" />
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden md:inline font-mono text-xs text-[#66625B] dark:text-[#A7A299]">
+            <span className="hidden md:inline font-mono text-xs text-[#62605B] dark:text-white/65">
               {currentUser?.email || "Guest"}
             </span>
-            <div className="w-8 h-8 bg-[#141413] dark:bg-[#F3F1EC] text-white dark:text-[#141413] font-mono text-xs rounded-full flex items-center justify-center">
+            <div className="w-8 h-8 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-mono text-xs font-bold rounded-full flex items-center justify-center">
               {initials}
             </div>
           </div>

@@ -14,31 +14,29 @@ interface NotificationProps {
 
 export default function Notification({ toasts, onClose }: NotificationProps) {
   return (
-    <div className="fixed bottom-20 lg:bottom-6 inset-x-4 sm:inset-x-auto sm:right-6 z-[70] flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
+    <div className="fixed bottom-20 sm:bottom-20 inset-x-4 sm:inset-x-auto sm:right-5 z-[75] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
             layout
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6, transition: { duration: 0.16 } }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className={`pointer-events-auto flex items-start gap-3 p-4 border rounded-md backdrop-blur-xl shadow-lg ${
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-2xl shadow-xl border ${
               toast.type === "error"
-                ? "bg-rose-50/92 border-rose-200 text-rose-900 dark:bg-[#2A1719]/92 dark:border-rose-900/60 dark:text-rose-200"
-                : toast.type === "success"
-                ? "bg-[#141413]/88 border-white/15 text-[#FAF9F7] dark:bg-[#F3F1EC]/92 dark:border-black/10 dark:text-[#141413]"
-                : "m3-haze-surface border-[#E6E2DA]/90 text-[#141413] dark:border-[#2C2A26]/90 dark:text-[#F3F1EC]"
+                ? "bg-[#2A1215]/92 border-rose-500/40 text-rose-100"
+                : "cc-glass-drawer"
             }`}
           >
-            <div className="shrink-0 mt-0.5">
-              {toast.type === "success" && <Check className="w-4 h-4 text-[#C69B62] dark:text-[#966830]" />}
-              {toast.type === "error" && <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
-              {toast.type === "info" && <AlertCircle className="w-4 h-4 text-[#66625B] dark:text-[#A7A299]" />}
+            <div className="shrink-0">
+              {toast.type === "success" && <Check className="w-4 h-4 text-[#FFCF00]" />}
+              {toast.type === "error" && <AlertCircle className="w-4 h-4 text-rose-400" />}
+              {toast.type === "info" && <AlertCircle className="w-4 h-4 text-white/75" />}
             </div>
 
-            <div className="flex-1 text-xs leading-relaxed font-medium">{toast.message}</div>
+            <div className="flex-1 text-xs leading-snug font-medium">{toast.message}</div>
 
             <button
               onClick={() => onClose(toast.id)}

@@ -85,16 +85,16 @@ export default function InvoiceModal({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="relative z-10 w-full max-w-3xl bg-white dark:bg-[#191816] border border-[#E6E2DA] dark:border-[#2C2A26] rounded-md shadow-2xl overflow-hidden my-auto text-[#141413] dark:text-[#F3F1EC]"
+        className="relative z-10 w-full max-w-3xl bg-[#F3F2EE] dark:bg-[#161618] border border-[#D8D5CD] dark:border-white/14 rounded-[22px] shadow-2xl overflow-hidden my-auto text-[#0B0B0C] dark:text-[#F3F2EE]"
       >
         {/* Modal Toolbar */}
-        <div className="px-5 sm:px-8 py-4 m3-haze-bar border-b border-[#E6E2DA] dark:border-[#2C2A26] flex flex-wrap items-center justify-between gap-3 no-print">
+        <div className="px-5 sm:px-8 py-4 bg-[#0B0B0C] text-[#F3F2EE] border-b border-white/12 flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2.5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#966830] dark:text-[#C89B62]">
-              Order Invoice
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#FFCF00]">
+              ORDER INVOICE
             </span>
-            <span className="text-[#E6E2DA] dark:text-[#2C2A26]">·</span>
-            <span className="font-mono text-xs text-[#141413] dark:text-[#F3F1EC] tabular-nums">
+            <span className="text-white/30">·</span>
+            <span className="font-mono text-xs text-[#F3F2EE] tabular-nums">
               {invoiceNumber}
             </span>
           </div>

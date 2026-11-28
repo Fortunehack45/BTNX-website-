@@ -444,20 +444,20 @@ export default function Notifications({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] dark:bg-[#111110] text-[#141413] dark:text-[#F3F1EC] pb-20 lg:pb-0">
-      {/* Page Header */}
-      <div className="bg-white dark:bg-[#191816] border-b border-[#E6E2DA] dark:border-[#2C2A26]">
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-4 lg:px-6 pt-8 pb-8 sm:pt-10 sm:pb-10 lg:pt-12 lg:pb-12">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] pb-20 lg:pb-0">
+      {/* ZTTW Page Header */}
+      <div className="border-b border-[#D8D5CD] dark:border-white/14">
+        <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8 sm:pt-10 sm:pb-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
             <div className="space-y-2">
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#966830] dark:text-[#C89B62] font-medium block">
-                Client Communications
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/60 block">
+                CLIENT UPDATES
               </span>
-              <h1 className="font-display text-4xl sm:text-5xl font-medium text-[#141413] dark:text-[#F3F1EC] tracking-[-0.015em]">
-                Notifications
+              <h1 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[-0.035em] leading-none">
+                NOTIFICATIONS
               </h1>
-              <p className="text-sm text-[#66625B] dark:text-[#A7A299] max-w-lg leading-relaxed">
-                Real-time order confirmations, courier dispatch milestones, and private seasonal invitations.
+              <p className="text-sm text-[#62605B] dark:text-white/65 max-w-lg leading-relaxed">
+                Real-time order confirmations, courier dispatch milestones, and seasonal release alerts.
               </p>
             </div>
 
