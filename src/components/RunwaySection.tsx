@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, Plus, Check, ShoppingBag } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Plus,
+  Check,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 import { Product } from "../types";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
@@ -22,7 +31,7 @@ interface RunwaySectionProps {
 }
 
 const TAU = Math.PI * 2;
-const STIFFNESS = 120;
+const STIFFNESS = 95; // Exact ZTTW cc-runway.js spring stiffness
 const DAMPING = 2 * Math.sqrt(STIFFNESS);
 const STANDARD_SIZES = ["XS", "S", "M", "L", "XL", "2XL"];
 
@@ -38,11 +47,15 @@ export default function RunwaySection({
   const ringSlotsCount = lookCount > 0 ? lookCount * Math.max(3, Math.ceil(8 / lookCount)) : 0;
 
   const [activeIdx, setActiveIdx] = useState(0);
-  const [isStill, setIsStill] = useState(true);
+  const [frontSlotIdx, setFrontSlotIdx] = useState(0);
+  const [isStill, setIsStill] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
   const [hotIdx, setHotIdx] = useState<number | null>(null);
+  const [supportsCustomCursor, setSupportsCustomCursor] = useState(false);
 
   // Inline + -> X size/color picker per piece inside "IN THIS LOOK"
   const [pickingPieceId, setPickingPieceId] = useState<string | null>(null);
@@ -52,11 +65,12 @@ export default function RunwaySection({
 
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Mutable orbital ring spring state (updated strictly inside rAF — zero React re-renders per frame)
+  // Mutable orbital ring spring state (matches ZTTW entrance cur: -1.15 -> target: 0)
   const simRef = useRef({
-    cur: 0,
+    cur: -1.15,
     target: 0,
     vel: 0,
     lastTime: 0,
@@ -72,12 +86,25 @@ export default function RunwaySection({
     unit: 220,
     mobile: false,
     reduceMotion: false,
-    blurTiers: [] as number[],
+    blurCache: [] as number[],
   });
 
+  // Trailing custom glass cursor state (DRAG / VIEW)
+  const cursorSimRef = useRef({
+    x: 0,
+    y: 0,
+    tx: 0,
+    ty: 0,
+    on: false,
+    rafId: null as number | null,
+  });
+
+  const wheelCooldownRef = useRef(0);
+  const wheelAccRef = useRef(0);
   const activeIdxRef = useRef(0);
-  const isVisibleRef = useRef(true);
-  const isStillRef = useRef(true);
+  const isVisibleRef = useRef(false);
+  const isStillRef = useRef(false);
+  const isZoomOpenRef = useRef(false);
 
   const placeRing = useCallback(() => {
     const sim = simRef.current;
@@ -117,11 +144,12 @@ export default function RunwaySection({
       el.style.visibility = opacity < 0.01 ? "hidden" : "visible";
       el.style.pointerEvents = opacity < 0.45 ? "none" : "auto";
 
-      // Quantized 3-tier depth bokeh blur (prevents per-pixel shader thrashing on mobile GPUs)
-      const tier = sl < 0.38 ? 0 : sl < 1.38 ? 1 : 2;
-      if (sim.blurTiers[a] !== tier) {
-        sim.blurTiers[a] = tier;
-        el.setAttribute("data-blur", String(tier));
+      // Exact ZTTW continuous radial depth bokeh blur (quantized to 0.1px steps)
+      const blur = sim.reduceMotion ? 0 : sl <= 1 ? 1.8 * sl : Math.min(1.8 + (sl - 1) * 2, 6.5);
+      const bb = Math.round(blur * 10) / 10;
+      if (sim.blurCache[a] !== bb) {
+        sim.blurCache[a] = bb;
+        el.style.filter = bb > 0.05 ? `blur(${bb}px)` : "";
       }
     }
   }, [ringSlotsCount]);
@@ -166,6 +194,10 @@ export default function RunwaySection({
       } else {
         sim.rafId = null;
         if (!moving && !isStillRef.current) {
+          const rounded = Math.round(sim.cur);
+          const normSlot =
+            ringSlotsCount > 0 ? ((rounded % ringSlotsCount) + ringSlotsCount) % ringSlotsCount : 0;
+          setFrontSlotIdx(normSlot);
           isStillRef.current = true;
           setIsStill(true);
         }
@@ -173,7 +205,7 @@ export default function RunwaySection({
     };
 
     sim.rafId = window.requestAnimationFrame(tick);
-  }, [placeRing]);
+  }, [placeRing, ringSlotsCount]);
 
   const moveToTarget = useCallback(
     (nextTarget: number) => {
@@ -182,11 +214,16 @@ export default function RunwaySection({
       sim.target = nextTarget;
       const rounded = Math.round(nextTarget);
       const modIdx = ((rounded % lookCount) + lookCount) % lookCount;
+      const normSlot =
+        ringSlotsCount > 0 ? ((rounded % ringSlotsCount) + ringSlotsCount) % ringSlotsCount : 0;
+      setFrontSlotIdx(normSlot);
       if (modIdx !== activeIdxRef.current) {
         activeIdxRef.current = modIdx;
         setActiveIdx(modIdx);
         setHotIdx(null);
         setPickingPieceId(null);
+        setIsZoomOpen(false);
+        isZoomOpenRef.current = false;
       }
       if (isStillRef.current) {
         isStillRef.current = false;
@@ -194,7 +231,7 @@ export default function RunwaySection({
       }
       kickSpring();
     },
-    [lookCount, kickSpring]
+    [lookCount, ringSlotsCount, kickSpring]
   );
 
   const stepLook = useCallback(
@@ -215,7 +252,7 @@ export default function RunwaySection({
     [lookCount, moveToTarget]
   );
 
-  // Measure orbital stage & observe visibility (useLayoutEffect ensures zero initial-paint flash)
+  // Measure orbital stage, detect fine hover pointer, & run initial -1.15 -> 0 entrance on scroll-in
   useLayoutEffect(() => {
     const stageEl = stageRef.current;
     const sectionEl = sectionRef.current;
@@ -223,6 +260,13 @@ export default function RunwaySection({
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     simRef.current.reduceMotion = motionQuery.matches;
+    if (simRef.current.reduceMotion) {
+      simRef.current.cur = 0;
+      setIsRevealed(true);
+    }
+
+    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    setSupportsCustomCursor(hoverQuery.matches);
 
     const measure = () => {
       const rect = stageEl.getBoundingClientRect();
@@ -238,10 +282,13 @@ export default function RunwaySection({
 
     const io = new IntersectionObserver(
       (entries) => {
-        const visible = entries[0]?.isIntersecting ?? true;
+        const visible = entries[0]?.isIntersecting ?? false;
         isVisibleRef.current = visible;
         setIsVisible(visible);
-        if (visible) kickSpring();
+        if (visible) {
+          setIsRevealed(true);
+          kickSpring();
+        }
       },
       { threshold: 0.08 }
     );
@@ -265,9 +312,16 @@ export default function RunwaySection({
     };
   }, [placeRing, kickSpring]);
 
-  // Auto-advance looks every 4.6s when visible, unhovered, and user isn't picking an item
+  // Auto-advance looks when visible, not hovered/zoomed/picking
   useEffect(() => {
-    if (!isPlaying || isHovered || !isVisible || pickingPieceId !== null || lookCount <= 1) {
+    if (
+      !isPlaying ||
+      isHovered ||
+      !isVisible ||
+      pickingPieceId !== null ||
+      isZoomOpen ||
+      lookCount <= 1
+    ) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -275,12 +329,86 @@ export default function RunwaySection({
       stepLook(1);
     }, 4600);
     return () => window.clearInterval(timer);
-  }, [isPlaying, isHovered, isVisible, pickingPieceId, lookCount, stepLook]);
+  }, [isPlaying, isHovered, isVisible, pickingPieceId, isZoomOpen, lookCount, stepLook]);
 
-  // Interactive pointer drag on orbital stage
+  // Escape closes zoom lightbox cleanly
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsZoomOpen(false);
+        isZoomOpenRef.current = false;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isZoomOpen]);
+
+  // Trailing frosted glass custom cursor (DRAG / VIEW) + pointer drag + horizontal wheel
   useEffect(() => {
     const stageEl = stageRef.current;
     if (!stageEl) return;
+
+    const updateCursorLoop = () => {
+      const cs = cursorSimRef.current;
+      const curEl = cursorRef.current;
+      if (!curEl || !cs.on) {
+        cs.rafId = null;
+        return;
+      }
+      const k = simRef.current.reduceMotion ? 1 : 0.18;
+      cs.x += (cs.tx - cs.x) * k;
+      cs.y += (cs.ty - cs.y) * k;
+      curEl.style.transform = `translate3d(${cs.x.toFixed(1)}px, ${cs.y.toFixed(1)}px, 0)`;
+
+      if (Math.abs(cs.tx - cs.x) + Math.abs(cs.ty - cs.y) > 0.25) {
+        cs.rafId = window.requestAnimationFrame(updateCursorLoop);
+      } else {
+        cs.rafId = null;
+      }
+    };
+
+    const syncCursorTarget = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !supportsCustomCursor) return;
+      const curEl = cursorRef.current;
+      if (!curEl) return;
+
+      const rect = stageEl.getBoundingClientRect();
+      const cs = cursorSimRef.current;
+      cs.tx = e.clientX - rect.left;
+      cs.ty = e.clientY - rect.top;
+
+      if (!cs.on) {
+        cs.x = cs.tx;
+        cs.y = cs.ty;
+        cs.on = true;
+        curEl.classList.add("is-on");
+      }
+
+      const targetEl = e.target as HTMLElement;
+      const isPinOrButton = Boolean(targetEl.closest("[data-rw-pin], button:not([data-rw-zoom])"));
+      const isOverFrontLook = Boolean(
+        !simRef.current.dragging && !isPinOrButton && targetEl.closest("[data-rw-front='true']")
+      );
+
+      curEl.classList.toggle("is-dragging", simRef.current.dragging);
+      curEl.classList.toggle("is-link", !simRef.current.dragging && isPinOrButton);
+      curEl.classList.toggle("is-view", isOverFrontLook);
+
+      if (cs.rafId === null) {
+        cs.rafId = window.requestAnimationFrame(updateCursorLoop);
+      }
+    };
+
+    const onPointerLeave = () => {
+      const cs = cursorSimRef.current;
+      cs.on = false;
+      if (cs.rafId !== null) {
+        window.cancelAnimationFrame(cs.rafId);
+        cs.rafId = null;
+      }
+      cursorRef.current?.classList.remove("is-on", "is-view", "is-link", "is-dragging");
+    };
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -297,10 +425,12 @@ export default function RunwaySection({
         isStillRef.current = false;
         setIsStill(false);
       }
+      cursorRef.current?.classList.add("is-dragging");
       stageEl.setPointerCapture?.(e.pointerId);
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      syncCursorTarget(e);
       const sim = simRef.current;
       if (!sim.dragging) return;
       const totalDx = e.clientX - sim.dragStartX;
@@ -321,6 +451,7 @@ export default function RunwaySection({
       const sim = simRef.current;
       if (!sim.dragging) return;
       sim.dragging = false;
+      cursorRef.current?.classList.remove("is-dragging");
       stageEl.releasePointerCapture?.(e.pointerId);
 
       if (sim.dragMoved) {
@@ -331,17 +462,36 @@ export default function RunwaySection({
       }
     };
 
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelCooldownRef.current) return;
+      wheelAccRef.current += e.deltaX;
+      if (Math.abs(wheelAccRef.current) > 45) {
+        stepLook(wheelAccRef.current > 0 ? 1 : -1);
+        wheelAccRef.current = 0;
+        wheelCooldownRef.current = now + 520;
+      }
+    };
+
     stageEl.addEventListener("pointerdown", onPointerDown);
     stageEl.addEventListener("pointermove", onPointerMove);
     stageEl.addEventListener("pointerup", finishDrag);
     stageEl.addEventListener("pointercancel", finishDrag);
+    stageEl.addEventListener("pointerleave", onPointerLeave);
+    stageEl.addEventListener("wheel", onWheel, { passive: false });
+
     return () => {
+      if (cursorSimRef.current.rafId !== null) window.cancelAnimationFrame(cursorSimRef.current.rafId);
       stageEl.removeEventListener("pointerdown", onPointerDown);
       stageEl.removeEventListener("pointermove", onPointerMove);
       stageEl.removeEventListener("pointerup", finishDrag);
       stageEl.removeEventListener("pointercancel", finishDrag);
+      stageEl.removeEventListener("pointerleave", onPointerLeave);
+      stageEl.removeEventListener("wheel", onWheel);
     };
-  }, [placeRing, moveToTarget, kickSpring]);
+  }, [supportsCustomCursor, placeRing, moveToTarget, kickSpring, stepLook]);
 
   if (lookCount === 0) return null;
   const currentLook = looks[activeIdx] || looks[0];
@@ -376,10 +526,25 @@ export default function RunwaySection({
   const handleAddFullLook = () => {
     currentLook.pieces.forEach((p) => {
       if (p && p.stock !== 0) {
-        onAddToBag(p, selectedSizes[p.id] || p.sizes?.[0] || "M", selectedColors[p.id] || p.colors?.[0] || "Default");
+        onAddToBag(
+          p,
+          selectedSizes[p.id] || p.sizes?.[0] || "M",
+          selectedColors[p.id] || p.colors?.[0] || "Default"
+        );
       }
     });
     onOpenCart();
+  };
+
+  const openZoom = () => {
+    setIsZoomOpen(true);
+    isZoomOpenRef.current = true;
+    cursorRef.current?.classList.remove("is-on", "is-view");
+  };
+
+  const closeZoom = () => {
+    setIsZoomOpen(false);
+    isZoomOpenRef.current = false;
   };
 
   return (
@@ -389,10 +554,14 @@ export default function RunwaySection({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: ZTTW Orbital Blur-Slide Stage */}
+      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-12 relative">
+        {/* Left: ZTTW Orbital Blur-Slide Stage & Lightbox Zoom */}
         <div className="lg:col-span-7 px-4 sm:px-6 lg:px-10 pt-12 sm:pt-16 pb-6 lg:border-r border-[#D8D5CD] dark:border-white/12 flex flex-col justify-between overflow-hidden relative">
-          <div className="relative z-10 flex items-start justify-between gap-4">
+          <div
+            className={`relative z-10 flex items-start justify-between gap-4 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isRevealed ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
+            } ${isZoomOpen ? "opacity-0 pointer-events-none" : ""}`}
+          >
             <div className="space-y-1.5">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55">
                 THE LOOKS
@@ -401,7 +570,7 @@ export default function RunwaySection({
                 TRY THE LOOK
               </h2>
               <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-sm">
-                Styled head to toe. Swipe or tap a look, then click + to choose your size.
+                Styled head to toe. Open a look and hover or tap a dot to inspect the piece.
               </p>
             </div>
 
@@ -436,14 +605,26 @@ export default function RunwaySection({
               if (e.key === "ArrowRight") stepLook(1);
               else if (e.key === "ArrowLeft") stepLook(-1);
             }}
-            className="relative w-full h-[380px] sm:h-[470px] lg:h-[520px] mt-2 overflow-hidden select-none cursor-grab active:cursor-grabbing touch-pan-y outline-none"
+            className={`relative w-full h-[380px] sm:h-[470px] lg:h-[520px] mt-2 overflow-hidden select-none touch-pan-y outline-none transition-opacity duration-700 ${
+              supportsCustomCursor && !isZoomOpen ? "rw-stage--cursor" : "cursor-grab active:cursor-grabbing"
+            } ${isRevealed && !isZoomOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
           >
             <div className="rw-floor" aria-hidden="true" />
+
+            {/* Exact ZTTW Trailing Glass Pill Cursor ("DRAG" / "VIEW") */}
+            {supportsCustomCursor && (
+              <div ref={cursorRef} className="rw-cursor" aria-hidden="true">
+                <div className="rw-cursor-in">
+                  <span className="rw-cursor-label rw-cursor-drag">DRAG</span>
+                  <span className="rw-cursor-label rw-cursor-view">VIEW</span>
+                </div>
+              </div>
+            )}
 
             {Array.from({ length: ringSlotsCount }).map((_, slotIdx) => {
               const lookMod = slotIdx % lookCount;
               const lk = looks[lookMod];
-              const isFront = isStill && lookMod === activeIdx && Math.abs(Math.round(simRef.current.cur) - slotIdx) % ringSlotsCount === 0;
+              const isFrontSlot = isStill && slotIdx === frontSlotIdx;
 
               return (
                 <div
@@ -451,10 +632,21 @@ export default function RunwaySection({
                   ref={(el) => {
                     slotRefs.current[slotIdx] = el;
                   }}
-                  data-blur={lookMod === activeIdx ? "0" : "1"}
+                  data-rw-front={isFrontSlot ? "true" : "false"}
                   onClick={() => {
                     if (simRef.current.dragMoved) return;
-                    if (lookMod !== activeIdx) goToLook(lookMod);
+                    if (isFrontSlot) {
+                      openZoom();
+                    } else {
+                      const delta = slotIdx - Math.round(simRef.current.target);
+                      const shortest =
+                        Math.abs(delta) <= ringSlotsCount / 2
+                          ? delta
+                          : delta > 0
+                          ? delta - ringSlotsCount
+                          : delta + ringSlotsCount;
+                      moveToTarget(Math.round(simRef.current.target) + shortest);
+                    }
                   }}
                   className="rw-model w-[225px] sm:w-[270px] lg:w-[310px]"
                 >
@@ -466,37 +658,40 @@ export default function RunwaySection({
                       className="w-full h-full object-cover object-top pointer-events-none select-none"
                     />
 
-                    {/* Hotspot Dots appear cleanly once front look settles */}
-                    {lookMod === activeIdx &&
-                      lk.pieces.map((piece, pIdx) => {
-                        const pos = lk.hotspots[pIdx] || { top: "50%", left: "50%" };
-                        return (
-                          <button
-                            key={piece.id}
-                            type="button"
-                            data-rw-pin={pIdx + 1}
-                            onMouseEnter={() => setHotIdx(pIdx)}
-                            onMouseLeave={() => setHotIdx(null)}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHotIdx(pIdx);
-                              handleTogglePicker(piece);
-                            }}
-                            style={{
-                              top: pos.top,
-                              left: pos.left,
-                              opacity: isFront ? 1 : 0,
-                              pointerEvents: isFront ? "auto" : "none",
-                            }}
-                            aria-label={`Inspect ${piece.name}`}
-                            className={`rw-pin absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center transition-opacity duration-200 cursor-pointer ${
-                              hotIdx === pIdx ? "is-hot" : ""
-                            }`}
-                          >
-                            <span className="rw-pin-dot">{pIdx + 1}</span>
-                          </button>
-                        );
-                      })}
+                    {/* Hotspot Dots + ZTTW Hover Tooltip Pills appear on active front look */}
+                    {lk.pieces.map((piece, pIdx) => {
+                      const pos = lk.hotspots[pIdx] || { top: "50%", left: "50%" };
+                      const leftNum = parseFloat(pos.left);
+                      const isRightSide = Number.isFinite(leftNum) && leftNum > 54;
+                      const isActiveHot = isFrontSlot && hotIdx === pIdx;
+                      return (
+                        <button
+                          key={piece.id}
+                          type="button"
+                          data-rw-pin={pIdx + 1}
+                          data-tip={piece.name}
+                          onMouseEnter={() => isFrontSlot && setHotIdx(pIdx)}
+                          onMouseLeave={() => setHotIdx(null)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setHotIdx(pIdx);
+                            handleTogglePicker(piece);
+                          }}
+                          style={{
+                            top: pos.top,
+                            left: pos.left,
+                            opacity: isFrontSlot ? 1 : 0,
+                            pointerEvents: isFrontSlot ? "auto" : "none",
+                          }}
+                          aria-label={`Inspect ${piece.name}`}
+                          className={`rw-pin ${isRightSide ? "rw-pin--left" : ""} absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center transition-opacity duration-250 cursor-pointer ${
+                            isActiveHot ? "is-hot" : ""
+                          }`}
+                        >
+                          <span className="rw-pin-dot">{pIdx + 1}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -504,7 +699,11 @@ export default function RunwaySection({
           </div>
 
           {/* ZTTW Expanding Scrubber Ticks + Play/Pause */}
-          <div className="relative z-10 pt-3 flex items-center justify-between gap-4">
+          <div
+            className={`relative z-10 pt-3 flex items-center justify-between gap-4 transition-opacity duration-500 ${
+              isZoomOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+            }`}
+          >
             <div className="flex items-center gap-2.5 flex-1 max-w-md">
               {looks.map((lk, idx) => {
                 const active = idx === activeIdx;
@@ -549,21 +748,99 @@ export default function RunwaySection({
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
             </button>
           </div>
+
+          {/* Exact ZTTW Look Lightbox Zoom Overlay ("VIEW" on center look click) */}
+          {isZoomOpen && (
+            <div
+              onClick={closeZoom}
+              className="rw-lb-enter absolute inset-0 z-30 bg-[#F3F2EE] dark:bg-[#0B0B0C] p-5 sm:p-8 flex flex-col justify-between"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-start justify-between gap-4"
+              >
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#62605B] dark:text-white/60 block">
+                    LOOK 0{activeIdx + 1}
+                  </span>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em]">
+                    {currentLook.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeZoom}
+                  aria-label="Close look view"
+                  className="w-10 h-10 rounded-full cc-glass-drawer flex items-center justify-center text-[#F3F2EE] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative flex-1 my-4 mx-auto aspect-[3/4] max-h-[440px] rounded-[8px] overflow-hidden bg-[#EFEBE3] dark:bg-[#1A1A1D]"
+              >
+                <GalleryImage
+                  src={currentLook.image}
+                  alt={currentLook.title}
+                  className="w-full h-full object-cover object-top"
+                />
+                {currentLook.pieces.map((piece, pIdx) => {
+                  const pos = currentLook.hotspots[pIdx] || { top: "50%", left: "50%" };
+                  const leftNum = parseFloat(pos.left);
+                  const isRightSide = Number.isFinite(leftNum) && leftNum > 54;
+                  return (
+                    <button
+                      key={`lb-pin-${piece.id}`}
+                      type="button"
+                      data-rw-pin={pIdx + 1}
+                      data-tip={piece.name}
+                      onMouseEnter={() => setHotIdx(pIdx)}
+                      onMouseLeave={() => setHotIdx(null)}
+                      onClick={() => {
+                        setHotIdx(pIdx);
+                        handleTogglePicker(piece);
+                      }}
+                      style={{ top: pos.top, left: pos.left }}
+                      aria-label={`Inspect ${piece.name}`}
+                      className={`rw-pin ${isRightSide ? "rw-pin--left" : ""} absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center cursor-pointer ${
+                        hotIdx === pIdx ? "is-hot" : ""
+                      }`}
+                    >
+                      <span className="rw-pin-dot">{pIdx + 1}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="mx-auto px-4 py-1.5 rounded-full bg-[#0B0B0C]/85 text-[#F3F2EE] font-mono text-[10px] uppercase tracking-[0.12em]">
+                Tap a pin to choose your size
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* Right: "IN THIS LOOK" Garment Stack with + -> X Inline Picker */}
-        <div className="lg:col-span-5 px-4 sm:px-6 lg:px-10 py-10 sm:py-16 flex flex-col justify-between bg-[#F3F2EE] dark:bg-[#0B0B0C]">
+        {/* Right: "IN THIS LOOK" Garment Stack with Bi-Directional Hover + Inline + -> X Picker */}
+        <div
+          className={`lg:col-span-5 px-4 sm:px-6 lg:px-10 py-10 sm:py-16 flex flex-col justify-between bg-[#F3F2EE] dark:bg-[#0B0B0C] transition-opacity duration-700 ${
+            isRevealed ? "opacity-100" : "opacity-0"
+          }`}
+        >
           <div>
             <div className="flex items-baseline justify-between pb-4 border-b border-[#D8D5CD] dark:border-white/14">
               <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em]">
                 IN THIS LOOK
               </h3>
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62605B] dark:text-white/60">
+              <span
+                key={`count-${activeIdx}`}
+                className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#62605B] dark:text-white/60 rw-picker-enter"
+              >
                 {currentLook.pieces.length} PIECES
               </span>
             </div>
 
-            <div className="divide-y divide-[#D8D5CD] dark:divide-white/14">
+            <div key={`panel-${activeIdx}`} className="divide-y divide-[#D8D5CD] dark:divide-white/14">
               {currentLook.pieces.map((piece, idx) => {
                 const isPicking = pickingPieceId === piece.id;
                 const isAdded = Boolean(addedIds[piece.id]);
@@ -580,9 +857,10 @@ export default function RunwaySection({
                 return (
                   <div
                     key={piece.id}
+                    style={{ animationDelay: `${idx * 85 + 80}ms` }}
                     onMouseEnter={() => setHotIdx(idx)}
                     onMouseLeave={() => setHotIdx(null)}
-                    className={`rw-item-accent py-5 ${isHot ? "is-hot" : ""}`}
+                    className={`rw-item-accent rw-item-in py-5 ${isHot ? "is-hot" : ""}`}
                   >
                     <div className="flex items-center justify-between gap-4">
                       <button

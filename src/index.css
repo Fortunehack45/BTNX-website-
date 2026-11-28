@@ -575,21 +575,8 @@
   left: 0;
   bottom: 0;
   transform-origin: 50% 100%;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
   backface-visibility: hidden;
-  transition: filter 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rw-model[data-blur="0"] {
-  filter: none;
-}
-
-.rw-model[data-blur="1"] {
-  filter: blur(1.8px);
-}
-
-.rw-model[data-blur="2"] {
-  filter: blur(4.8px);
 }
 
 .rw-shadow {
@@ -636,9 +623,141 @@
 
 .rw-pin:hover .rw-pin-dot,
 .rw-pin.is-hot .rw-pin-dot {
-  transform: scale(1.22);
+  transform: scale(1.25);
   background: #0B0B0C;
   color: #F3F2EE;
+}
+
+/* ZTTW Pop-Out Garment Tooltip Pill on Pin Hover / Row Hover */
+.rw-pin::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% - 4px);
+  top: 50%;
+  max-width: 195px;
+  padding: 7px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0B0B0C;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-8px, -50%, 0) scale(0.96);
+  transform-origin: 0 50%;
+  transition: opacity 0.3s ease, transform 0.52s var(--rw-ease);
+}
+
+.rw-pin.rw-pin--left::after {
+  left: auto;
+  right: calc(100% - 4px);
+  transform-origin: 100% 50%;
+  transform: translate3d(8px, -50%, 0) scale(0.96);
+}
+
+.rw-pin.is-hot::after,
+.rw-pin:hover::after,
+.rw-pin:focus-visible::after {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0) scale(1);
+}
+
+/* ZTTW Trailing Frosted-Glass Stage Cursor ("DRAG" / "VIEW") */
+.rw-stage--cursor,
+.rw-stage--cursor * {
+  cursor: none !important;
+}
+
+.rw-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.rw-cursor-in {
+  position: absolute;
+  left: -42px;
+  top: -42px;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+  color: #FFFFFF;
+  background: rgba(14, 14, 16, 0.72);
+  -webkit-backdrop-filter: blur(10px) saturate(190%);
+  backdrop-filter: blur(10px) saturate(190%);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.3), 0 12px 28px -8px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: transform 0.48s var(--rw-ease), opacity 0.28s ease;
+}
+
+.rw-cursor-in > * {
+  grid-area: 1 / 1;
+}
+
+.rw-cursor-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: opacity 0.22s ease;
+}
+
+.rw-cursor.is-on .rw-cursor-in {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.rw-cursor.is-on.is-link .rw-cursor-in {
+  transform: scale(0.2);
+}
+
+.rw-cursor.is-on.is-dragging .rw-cursor-in {
+  transform: scale(0.74);
+}
+
+.rw-cursor-view,
+.rw-cursor.is-view .rw-cursor-drag,
+.rw-cursor.is-link .rw-cursor-label {
+  opacity: 0;
+}
+
+.rw-cursor.is-view .rw-cursor-view {
+  opacity: 1;
+}
+
+@keyframes rw-item-in {
+  from { opacity: 0; transform: translate3d(0, 20px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.rw-item-in {
+  animation: rw-item-in 0.72s var(--rw-ease) backwards;
+}
+
+@keyframes rw-lb-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.rw-lb-enter {
+  animation: rw-lb-in 0.42s var(--rw-ease) forwards;
 }
 
 @keyframes rw-ring {
