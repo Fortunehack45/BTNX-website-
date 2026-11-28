@@ -21,8 +21,6 @@ import {
   Key,
   Copy,
   Check,
-  MessageSquare,
-  Phone,
 } from "lucide-react";
 import { Product, Order } from "../types";
 import { useAuth } from "../context/AuthContext";
@@ -33,6 +31,7 @@ import { downloadOrderInvoice } from "../utils/invoice";
 import GalleryImage from "./GalleryImage";
 import BrandLogo from "./BrandLogo";
 import CustomSelect from "./CustomSelect";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { EDITORIAL_EASE } from "../utils/motion";
 
@@ -963,33 +962,30 @@ export default function UserProfileModal({
                   </div>
                 </div>
 
-                {/* WhatsApp Concierge Card */}
+                {/* WhatsApp Direct Order Card */}
                 <div className={`${cardClass} space-y-4`}>
                   <div className="flex items-center justify-between gap-2 border-b border-[#D8D5CD] dark:border-white/10 pb-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-[#25D366] text-[#0B0B0C] flex items-center justify-center shrink-0">
-                        <MessageSquare className="w-4 h-4" />
+                      <div className="w-9 h-9 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
+                        <WhatsAppIcon className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#62605B] dark:text-white/55 block">
-                          WHATSAPP CONCIERGE
+                          WHATSAPP ORDERS
                         </span>
                         <h3 className="font-display text-base sm:text-lg font-bold uppercase tracking-[-0.02em] truncate">
-                          DIRECT ORDER &amp; PAYMENT DESK
+                          DIRECT WHATSAPP CHAT
                         </h3>
                       </div>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 bg-[#EFEBE3] dark:bg-white/10 text-[#0B0B0C] dark:text-[#F3F2EE] text-[10px] font-mono uppercase rounded-full">
-                      BOT PAUSED
-                    </span>
                   </div>
 
                   <p className="text-xs text-[#62605B] dark:text-white/70 leading-relaxed">
-                    Our automated WhatsApp bot is currently paused during development. Direct WhatsApp Checkout &amp; Concierge payment assistance is active on{" "}
+                    Message BTNX directly on{" "}
                     <strong className="font-mono text-[#0B0B0C] dark:text-white">
                       +234 902 006 0736
-                    </strong>
-                    . Save your delivery details above to enable instant 1-click autofill at checkout.
+                    </strong>{" "}
+                    for order confirmation, sizing help, or delivery updates. Save your delivery details above so they pre-fill at checkout.
                   </p>
 
                   <a
@@ -998,8 +994,8 @@ export default function UserProfileModal({
                     rel="noopener noreferrer"
                     className="h-11 px-6 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display text-xs font-bold uppercase tracking-[0.06em] inline-flex items-center gap-2 transition-colors"
                   >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>MESSAGE CONCIERGE (+234 902 006 0736)</span>
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                    <span>CHAT ON WHATSAPP (+234 902 006 0736)</span>
                   </a>
                 </div>
               </motion.div>

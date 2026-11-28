@@ -52,7 +52,7 @@ const CUSTOMER_CARE_POLICIES: Record<
     title: "REFUND & EXCHANGE POLICY",
     paragraphs: [
       "We offer complimentary size exchanges and returns within 14 days of delivery on unworn items with original BTNX tags and packaging intact.",
-      "To initiate an exchange or return, message our Customer Service desk or WhatsApp Concierge with your BX- order reference.",
+      "To initiate an exchange or return, message us on WhatsApp or visit Customer Care with your BX- order reference.",
     ],
   },
   "Terms of Service": {

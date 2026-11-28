@@ -8,7 +8,6 @@ import {
   Minus,
   Check,
   ArrowRight,
-  MessageCircle,
   ExternalLink,
   ChevronDown,
   ChevronUp,
@@ -18,6 +17,7 @@ import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
 import GalleryImage from "./GalleryImage";
 import WhatsAppCheckoutForm from "./WhatsAppCheckoutForm";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import { BTNX_WHATSAPP_DISPLAY } from "../utils/whatsappCheckout";
 
 interface CartDrawerProps {
@@ -175,10 +175,10 @@ export default function CartDrawer({
                   </div>
 
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFCF00] mb-2">
-                    WHATSAPP CONCIERGE · {BTNX_WHATSAPP_DISPLAY}
+                    WHATSAPP ORDER · {BTNX_WHATSAPP_DISPLAY}
                   </span>
                   <h4 className="font-display text-3xl font-bold uppercase text-[#F3F2EE] mb-2">
-                    ORDER DISPATCHED
+                    ORDER SENT
                   </h4>
                   <p className="font-mono text-xs text-white/70 mb-6">
                     REF: <strong className="text-white">#{orderId}</strong>
@@ -191,7 +191,7 @@ export default function CartDrawer({
                       rel="noopener noreferrer"
                       className="w-full max-w-xs py-3.5 mb-3 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display font-bold text-xs uppercase tracking-[0.08em] rounded-full transition-colors flex items-center justify-center gap-2"
                     >
-                      <MessageCircle className="w-4 h-4 fill-current" />
+                      <WhatsAppIcon className="w-4 h-4 shrink-0" />
                       <span>OPEN WHATSAPP CHAT</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>

@@ -60,7 +60,7 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
       .join(", ");
 
   const paymentLabel =
-    order.paymentMethod || `WhatsApp Concierge (${BTNX_WHATSAPP_DISPLAY})`;
+    order.paymentMethod || `WhatsApp (${BTNX_WHATSAPP_DISPLAY})`;
 
   const rowsHtml = order.items
     .map(
@@ -103,7 +103,7 @@ export function downloadOrderInvoice(order: Order, client?: InvoiceClientInfo): 
     <div class="header">
       <div>
         <div class="brand">BTNX</div>
-        <div style="font-size:11px;font-family:monospace;color:#62605B;margin-top:6px;">BTNX TO THE WORLD &middot; NATIONWIDE DELIVERY<br/>WhatsApp Concierge: ${escapeHtml(BTNX_WHATSAPP_DISPLAY)}</div>
+        <div style="font-size:11px;font-family:monospace;color:#62605B;margin-top:6px;">BTNX TO THE WORLD &middot; NATIONWIDE DELIVERY<br/>WhatsApp: ${escapeHtml(BTNX_WHATSAPP_DISPLAY)}</div>
       </div>
       <div style="text-align:right;">
         <div class="muted">Order Invoice</div>

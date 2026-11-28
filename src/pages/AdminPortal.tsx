@@ -24,7 +24,6 @@ import {
   Monitor,
   X,
   Download,
-  Sparkles,
   Truck,
   Star,
   Palette,
@@ -1650,7 +1649,7 @@ export default function AdminPortal() {
       badge: pendingDispatchCount > 0 ? pendingDispatchCount : undefined,
     },
     { id: "products", label: "Catalog & Stock", icon: Package },
-    { id: "hero", label: "Hero Showcase", icon: Sparkles },
+    { id: "hero", label: "Hero Showcase", icon: Star },
     { id: "shipping", label: "Shipping & Logistics", icon: Truck },
     { id: "promos", label: "Promos & Vouchers", icon: Tag },
     { id: "campaigns", label: "Campaigns & Bar", icon: Megaphone },
@@ -4429,7 +4428,7 @@ export default function AdminPortal() {
 
               {allProducts.filter((p) => p.isPinnedHero).length === 0 ? (
                 <div className="p-10 text-center space-y-3">
-                  <Sparkles className="w-8 h-8 text-[#0B0B0C] mx-auto opacity-70" />
+                  <Star className="w-8 h-8 text-[#0B0B0C] mx-auto opacity-70" />
                   <p className="text-sm font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                     No pieces are currently pinned to the hero slider.
                   </p>

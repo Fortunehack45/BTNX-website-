@@ -1,10 +1,11 @@
 import { motion } from "motion/react";
-import { X, Download, Printer, CheckCircle2, Truck, MessageCircle } from "lucide-react";
+import { X, Download, Printer, CheckCircle2, Truck } from "lucide-react";
 import { Order } from "../types";
 import { formatNaira } from "../utils/currency";
 import { downloadOrderInvoice, InvoiceClientInfo } from "../utils/invoice";
 import { BTNX_WHATSAPP_DISPLAY, isSafeWhatsAppUrl } from "../utils/whatsappCheckout";
 import BrandLogo from "./BrandLogo";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import { modalBackdropVariants, modalPanelVariants, modalItemVariants } from "../utils/motion";
 
 interface InvoiceModalProps {
@@ -100,7 +101,7 @@ export default function InvoiceModal({
                 rel="noopener noreferrer"
                 className="h-9 px-4 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.06em] rounded-full inline-flex items-center gap-1.5 transition-colors"
               >
-                <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>PAY ON WHATSAPP</span>
               </a>
             )}
@@ -142,7 +143,7 @@ export default function InvoiceModal({
               <p className="font-mono text-[11px] text-[#62605B] dark:text-white/60 leading-relaxed">
                 BTNX STORE · NATIONWIDE DELIVERY
                 <br />
-                WHATSAPP CONCIERGE: {BTNX_WHATSAPP_DISPLAY}
+                WHATSAPP: {BTNX_WHATSAPP_DISPLAY}
               </p>
             </div>
 
@@ -204,7 +205,7 @@ export default function InvoiceModal({
                 <span className="text-[#62605B] dark:text-white/60">Payment</span>
                 <span className="inline-flex items-center gap-1 font-medium">
                   <CheckCircle2 className="w-3 h-3" />
-                  {order.paymentMethod || (isPendingPayment ? "WhatsApp Concierge" : "Confirmed")}
+                  {order.paymentMethod || (isPendingPayment ? "WhatsApp" : "Confirmed")}
                 </span>
               </div>
             </div>

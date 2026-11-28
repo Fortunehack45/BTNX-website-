@@ -1,110 +1,284 @@
-import { useState } from "react";
-import { MessageCircle, Headphones, X, ArrowUpRight } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { X, Smile, Send } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { BTNX_WHATSAPP_NUMBER, BTNX_WHATSAPP_DISPLAY } from "../utils/whatsappCheckout";
+import { BTNX_WHATSAPP_NUMBER } from "../utils/whatsappCheckout";
+import { WhatsAppIcon } from "./WhatsAppIcon";
+import BrandLogo from "./BrandLogo";
+import { useAuth } from "../context/AuthContext";
 
 interface FloatingConciergeWidgetProps {
-  onOpenSupport: () => void;
+  onOpenSupport?: () => void;
 }
 
-export default function FloatingConciergeWidget({ onOpenSupport }: FloatingConciergeWidgetProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+const QUICK_EMOJIS = ["👋", "🔥", "🖤", "🙌", "📦", "✅"];
 
-  const directWaUrl = `https://wa.me/${BTNX_WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    "Hello BTNX Concierge, I need assistance with an item or order on BTNX Store."
-  )}`;
+export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetProps) {
+  const { currentUser, userData } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+  const [messageText, setMessageText] = useState("I need help");
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  // Draggable viewport-clamped position offset (relative to bottom-right anchor)
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragStateRef = useRef<{
+    dragging: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  }>({
+    dragging: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    origX: 0,
+    origY: 0,
+  });
+  const suppressNextClickRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const firstName = (userData?.name || currentUser?.displayName || "").trim().split(" ")[0];
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    // Allow dragging from widget container triggers or header bar; ignore inputs/action buttons
+    const targetEl = e.target as HTMLElement;
+    if (targetEl.closest("[data-no-drag='true']")) return;
+
+    dragStateRef.current = {
+      dragging: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: pos.x,
+      origY: pos.y,
+    };
+  };
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds.dragging) return;
+      const dx = e.clientX - ds.startX;
+      const dy = e.clientY - ds.startY;
+      if (!ds.moved && Math.hypot(dx, dy) > 6) {
+        ds.moved = true;
+      }
+      if (!ds.moved) return;
+
+      const el = containerRef.current;
+      const w = el?.offsetWidth || 160;
+      const h = el?.offsetHeight || 56;
+      const maxLeft = -(window.innerWidth - w - 20);
+      const maxUp = -(window.innerHeight - h - 20);
+
+      const clampedX = Math.max(maxLeft, Math.min(12, ds.origX + dx));
+      const clampedY = Math.max(maxUp, Math.min(12, ds.origY + dy));
+      setPos({ x: clampedX, y: clampedY });
+    };
+
+    const handlePointerUp = () => {
+      if (dragStateRef.current.moved) {
+        suppressNextClickRef.current = true;
+        setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 60);
+      }
+      dragStateRef.current.dragging = false;
+      dragStateRef.current.moved = false;
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+    };
+  }, []);
+
+  const handleToggleOpen = () => {
+    if (suppressNextClickRef.current) return;
+    setIsOpen((prev) => !prev);
+  };
+
+  const handleSendToWhatsApp = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanText = messageText.trim() || "Hello BTNX, I need help";
+    const waUrl = `https://wa.me/${BTNX_WHATSAPP_NUMBER}?text=${encodeURIComponent(cleanText)}`;
+    try {
+      const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (!popup) {
+        window.location.href = waUrl;
+      }
+    } catch {
+      window.location.href = waUrl;
+    }
+    setShowEmojiPicker(false);
+    setIsOpen(false);
+  };
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5 no-print">
+    <div
+      ref={containerRef}
+      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+      className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5 no-print select-none"
+    >
+      {/* ZTTW Chat Popup — Hybrid #1E1E20 Curved Header + Clean White Message Body + Direct WhatsApp Send */}
       <AnimatePresence>
-        {isExpanded && (
+        {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+            exit={{ opacity: 0, y: 12, scale: 0.97 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="w-72 rounded-[20px] cc-glass-drawer p-4 space-y-2.5"
+            className="w-[min(368px,calc(100vw-24px))] rounded-[10px] bg-white text-[#1E1E20] shadow-[0_12px_36px_rgba(0,0,0,0.28)] border border-black/10 overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-white/12">
-              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70">
-                BTNX · TAP IN WITH US
-              </span>
+            {/* Dark Charcoal Header (Draggable Handle) */}
+            <div
+              onPointerDown={handlePointerDown}
+              className="relative bg-[#1E1E20] text-white px-6 pt-5 pb-8 cursor-grab active:cursor-grabbing touch-none"
+            >
               <button
                 type="button"
-                onClick={() => setIsExpanded(false)}
-                aria-label="Close concierge options"
-                className="text-white/60 hover:text-white cursor-pointer"
+                data-no-drag="true"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close chat"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
+
+              <h2 className="font-sans text-[22px] font-medium leading-tight tracking-[-0.01em] text-white">
+                Hi there
+              </h2>
+              <p className="font-sans text-[13.5px] text-white/85 mt-1">
+                {firstName ? `Welcome ${firstName}` : "Welcome Guest"}
+              </p>
+              <p className="font-sans text-[13px] font-semibold text-white mt-4">
+                We typically reply within minutes
+              </p>
+
+              {/* Subtle Curved Bottom Wave Divider Matching ZTTW */}
+              <svg
+                viewBox="0 0 376 18"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 w-full h-[14px] text-white pointer-events-none"
+              >
+                <path d="M0,18 L0,10 Q188,0 376,12 L376,18 Z" fill="currentColor" />
+              </svg>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setIsExpanded(false);
-                onOpenSupport();
-              }}
-              className="w-full p-3 rounded-xl bg-white/10 hover:bg-white/16 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Headphones className="w-4 h-4 text-[#F3F2EE] shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-display text-xs font-bold uppercase text-[#F3F2EE]">
-                    LIVE SUPPORT DESK
-                  </p>
-                  <p className="text-[11px] text-white/65 truncate">
-                    Orders, sizing &amp; 14-day exchanges
-                  </p>
-                </div>
+            {/* Clean White Greeting Body */}
+            <div className="bg-white px-5 pt-4 pb-6 min-h-[210px] sm:min-h-[245px] flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#F3F2EE] border border-black/10 flex items-center justify-center shrink-0 p-1.5">
+                <BrandLogo className="w-full h-auto text-[#0B0B0C]" />
               </div>
-              <ArrowUpRight className="w-4 h-4 text-white/70 shrink-0" />
-            </button>
 
-            <a
-              href={directWaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setIsExpanded(false)}
-              className="w-full p-3 rounded-xl bg-[#25D366]/18 hover:bg-[#25D366]/28 border border-[#25D366]/35 text-left flex items-center justify-between gap-3 transition-colors"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <MessageCircle className="w-4 h-4 text-[#4ADE80] fill-current shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-display text-xs font-bold uppercase text-[#F3F2EE]">
-                    WHATSAPP DESK
-                  </p>
-                  <p className="font-mono text-[10px] text-white/75 truncate">
-                    {BTNX_WHATSAPP_DISPLAY}
-                  </p>
-                </div>
+              <div className="bg-[#EEF1F5] text-[#1E1E20] rounded-[12px] px-4 py-3.5 text-[13px] leading-[1.48] max-w-[270px] space-y-1.5 font-sans">
+                <p>Welcome to BTNX 👋</p>
+                <p>For order updates, kindly share your order number.</p>
+                <p>For anything else, drop us a message and we&apos;ll assist you.</p>
               </div>
-              <ArrowUpRight className="w-4 h-4 text-[#4ADE80] shrink-0" />
-            </a>
+            </div>
+
+            {/* Emoji Quick Bar (Optional) */}
+            {showEmojiPicker && (
+              <div
+                data-no-drag="true"
+                className="bg-[#F8F9FA] border-t border-black/8 px-4 py-2 flex items-center gap-2"
+              >
+                {QUICK_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => {
+                      setMessageText((prev) => `${prev}${prev.endsWith(" ") || !prev ? "" : " "}${em}`);
+                      setShowEmojiPicker(false);
+                    }}
+                    className="w-8 h-8 rounded-lg hover:bg-black/6 text-base flex items-center justify-center cursor-pointer"
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* White Message Composer Footer -> Redirects to BTNX WhatsApp */}
+            <form
+              data-no-drag="true"
+              onSubmit={handleSendToWhatsApp}
+              className="bg-white border-t border-black/10 px-4 py-2 flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={messageText}
+                onChange={(e) => setMessageText(e.target.value)}
+                placeholder="Send a message"
+                aria-label="Write your message"
+                className="flex-1 h-10 bg-transparent text-[13.5px] text-[#1E1E20] placeholder-[#8E9299] outline-none border-0 min-w-0"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowEmojiPicker((v) => !v)}
+                aria-label="Insert emoji"
+                className="w-8 h-9 flex items-center justify-center text-[#75787E] hover:text-[#1E1E20] transition-colors cursor-pointer shrink-0"
+              >
+                <Smile className="w-[18px] h-[18px] stroke-[1.7]" />
+              </button>
+
+              <button
+                type="submit"
+                aria-label="Send message on WhatsApp"
+                className="w-8 h-9 flex items-center justify-center text-[#1E1E20] hover:opacity-75 transition-opacity cursor-pointer shrink-0"
+              >
+                <Send className="w-[18px] h-[18px] fill-current" />
+              </button>
+            </form>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ZTTW Signature "Chat with us" Pill + Green WhatsApp Badge */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setIsExpanded((v) => !v)}
-          className="h-10 px-4 rounded-xl bg-white text-[#0B0B0C] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.28)] border border-black/8 font-display text-xs font-bold tracking-[-0.01em] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
-        >
-          Chat with us
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsExpanded((v) => !v)}
-          aria-label="Chat with BTNX Concierge"
-          className="relative w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_10px_28px_-6px_rgba(0,0,0,0.34)] border-2 border-white flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-        >
-          <MessageCircle className="w-6 h-6 fill-current" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#EF4444] text-white font-mono text-[9px] font-bold flex items-center justify-center">
-            1
-          </span>
-        </button>
+      {/* Draggable Floating ZTTW Trigger Bar */}
+      <div
+        onPointerDown={handlePointerDown}
+        className="flex items-center gap-2 cursor-grab active:cursor-grabbing touch-none"
+      >
+        {isOpen ? (
+          <button
+            type="button"
+            onClick={handleToggleOpen}
+            aria-label="Close chat"
+            className="w-[60px] h-[40px] rounded-[50px] bg-[#1E1E20] hover:bg-[#2B2B2E] text-white shadow-[0_6px_20px_rgba(0,0,0,0.28)] flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleToggleOpen}
+              className="h-10 px-4 rounded-xl bg-white text-[#0B0B0C] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.28)] border border-black/8 font-display text-xs font-bold tracking-[-0.01em] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
+            >
+              Chat with us
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleOpen}
+              aria-label="Chat with BTNX"
+              className="relative w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_10px_28px_-6px_rgba(0,0,0,0.34)] border-2 border-white flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+            >
+              <WhatsAppIcon className="w-6 h-6 text-white" />
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#EF4444] text-white font-mono text-[9px] font-bold flex items-center justify-center">
+                1
+              </span>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  MessageCircle,
-  Sparkles,
   Check,
   MapPin,
   User as UserIcon,
@@ -9,12 +7,12 @@ import {
   Mail,
   FileText,
   ExternalLink,
-  ShieldCheck,
 } from "lucide-react";
 import { CartItem, Order } from "../types";
 import { formatNaira } from "../utils/currency";
 import CustomSelect from "./CustomSelect";
 import BrandLogo from "./BrandLogo";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 import { db } from "../lib/firebase";
 import { doc, setDoc } from "firebase/firestore";
 import {
@@ -160,17 +158,17 @@ export default function WhatsAppCheckoutForm({
     }
 
     if (filledCount > 0) {
-      const sourceLabel = userData?.name || currentUser?.email ? "BTNX Account" : "Saved Profile";
-      setAutofillAppliedBadge(`Autofilled from ${sourceLabel}`);
+      const sourceLabel = userData?.name || currentUser?.email ? "saved account" : "saved profile";
+      setAutofillAppliedBadge(`Loaded from ${sourceLabel}`);
       if (showNotification) {
-        onAddToast(`Details autofilled from your ${sourceLabel}.`, "success");
+        onAddToast(`Delivery details loaded from your ${sourceLabel}.`, "success");
       }
     } else if (showNotification) {
       if (!currentUser && onOpenAuth) {
-        onAddToast("Sign in to autofill from your BTNX account, or enter your details once to save them.", "info");
+        onAddToast("Sign in or save your address once to reuse it at checkout.", "info");
         onOpenAuth();
       } else {
-        onAddToast("Enter your delivery details once and we will save them for instant 1-click autofill.", "info");
+        onAddToast("Enter your delivery details once and check Save to reuse them next time.", "info");
       }
     }
   };
@@ -278,7 +276,7 @@ export default function WhatsAppCheckoutForm({
       shippingFee,
       promoCode: appliedCode || undefined,
       promoCodeId: appliedCode || undefined,
-      paymentMethod: "WhatsApp Concierge",
+      paymentMethod: "WhatsApp",
       whatsappUrl: whatsappUrl.slice(0, 4000),
       source: "whatsapp-checkout",
       date: new Date().toLocaleDateString("en-US", {
@@ -326,49 +324,42 @@ export default function WhatsAppCheckoutForm({
 
   return (
     <form onSubmit={handleSubmitOrder} className="space-y-5">
-      {/* ZTTW Dark WhatsApp Concierge Banner */}
+      {/* BTNX WhatsApp Checkout Banner */}
       <div className="p-4 sm:p-5 bg-[#0B0B0C] border border-white/12 text-[#F3F2EE] rounded-2xl space-y-2.5">
         <div className="flex items-center justify-between gap-3">
           <BrandLogo className="h-5 w-auto text-[#F3F2EE]" />
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#25D366]/18 border border-[#25D366]/40 text-[#4ADE80] text-[10px] font-mono uppercase tracking-[0.1em] rounded-full shrink-0">
-            <MessageCircle className="w-3 h-3" />
-            WHATSAPP CHECKOUT
+            <WhatsAppIcon className="w-3.5 h-3.5" />
+            WHATSAPP ORDER
           </span>
         </div>
         <p className="text-xs text-white/75 leading-relaxed">
-          Enter your delivery details below and click submit. You will be redirected directly to our official WhatsApp Payment Desk (
-          <strong className="font-mono text-[#F3F2EE]">{BTNX_WHATSAPP_DISPLAY}</strong>) with your product links, sizes, and full delivery summary pre-filled.
+          Enter your delivery details and submit. WhatsApp (
+          <strong className="font-mono text-[#F3F2EE]">{BTNX_WHATSAPP_DISPLAY}</strong>) will open with your items, product links, and address ready to send.
         </p>
       </div>
 
-      {/* Smart 1-Click Autofill Bar */}
+      {/* Saved Delivery Info Bar */}
       <div className="p-3.5 bg-[#EFEBE3] dark:bg-white/6 border border-[#D8D5CD] dark:border-white/12 rounded-2xl flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0" />
-          <div className="min-w-0">
-            <span className="font-display text-xs font-bold uppercase text-[#0B0B0C] dark:text-[#F3F2EE] block">
-              INSTANT CHECKOUT AUTOFILL
-            </span>
-            <span className="text-[11px] text-[#62605B] dark:text-white/65 block truncate">
-              {autofillAppliedBadge
-                ? `✓ ${autofillAppliedBadge}`
-                : hasSavedProfile
-                ? "Fill all fields from your saved profile in 1 click"
-                : "Sign in or save your details once for 1-click checkout"}
-            </span>
-          </div>
+        <div className="min-w-0">
+          <span className="font-display text-xs font-bold uppercase text-[#0B0B0C] dark:text-[#F3F2EE] block">
+            SAVED DELIVERY DETAILS
+          </span>
+          <span className="text-[11px] text-[#62605B] dark:text-white/65 block truncate">
+            {autofillAppliedBadge ||
+              (hasSavedProfile
+                ? "Fill the form from your saved details"
+                : "Sign in or save your address once to reuse it")}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => applySmartAutofill(true)}
-            className="min-h-[34px] px-3.5 py-1.5 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-mono uppercase tracking-[0.1em] font-semibold rounded-full inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            <Sparkles className="w-3 h-3 text-[#FFCF00] dark:text-[#0B0B0C]" />
-            <span>{hasSavedProfile ? "Autofill Details" : "Sign In & Autofill"}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => applySmartAutofill(true)}
+          className="min-h-[34px] px-4 py-1.5 bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] font-mono uppercase tracking-[0.08em] font-semibold rounded-full inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+        >
+          <span>{hasSavedProfile ? "USE SAVED INFO" : "SIGN IN"}</span>
+        </button>
       </div>
 
       {/* Customer & Delivery Information Inputs */}
@@ -561,7 +552,7 @@ export default function WhatsAppCheckoutForm({
         >
           {saveForNextTime && <Check className="w-3 h-3" />}
         </button>
-        <span>Save my details for instant 1-click autofill on future orders</span>
+        <span>Save my details for future orders</span>
       </label>
 
       {/* Primary WhatsApp Submit / Pay Button */}
@@ -570,14 +561,13 @@ export default function WhatsAppCheckoutForm({
         disabled={isSubmitting}
         className="w-full min-h-[52px] py-3.5 px-5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display font-bold text-xs uppercase tracking-[0.08em] rounded-full transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-sm disabled:opacity-60"
       >
-        <MessageCircle className="w-4 h-4 fill-current" />
+        <WhatsAppIcon className="w-4 h-4 shrink-0" />
         <span>SUBMIT &amp; PAY ON WHATSAPP ({formatNaira(finalTotal)})</span>
       </button>
 
-      <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#62605B] dark:text-white/55 text-center">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0" />
-        <span>Redirects to Official BTNX Concierge · {BTNX_WHATSAPP_DISPLAY}</span>
-      </div>
+      <p className="text-[11px] font-mono text-[#62605B] dark:text-white/55 text-center">
+        Opens WhatsApp · {BTNX_WHATSAPP_DISPLAY}
+      </p>
     </form>
   );
 }

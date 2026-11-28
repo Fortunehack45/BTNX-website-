@@ -6,7 +6,6 @@ import {
   Minus,
   Check,
   ArrowRight,
-  MessageCircle,
   X,
   ArrowLeft,
   FileText,
@@ -19,6 +18,7 @@ import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
 import GalleryImage from "../components/GalleryImage";
 import WhatsAppCheckoutForm from "../components/WhatsAppCheckoutForm";
+import { WhatsAppIcon } from "../components/WhatsAppIcon";
 import { BTNX_WHATSAPP_DISPLAY } from "../utils/whatsappCheckout";
 import { db } from "../lib/firebase";
 import { doc, onSnapshot } from "firebase/firestore";
@@ -210,13 +210,13 @@ export default function Bag({
 
             <div className="space-y-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFCF00] block">
-                WHATSAPP CONCIERGE · {BTNX_WHATSAPP_DISPLAY}
+                WHATSAPP ORDER · {BTNX_WHATSAPP_DISPLAY}
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase text-[#F3F2EE]">
                 ORDER #{lastPlacedOrder?.id} READY
               </h2>
               <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-                Your order summary, product links, and delivery information for{" "}
+                Your order summary, product links, and delivery details for{" "}
                 <strong className="text-white">
                   {lastPlacedOrder?.customerName || "your delivery address"}
                 </strong>{" "}
@@ -232,7 +232,7 @@ export default function Bag({
                 rel="noopener noreferrer"
                 className="w-full min-h-[50px] px-5 py-3.5 bg-[#25D366] hover:bg-[#20BD5A] text-[#0B0B0C] font-display font-bold text-xs uppercase tracking-[0.08em] rounded-full inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle className="w-4 h-4 fill-current" />
+                <WhatsAppIcon className="w-4 h-4 shrink-0" />
                 <span>OPEN WHATSAPP CHAT ({BTNX_WHATSAPP_DISPLAY})</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
