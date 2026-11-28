@@ -822,7 +822,7 @@ export default function ProductModal({
             animate="visible"
             exit="exit"
             onClick={() => setIsSizeGuideOpen(false)}
-            className="fixed inset-0 z-[70] bg-[#0B0B0C]/60 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-[#0B0B0C]/68 flex items-center justify-center p-4"
           >
             <motion.div
               variants={modalPanelVariants}
@@ -879,7 +879,7 @@ export default function ProductModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setIsZoomOpen(false)}
-            className="fixed inset-0 z-[75] bg-[#0B0B0C]/92 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out"
+            className="fixed inset-0 z-[75] bg-[#0B0B0C]/94 flex items-center justify-center p-4 cursor-zoom-out"
           >
             <button
               type="button"

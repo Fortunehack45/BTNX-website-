@@ -24,7 +24,7 @@ export default function Notification({ toasts, onClose }: NotificationProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className={`pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-2xl shadow-xl border ${
+            className={`pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl backdrop-blur-md shadow-xl border ${
               toast.type === "error"
                 ? "bg-[#2A1215]/92 border-rose-500/40 text-rose-100"
                 : "cc-glass-drawer"

@@ -76,7 +76,12 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const mediaRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLDivElement | null>(null);
 
   const { slides, map: pinnedProductsMap } = useMemo(() => computeSlides(products), [products]);
 
@@ -95,37 +100,93 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
   useEffect(() => {
     const heroEl = heroRef.current;
-    if (!heroEl) return;
+    const stickyEl = stickyRef.current;
+    const frameEl = frameRef.current;
+    const mediaEl = mediaRef.current;
+    const contentEl = contentRef.current;
+    if (!heroEl || !stickyEl || !frameEl || !mediaEl || !contentEl) return;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motionQuery.matches) {
-      heroEl.style.setProperty("--p", "0");
-      heroEl.classList.remove("is-covered");
+      heroEl.classList.remove("is-covered", "is-inset");
+      frameEl.style.transform = "";
+      mediaEl.style.transform = "";
+      contentEl.style.transform = "";
+      contentEl.style.opacity = "";
+      if (navRef.current) navRef.current.style.opacity = "";
       return;
     }
 
+    let cachedHeight = heroEl.offsetHeight || window.innerHeight || 1;
+    let cachedStartY = 0;
+
+    const measure = () => {
+      cachedHeight = heroEl.offsetHeight || window.innerHeight || 1;
+      const mainEl = stickyEl.parentElement;
+      if (mainEl) {
+        const marginTop = parseFloat(window.getComputedStyle(stickyEl).marginTop) || 0;
+        const mainDocTop = mainEl.getBoundingClientRect().top + window.scrollY;
+        cachedStartY = Math.max(0, mainDocTop + marginTop);
+      } else {
+        cachedStartY = 0;
+      }
+    };
+
     let rafId: number | null = null;
-    const updateProgress = () => {
+    let lastP = -1;
+
+    const applyTransforms = () => {
       rafId = null;
-      const height = heroEl.offsetHeight || window.innerHeight || 1;
-      const p = Math.max(0, Math.min(1, window.scrollY / height));
-      heroEl.style.setProperty("--p", p.toFixed(4));
+      const scrolled = Math.max(0, window.scrollY - cachedStartY);
+      const p = Math.max(0, Math.min(1, scrolled / cachedHeight));
+      if (Math.abs(p - lastP) < 0.0005) return;
+      lastP = p;
+
+      const frameScale = 1 - p * 0.055;
+      const mediaScale = 1.06 - p * 0.06;
+      const contentY = -p * 48;
+      const contentOpacity = Math.max(0, 1 - p * 1.65);
+      const navOpacity = Math.max(0, 1 - p * 2.1);
+
+      frameEl.style.transform = `translate3d(0, 0, 0) scale3d(${frameScale.toFixed(4)}, ${frameScale.toFixed(4)}, 1)`;
+      mediaEl.style.transform = `translate3d(0, 0, 0) scale3d(${mediaScale.toFixed(4)}, ${mediaScale.toFixed(4)}, 1)`;
+      contentEl.style.transform = `translate3d(0, ${contentY.toFixed(2)}px, 0)`;
+      contentEl.style.opacity = contentOpacity.toFixed(3);
+      if (navRef.current) {
+        navRef.current.style.opacity = navOpacity.toFixed(3);
+      }
+
+      heroEl.classList.toggle("is-inset", p > 0.004);
       heroEl.classList.toggle("is-covered", p >= 0.999);
     };
 
     const scheduleUpdate = () => {
       if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(updateProgress);
+      rafId = window.requestAnimationFrame(applyTransforms);
     };
 
-    updateProgress();
+    const handleResize = () => {
+      measure();
+      lastP = -1;
+      scheduleUpdate();
+    };
+
+    measure();
+    applyTransforms();
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(heroEl);
+    }
 
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
+      window.removeEventListener("resize", handleResize);
+      ro?.disconnect();
     };
   }, []);
 
@@ -144,7 +205,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
   return (
     <>
-      <div className="cc-hero-sticky -mt-[70px] sm:-mt-[78px] bg-[#0B0B0C]">
+      <div ref={stickyRef} className="cc-hero-sticky -mt-[70px] sm:-mt-[78px] bg-[#0B0B0C]">
         {/* 1. Exact ZTTW Sticky Scroll-Inset Hero Carousel */}
         <section
           ref={heroRef}
@@ -166,8 +227,8 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
           aria-roledescription="carousel"
           aria-label="BTNX featured drops"
         >
-          <div onClick={handleInspectSlide} className="cc-hero__frame cursor-pointer">
-            <div className="cc-hero__media">
+          <div ref={frameRef} onClick={handleInspectSlide} className="cc-hero__frame cursor-pointer">
+            <div ref={mediaRef} className="cc-hero__media">
               <GalleryImage
                 key={currentSlide.id}
                 priority
@@ -187,7 +248,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
           {/* Bottom-Left Headline + ZTTW Coin Pill CTA & Bottom-Right Progress Scrub Bars */}
           <div className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1720px] mx-auto px-4 sm:px-7 lg:px-10 pb-12 sm:pb-16 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <div className="cc-hero__content space-y-3 sm:space-y-4 max-w-2xl">
+            <div ref={contentRef} className="cc-hero__content space-y-3 sm:space-y-4 max-w-2xl">
             <div className="space-y-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/80">
                 {currentSlide.subtitle}
@@ -217,7 +278,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
           {/* ZTTW Bottom-Right 4-Bar Progress Scrubs + Pause Button */}
           {totalSlides > 1 && (
-            <div className="cc-hero__nav flex items-center gap-3 self-start sm:self-end">
+            <div ref={navRef} className="cc-hero__nav flex items-center gap-3 self-start sm:self-end">
               <div className="flex items-center gap-2" role="group" aria-label="Hero slides">
                 {visibleSlides.map((slide, idx) => {
                   const active = idx === safeIndex;

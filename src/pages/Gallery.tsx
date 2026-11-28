@@ -129,7 +129,7 @@ export default function Gallery({ products, onOpenProduct }: GalleryProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedFrame(null)}
-            className="fixed inset-0 z-[70] bg-[#0B0B0C]/90 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-[#0B0B0C]/92 flex items-center justify-center p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}

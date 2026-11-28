@@ -107,26 +107,28 @@ export default function CartDrawer({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[65] overflow-hidden">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          onClick={onClose}
-          className="fixed inset-0 bg-[#0B0B0C]/45 backdrop-blur-xs cursor-pointer"
-        />
+      {isOpen && (
+        <div key="cart-drawer-shell" className="fixed inset-0 z-[65] overflow-hidden">
+          <motion.div
+            key="cart-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            onClick={onClose}
+            className="fixed inset-0 bg-[#0B0B0C]/60 cursor-pointer"
+          />
 
-        <motion.aside
-          initial={{ x: "105%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "105%" }}
-          transition={{ type: "tween", duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed top-3 bottom-3 right-3 w-[calc(100vw-24px)] sm:w-[475px] rounded-[20px] cc-glass-drawer flex flex-col overflow-hidden z-10"
+          <motion.aside
+            key="cart-drawer-panel"
+            initial={{ x: "104%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "104%" }}
+            transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            style={{ willChange: "transform" }}
+            className="fixed top-3 bottom-3 right-3 w-[calc(100vw-24px)] sm:w-[475px] rounded-[20px] cc-glass-drawer flex flex-col overflow-hidden z-10"
           role="dialog"
           aria-modal="true"
           aria-label="Shopping cart"
@@ -436,7 +438,7 @@ export default function CartDrawer({
                       <button
                         type="button"
                         onClick={handleCheckout}
-                        className="w-full h-[52px] px-5 rounded-full bg-[#0B0B0C] hover:bg-black text-[#F3F2EE] border border-white/15 flex items-center justify-between font-display text-xs font-bold uppercase tracking-[0.08em] transition-all cursor-pointer"
+                        className="w-full h-[52px] px-5 rounded-full bg-[#0B0B0C] hover:bg-black text-[#F3F2EE] border border-white/15 flex items-center justify-between font-display text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
                       >
                         <span>CHECK OUT</span>
                         <span className="w-8 h-8 rounded-full bg-[#F3F2EE] text-[#0B0B0C] flex items-center justify-center shrink-0">
@@ -451,6 +453,7 @@ export default function CartDrawer({
           </div>
         </motion.aside>
       </div>
+      )}
     </AnimatePresence>
   );
 }

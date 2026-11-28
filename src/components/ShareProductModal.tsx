@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { X, Copy, Check, Share2, MessageCircle, Twitter } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Product } from "../types";
@@ -20,8 +20,11 @@ export default function ShareProductModal({
   onAddToast,
 }: ShareProductModalProps) {
   const [hasCopied, setHasCopied] = useState(false);
-
-  if (!isOpen || !product) return null;
+  const lastProductRef = useRef<Product | null>(product);
+  if (product) {
+    lastProductRef.current = product;
+  }
+  const activeProduct = product ?? lastProductRef.current;
 
   const isLocalhost =
     typeof window !== "undefined" &&
@@ -36,8 +39,12 @@ export default function ShareProductModal({
     : (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PUBLIC_URL) ||
       (typeof window !== "undefined" ? window.location.origin : "https://btnx-website-k3he.vercel.app");
 
-  const shareUrl = `${shareBaseUrl}/product/${encodeURIComponent(product.id)}`;
-  const shareText = `Check out ${product.name} (${formatNaira(product.price)}) on BTNX:\n${shareUrl}`;
+  const shareUrl = activeProduct
+    ? `${shareBaseUrl}/product/${encodeURIComponent(activeProduct.id)}`
+    : shareBaseUrl;
+  const shareText = activeProduct
+    ? `Check out ${activeProduct.name} (${formatNaira(activeProduct.price)}) on BTNX:\n${shareUrl}`
+    : "";
 
   const handleCopyLink = async () => {
     try {
@@ -56,65 +63,71 @@ export default function ShareProductModal({
   };
 
   const handleTwitterShare = () => {
+    if (!activeProduct) return;
     const twUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      `Check out ${product.name} on BTNX:`
+      `Check out ${activeProduct.name} on BTNX:`
     )}&url=${encodeURIComponent(shareUrl)}`;
     window.open(twUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-[#0B0B0C]/65 backdrop-blur-xs"
-        />
+      {Boolean(isOpen && activeProduct) && activeProduct && (
+        <div key="share-modal-shell" className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <motion.div
+            key="share-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-[#0B0B0C]/70"
+          />
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 10 }}
-          className="relative w-full max-w-md rounded-[22px] cc-glass-drawer p-6 z-10 overflow-hidden"
-        >
-          <div className="flex items-center justify-between border-b border-white/12 pb-3.5 mb-4">
-            <div className="flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-[#FFCF00]" />
-              <h2 className="font-display text-sm font-bold uppercase tracking-[0.06em] text-[#F3F2EE]">
-                SHARE PRODUCT
-              </h2>
+          <motion.div
+            key="share-modal-panel"
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full max-w-md rounded-[22px] cc-glass-drawer p-6 z-10 overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b border-white/12 pb-3.5 mb-4">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-[#FFCF00]" />
+                <h2 className="font-display text-sm font-bold uppercase tracking-[0.06em] text-[#F3F2EE]">
+                  SHARE PRODUCT
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white/75 hover:text-white cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
 
-          <div className="p-3 rounded-xl bg-white/8 border border-white/12 flex items-center gap-3.5 mb-5">
-            <div className="w-16 h-16 aspect-square bg-[#EFEBE3] rounded-lg overflow-hidden shrink-0">
-              <GalleryImage
-                src={product.image}
-                fallbackSrc={LOCAL_PRODUCT_IMAGES[product.id]}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
+            <div className="p-3 rounded-xl bg-white/8 border border-white/12 flex items-center gap-3.5 mb-5">
+              <div className="w-16 h-16 aspect-square bg-[#EFEBE3] rounded-lg overflow-hidden shrink-0">
+                <GalleryImage
+                  src={activeProduct.image}
+                  fallbackSrc={LOCAL_PRODUCT_IMAGES[activeProduct.id]}
+                  alt={activeProduct.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display text-xs font-bold uppercase text-[#F3F2EE] truncate">
+                  {activeProduct.name}
+                </h3>
+                <p className="font-mono text-xs text-white/80 mt-0.5 tabular-nums">
+                  {formatNaira(activeProduct.price)}
+                </p>
+                <p className="font-mono text-[10px] text-white/55 truncate mt-0.5">{shareUrl}</p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-display text-xs font-bold uppercase text-[#F3F2EE] truncate">
-                {product.name}
-              </h3>
-              <p className="font-mono text-xs text-white/80 mt-0.5 tabular-nums">
-                {formatNaira(product.price)}
-              </p>
-              <p className="font-mono text-[10px] text-white/55 truncate mt-0.5">{shareUrl}</p>
-            </div>
-          </div>
 
           <div className="space-y-2.5">
             <button
@@ -157,6 +170,7 @@ export default function ShareProductModal({
           </div>
         </motion.div>
       </div>
+      )}
     </AnimatePresence>
   );
 }

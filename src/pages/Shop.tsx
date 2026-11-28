@@ -389,7 +389,7 @@ export default function Shop({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsFilterDrawerOpen(false)}
-              className="fixed inset-0 bg-[#0B0B0C]/45 backdrop-blur-xs cursor-pointer"
+              className="fixed inset-0 bg-[#0B0B0C]/58 cursor-pointer"
             />
 
             <motion.aside

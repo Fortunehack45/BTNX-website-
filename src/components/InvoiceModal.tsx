@@ -73,7 +73,7 @@ export default function InvoiceModal({
         animate="visible"
         exit="exit"
         onClick={onClose}
-        className="fixed inset-0 bg-[#0B0B0C]/60 backdrop-blur-sm no-print"
+        className="fixed inset-0 bg-[#0B0B0C]/68 no-print"
       />
 
       <motion.div

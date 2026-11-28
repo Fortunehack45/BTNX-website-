@@ -15,11 +15,11 @@ const QUICK_EMOJIS = ["👋", "🔥", "🖤", "🙌", "📦", "✅"];
 export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetProps) {
   const { currentUser, userData } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [messageText, setMessageText] = useState("I need help");
+  const [messageText, setMessageText] = useState("Yo BTNX, quick question on a fit 👀");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-  // Draggable viewport-clamped position offset (relative to bottom-right anchor)
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Draggable viewport-clamped offset (GPU transform updated directly via rAF — zero per-pixel re-renders)
+  const posRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragStateRef = useRef<{
     dragging: boolean;
     moved: boolean;
@@ -27,6 +27,8 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
     startY: number;
     origX: number;
     origY: number;
+    maxLeft: number;
+    maxUp: number;
   }>({
     dragging: false,
     moved: false,
@@ -34,7 +36,10 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
     startY: 0,
     origX: 0,
     origY: 0,
+    maxLeft: -300,
+    maxUp: -400,
   });
+  const dragRafRef = useRef<number | null>(null);
   const suppressNextClickRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -42,17 +47,22 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    // Allow dragging from widget container triggers or header bar; ignore inputs/action buttons
     const targetEl = e.target as HTMLElement;
     if (targetEl.closest("[data-no-drag='true']")) return;
+
+    const el = containerRef.current;
+    const w = el?.offsetWidth || 160;
+    const h = el?.offsetHeight || 56;
 
     dragStateRef.current = {
       dragging: true,
       moved: false,
       startX: e.clientX,
       startY: e.clientY,
-      origX: pos.x,
-      origY: pos.y,
+      origX: posRef.current.x,
+      origY: posRef.current.y,
+      maxLeft: -(window.innerWidth - w - 20),
+      maxUp: -(window.innerHeight - h - 20),
     };
   };
 
@@ -67,15 +77,19 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
       }
       if (!ds.moved) return;
 
-      const el = containerRef.current;
-      const w = el?.offsetWidth || 160;
-      const h = el?.offsetHeight || 56;
-      const maxLeft = -(window.innerWidth - w - 20);
-      const maxUp = -(window.innerHeight - h - 20);
+      const clampedX = Math.max(ds.maxLeft, Math.min(12, ds.origX + dx));
+      const clampedY = Math.max(ds.maxUp, Math.min(12, ds.origY + dy));
+      posRef.current = { x: clampedX, y: clampedY };
 
-      const clampedX = Math.max(maxLeft, Math.min(12, ds.origX + dx));
-      const clampedY = Math.max(maxUp, Math.min(12, ds.origY + dy));
-      setPos({ x: clampedX, y: clampedY });
+      if (dragRafRef.current === null) {
+        dragRafRef.current = window.requestAnimationFrame(() => {
+          dragRafRef.current = null;
+          if (containerRef.current) {
+            const { x, y } = posRef.current;
+            containerRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          }
+        });
+      }
     };
 
     const handlePointerUp = () => {
@@ -89,10 +103,11 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
       dragStateRef.current.moved = false;
     };
 
-    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerup", handlePointerUp);
     window.addEventListener("pointercancel", handlePointerUp);
     return () => {
+      if (dragRafRef.current !== null) window.cancelAnimationFrame(dragRafRef.current);
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointercancel", handlePointerUp);
@@ -106,7 +121,7 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
 
   const handleSendToWhatsApp = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const cleanText = messageText.trim() || "Hello BTNX, I need help";
+    const cleanText = messageText.trim() || "Yo BTNX, quick question on a fit";
     const waUrl = `https://wa.me/${BTNX_WHATSAPP_NUMBER}?text=${encodeURIComponent(cleanText)}`;
     try {
       const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
@@ -123,7 +138,7 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
   return (
     <div
       ref={containerRef}
-      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+      style={{ transform: "translate3d(0px, 0px, 0)", willChange: "transform" }}
       className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end gap-2.5 no-print select-none"
     >
       {/* ZTTW Chat Popup — Hybrid #1E1E20 Curved Header + Clean White Message Body + Direct WhatsApp Send */}
@@ -179,9 +194,9 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
               </div>
 
               <div className="bg-[#EEF1F5] text-[#1E1E20] rounded-[12px] px-4 py-3.5 text-[13px] leading-[1.48] max-w-[270px] space-y-1.5 font-sans">
-                <p>Welcome to BTNX 👋</p>
-                <p>For order updates, kindly share your order number.</p>
-                <p>For anything else, drop us a message and we&apos;ll assist you.</p>
+                <p>Yo, welcome to BTNX 👋</p>
+                <p>Checking on an order? Drop your order # below.</p>
+                <p>Got sizing Qs or anything else? Send a quick text &mdash; we reply fast.</p>
               </div>
             </div>
 

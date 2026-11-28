@@ -85,37 +85,40 @@
 }
 
 @layer components {
-  /* ZTTW Liquid Frosted Glass — Capsule Header (GPU Composited, Fast Blur) */
+  /* ZTTW Liquid Frosted Glass — Capsule Header (GPU Composited, Consistent Blur Radius) */
   .cc-capsule-light {
-    background: rgba(243, 242, 238, 0.85);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
-    backdrop-filter: blur(12px) saturate(135%);
+    background: rgba(243, 242, 238, 0.86);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.55);
     box-shadow: 0 10px 28px -10px rgba(11, 11, 12, 0.14);
     color: #0B0B0C;
     transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   /* ZTTW Liquid Frosted Glass — Smoked Capsule Header (Scrolled & Inner Pages) */
   .cc-capsule-dark {
-    background: rgba(38, 38, 42, 0.8);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
+    background: rgba(34, 34, 38, 0.84);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.3);
     color: #F3F2EE;
     transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   /* ZTTW Floating Inset Glass Drawer & Mega-Menu Surface */
   .cc-glass-drawer {
-    background: rgba(20, 20, 23, 0.9);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    backdrop-filter: blur(16px) saturate(140%);
+    background: rgba(20, 20, 23, 0.92);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.58);
     color: #F3F2EE;
     transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
   /* ZTTW Quick-Add Circular Trigger */
@@ -348,7 +351,7 @@
     background-size: 200% 100%;
   }
 
-  /* ZTTW Scroll-Linked Sticky Hero & Rising Sheet Effect */
+  /* ZTTW Scroll-Linked Sticky Hero & Rising Sheet Effect (100% GPU Compositor Transforms) */
   .cc-hero-sticky {
     position: sticky;
     top: 0;
@@ -356,7 +359,6 @@
   }
 
   .cc-hero {
-    --p: 0;
     position: relative;
     width: 100%;
     height: calc(100svh - 44px);
@@ -365,6 +367,7 @@
     background: #0B0B0C;
     color: #FFFFFF;
     touch-action: pan-y;
+    contain: layout paint;
   }
 
   .cc-hero.is-covered {
@@ -376,30 +379,33 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    clip-path: inset(
-      calc(var(--p) * 5%)
-      calc(var(--p) * 3%)
-      calc(var(--p) * 5%)
-      round calc(var(--p) * 28px)
-    );
-    will-change: clip-path;
+    border-radius: 0;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+    transform-origin: center 42%;
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+
+  .cc-hero.is-inset .cc-hero__frame {
+    border-radius: 24px;
   }
 
   .cc-hero__media {
     position: absolute;
     inset: 0;
-    transform: scale(calc(1.1 - var(--p) * 0.1));
+    transform: translate3d(0, 0, 0) scale3d(1.06, 1.06, 1);
+    backface-visibility: hidden;
     will-change: transform;
   }
 
   .cc-hero__content {
-    opacity: calc(1 - var(--p) * 1.6);
-    transform: translate3d(0, calc(var(--p) * -60px), 0);
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
     will-change: transform, opacity;
   }
 
   .cc-hero__nav {
-    opacity: calc(1 - var(--p) * 2);
+    backface-visibility: hidden;
     will-change: opacity;
   }
 
@@ -410,6 +416,7 @@
     padding-block: 26px;
     pointer-events: none;
     overflow-x: clip;
+    contain: layout paint;
   }
 
   .cc-sheet {
@@ -418,6 +425,51 @@
     margin-top: -28px;
     border-top-left-radius: 28px;
     border-top-right-radius: 28px;
+  }
+
+  /* ZTTW Video/Editorial Feature Enter Scrub (100% GPU Compositor Transforms) */
+  .cc-video-feature {
+    position: relative;
+    width: 100%;
+    background: #000000;
+    padding: 0;
+    overflow: hidden;
+    contain: layout paint;
+  }
+
+  .cc-video-feature__frame {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: min(92svh, 62vw);
+    min-height: 420px;
+    overflow: hidden;
+    background: #000000;
+    border-radius: 32px;
+    transform: translate3d(0, 0, 0) scale3d(0.86, 0.82, 1);
+    transform-origin: center center;
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+
+  .cc-video-feature__frame.is-full {
+    border-radius: 0;
+  }
+
+  @media (max-width: 749px) {
+    .cc-video-feature__frame {
+      height: 72svh;
+    }
+  }
+
+  .cc-video-feature__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: translate3d(0, 0, 0) scale3d(1.06, 1.06, 1);
+    backface-visibility: hidden;
+    will-change: transform;
   }
 
   /* Diagonal Strikethrough for Sold-Out Size Chips (Exact ZTTW Style) */
@@ -450,9 +502,14 @@
   100% { transform: translate3d(-50%, 0, 0); }
 }
 
+.cc-marquee-wrap {
+  contain: layout paint;
+}
+
 .cc-marquee-track {
   display: flex;
   width: max-content;
+  backface-visibility: hidden;
   will-change: transform;
   animation: cc-marquee-scroll var(--marquee-dur, 32s) linear infinite;
 }
@@ -515,12 +572,21 @@
   .cc-hero-sticky {
     position: relative;
   }
-  .cc-hero {
-    --p: 0 !important;
-  }
   .cc-hero.is-covered {
     opacity: 1;
     pointer-events: auto;
+  }
+  .cc-hero__frame,
+  .cc-hero__media,
+  .cc-hero__content,
+  .cc-video-feature__frame,
+  .cc-video-feature__media {
+    transform: none !important;
+    border-radius: 0 !important;
+  }
+  .cc-hero__content,
+  .cc-hero__nav {
+    opacity: 1 !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

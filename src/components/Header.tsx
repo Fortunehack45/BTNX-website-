@@ -303,13 +303,13 @@ export default function Header({
 
   const navLinkClass = (active: boolean) => {
     if (useLightCapsule) {
-      return `px-3.5 py-1.5 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.06em] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+      return `px-3.5 py-1.5 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1 ${
         active
           ? "bg-[#0B0B0C]/10 text-[#0B0B0C]"
           : "text-[#0B0B0C]/85 hover:text-[#0B0B0C] hover:bg-[#0B0B0C]/6"
       }`;
     }
-    return `px-3.5 py-1.5 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.06em] transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+    return `px-3.5 py-1.5 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.06em] transition-colors duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1 ${
       active
         ? "bg-white/16 text-[#F3F2EE]"
         : "text-[#F3F2EE]/85 hover:text-white hover:bg-white/10"
@@ -351,12 +351,12 @@ export default function Header({
       <div
         ref={headerWrapRef}
         id="global-nav-container"
-        className={`sticky top-0 z-40 w-full px-2.5 sm:px-4 lg:px-5 pt-2.5 sm:pt-3 pb-1 transition-transform duration-300 ${
+        className={`sticky top-0 z-40 w-full px-2.5 sm:px-4 lg:px-5 pt-2.5 sm:pt-3 pb-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
           isHeaderHidden ? "-translate-y-[120%]" : "translate-y-0"
         }`}
       >
         <header
-          className={`relative w-full max-w-[1720px] mx-auto h-14 sm:h-[62px] rounded-full px-3.5 sm:px-6 flex items-center justify-between transition-all duration-300 ${
+          className={`relative w-full max-w-[1720px] mx-auto h-14 sm:h-[62px] rounded-full px-3.5 sm:px-6 flex items-center justify-between transition-colors duration-200 ${
             useLightCapsule ? "cc-capsule-light" : "cc-capsule-dark"
           }`}
         >
@@ -805,8 +805,9 @@ export default function Header({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               onClick={() => setIsSearchOpen(false)}
-              className="fixed inset-0 bg-[#0B0B0C]/45 backdrop-blur-xs cursor-pointer"
+              className="fixed inset-0 bg-[#0B0B0C]/60 cursor-pointer"
             />
 
             <motion.div
@@ -967,8 +968,9 @@ export default function Header({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-[#0B0B0C]/55 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#0B0B0C]/62"
             />
 
             <motion.aside

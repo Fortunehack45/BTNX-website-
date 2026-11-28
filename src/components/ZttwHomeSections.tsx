@@ -8,8 +8,6 @@ import {
   ShoppingBag,
   Pause,
   Play,
-  Check,
-  Copy,
 } from "lucide-react";
 import { CartItem, Product } from "../types";
 import {
@@ -59,7 +57,7 @@ export default function ZttwHomeSections({
   onAddToBag,
   onOpenCart,
   onToggleWishlist,
-  onAddToast,
+  onAddToast: _onAddToast,
 }: ZttwHomeSectionsProps) {
   const navigate = useNavigate();
   const storeProducts = Array.isArray(products) ? products : [];
@@ -71,9 +69,11 @@ export default function ZttwHomeSections({
   const [isHoveringRunway, setIsHoveringRunway] = useState(false);
 
   const [activeSplitIdx, setActiveSplitIdx] = useState(0);
-  const [copiedCode, setCopiedCode] = useState(false);
   const lookbookScrollRef = useRef<HTMLDivElement>(null);
   const runwayTouchStartX = useRef<number | null>(null);
+  const featureSectionRef = useRef<HTMLElement>(null);
+  const featureFrameRef = useRef<HTMLDivElement>(null);
+  const featureMediaRef = useRef<HTMLDivElement>(null);
 
   // 1. Best Sellers (top 4 discounted / signature pieces)
   const bestSellers = [...storeProducts]
@@ -234,12 +234,80 @@ export default function ZttwHomeSections({
     lookbookScrollRef.current.scrollBy({ left: dir * 380, behavior: "smooth" });
   };
 
-  const handleCopyVoucher = () => {
-    navigator.clipboard?.writeText("BTNX50").catch(() => {});
-    setCopiedCode(true);
-    onAddToast("Promo code BTNX50 copied — 50% off eligible items.", "success");
-    setTimeout(() => setCopiedCode(false), 2500);
-  };
+  // ZTTW Section 5 Feature Scrub ("enter"): smoothly expands inset frame -> full-bleed on scroll
+  useEffect(() => {
+    const sectionEl = featureSectionRef.current;
+    const frameEl = featureFrameRef.current;
+    const mediaEl = featureMediaRef.current;
+    if (!sectionEl || !frameEl || !mediaEl) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motionQuery.matches) {
+      frameEl.classList.add("is-full");
+      frameEl.style.transform = "";
+      mediaEl.style.transform = "";
+      return;
+    }
+
+    let cachedTop = 0;
+    let cachedHeight = 560;
+    let cachedVh = window.innerHeight || 800;
+
+    const measure = () => {
+      cachedVh = window.innerHeight || 800;
+      const rect = sectionEl.getBoundingClientRect();
+      cachedTop = rect.top + window.scrollY;
+      cachedHeight = rect.height || 560;
+    };
+
+    let rafId: number | null = null;
+    let lastP = -1;
+
+    const applyScrub = () => {
+      rafId = null;
+      const denom = Math.max(1, Math.min(cachedHeight, cachedVh));
+      const p = Math.max(0, Math.min(1, (window.scrollY + cachedVh - cachedTop) / denom));
+      if (Math.abs(p - lastP) < 0.0005) return;
+      lastP = p;
+
+      const scaleX = 0.86 + p * 0.14;
+      const scaleY = 0.82 + p * 0.18;
+      const mediaScale = 1.06 - p * 0.06;
+
+      frameEl.style.transform = `translate3d(0, 0, 0) scale3d(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)}, 1)`;
+      mediaEl.style.transform = `translate3d(0, 0, 0) scale3d(${mediaScale.toFixed(4)}, ${mediaScale.toFixed(4)}, 1)`;
+      frameEl.classList.toggle("is-full", p >= 0.996);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(applyScrub);
+    };
+
+    const handleResize = () => {
+      measure();
+      lastP = -1;
+      scheduleUpdate();
+    };
+
+    measure();
+    applyScrub();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && sectionEl.parentElement) {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(sectionEl.parentElement);
+    }
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", handleResize);
+      ro?.disconnect();
+    };
+  }, []);
 
   return (
     <div className="cc-sheet bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] overflow-x-clip">
@@ -362,47 +430,20 @@ export default function ZttwHomeSections({
         )}
       </section>
 
-      {/* SECTION 5: FULL-BLEED EDITORIAL CAMPAIGN BANNER */}
+      {/* SECTION 5: PLAIN FULL-BLEED EDITORIAL FEATURE (ZTTW Video Section Placeholder with Enter Scrub) */}
       <section
         id="end-year-sale"
-        className="relative w-full h-[58vh] sm:h-[70vh] min-h-[420px] bg-[#0B0B0C] overflow-hidden"
+        ref={featureSectionRef}
+        className="cc-video-feature"
+        aria-label="BTNX Campaign Visual"
       >
-        <GalleryImage
-          src={ATELIER_BACKDROP.image}
-          alt="BTNX Editorial Campaign"
-          className="w-full h-full object-cover object-center opacity-85"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/85 via-[#0B0B0C]/25 to-transparent" />
-
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-10 lg:p-14 max-w-[1720px] mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          <div className="space-y-3 max-w-xl">
-            <span className="inline-block px-2.5 py-1 bg-[#FFCF00] text-[#0B0B0C] font-mono text-[10px] font-bold uppercase tracking-[0.1em]">
-              SEASONAL VOUCHER · 50% OFF
-            </span>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.035em] text-[#F3F2EE] leading-[0.98]">
-              BTNX TO THE WORLD. THE WORLD IS YOURS.
-            </h2>
-            <p className="text-xs sm:text-sm text-white/80 max-w-md">
-              Use code <strong className="font-mono text-white">BTNX50</strong> at checkout for 50% off eligible full-price outerwear, knitwear, and heavyweight fleece.
-            </p>
-            <div className="pt-1 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={handleCopyVoucher} className="cc-btn-light">
-                <span>{copiedCode ? "COPIED: BTNX50" : "COPY CODE BTNX50"}</span>
-                <span className="cc-coin">
-                  {copiedCode ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </span>
-              </button>
-              <Link
-                to="/promos"
-                className="font-mono text-xs uppercase tracking-[0.1em] text-[#F3F2EE] underline underline-offset-4 hover:opacity-80"
-              >
-                ALL PROMO CODES →
-              </Link>
-            </div>
+        <div ref={featureFrameRef} className="cc-video-feature__frame">
+          <div ref={featureMediaRef} className="cc-video-feature__media">
+            <GalleryImage
+              src={ATELIER_BACKDROP.image}
+              alt="BTNX Campaign Visual"
+              className="w-full h-full object-cover object-center"
+            />
           </div>
         </div>
       </section>
@@ -492,14 +533,15 @@ export default function ZttwHomeSections({
                               setTrackIdx(idx);
                             }
                           }}
+                          style={{ backfaceVisibility: "hidden" }}
                           className={`relative aspect-[3/4] bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden will-change-transform ${
                             isTransitioning
-                              ? "transition-[transform,opacity] duration-600 ease-out"
+                              ? "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                               : ""
                           } ${
                             isCenter
-                              ? "scale-100 opacity-100 shadow-lg"
-                              : "scale-[0.84] opacity-50 hover:opacity-75 cursor-pointer"
+                              ? "scale-100 opacity-100"
+                              : "scale-[0.86] opacity-50 hover:opacity-75 cursor-pointer"
                           }`}
                         >
                           <GalleryImage
@@ -549,7 +591,7 @@ export default function ZttwHomeSections({
                         className="py-2 cursor-pointer"
                       >
                         <span
-                          className={`block h-[2.5px] rounded-full transition-all duration-300 ${
+                          className={`block h-[2.5px] rounded-full transition-[width,background-color] duration-200 ${
                             active
                               ? "w-12 bg-[#0B0B0C] dark:bg-[#F3F2EE]"
                               : "w-7 bg-[#0B0B0C]/20 dark:bg-white/25"

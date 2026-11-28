@@ -340,7 +340,7 @@ export default function Footer({ onAddToast, onNavigateHome }: FooterProps) {
             animate="visible"
             exit="exit"
             onClick={() => setActivePolicyKey(null)}
-            className="fixed inset-0 z-[70] bg-[#0B0B0C]/65 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[70] bg-[#0B0B0C]/72 flex items-center justify-center p-4"
           >
             <motion.div
               variants={modalPanelVariants}
