@@ -6,6 +6,9 @@ import './index.css';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { initAdaptiveFavicon } from './utils/faviconController';
+
+initAdaptiveFavicon();
 
 const SupportPortalApp = lazy(() => import('../support/src/App.tsx'));
 const AdminApp = lazy(() => import('../admin/src/App.tsx'));
