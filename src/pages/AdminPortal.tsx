@@ -62,7 +62,8 @@ import BrandLogo from "../components/BrandLogo";
 import GalleryImage from "../components/GalleryImage";
 import CustomSelect from "../components/CustomSelect";
 import { useTheme, ThemePreference } from "../context/ThemeContext";
-import { formatNaira } from "../utils/currency";
+import { formatNaira, toNaira } from "../utils/currency";
+import { NEW_YEAR_PRODUCTS } from "../data";
 import { downloadOrderInvoice } from "../utils/invoice";
 import {
   SupportTicket,
@@ -601,25 +602,39 @@ export default function AdminPortal() {
     };
   }, [isFirebaseAdmin, firebaseUser]);
 
-  // Combined Catalog: Strictly database products from Firestore
+  // Combined Catalog: Baseline store pieces merged with live database products from Firestore
   const allProducts: Product[] = React.useMemo(() => {
-    return cloudProducts.filter((p) => !deletedProductIds.includes(p.id));
+    const map = new Map<string, Product>();
+    for (const base of NEW_YEAR_PRODUCTS) {
+      if (!deletedProductIds.includes(base.id)) {
+        map.set(base.id, base);
+      }
+    }
+    for (const cloud of cloudProducts) {
+      if (!deletedProductIds.includes(cloud.id) && !(cloud as any).isDeleted) {
+        const prev = map.get(cloud.id);
+        map.set(cloud.id, prev ? { ...prev, ...cloud, image: cloud.image || prev.image } : cloud);
+      }
+    }
+    return Array.from(map.values());
   }, [cloudProducts, deletedProductIds]);
 
   // Orders: Strictly real orders from database
   const allOrders: Order[] = React.useMemo(() => {
-    return orders.filter((o) => !deletedOrderIds.includes(o.id));
+    return orders.filter((o) => !deletedOrderIds.includes(o.id) && !(o as any).isDeleted);
   }, [orders, deletedOrderIds]);
 
   // KPI Metrics
   const totalRevenue = allOrders.reduce((acc, o) => {
     const st = (o.status || "").toLowerCase();
     if (st === "cancelled") return acc;
-    return acc + (o.total || 0);
+    return acc + toNaira(o.total || 0);
   }, 0);
 
   const pendingDispatchCount = allOrders.filter((o) =>
-    ["pending", "confirmed", "processing"].includes((o.status || "").toLowerCase())
+    ["awaiting payment", "awaiting_payment", "pending", "confirmed", "processing"].includes(
+      (o.status || "").toLowerCase()
+    )
   ).length;
 
   const lowStockCount = allProducts.filter((p) => (p.stock ?? 45) <= 10).length;
@@ -721,8 +736,10 @@ export default function AdminPortal() {
       );
     }
 
+    let updatedInCloud = false;
     try {
       await updateDoc(doc(db, "orders", orderId), { status: newStatus });
+      updatedInCloud = true;
       const targetOrder = allOrders.find((o) => o.id === orderId);
       if (targetOrder?.userId) {
         await addDoc(collection(db, "notifications"), {
@@ -732,10 +749,23 @@ export default function AdminPortal() {
           type: "order_status",
           isRead: false,
           createdAt: new Date().toISOString(),
-        });
+        }).catch(() => {});
       }
     } catch {
-      // Updated in local state seamlessly
+      // Fallback to authenticated server admin endpoint
+    }
+    if (!updatedInCloud) {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+          },
+          body: JSON.stringify({ status: newStatus }),
+        });
+      } catch {}
     }
 
     showToast(`Order #${orderId} updated to ${newStatus}.`);
@@ -1166,14 +1196,20 @@ export default function AdminPortal() {
       // Saved in local state seamlessly
     }
 
-    try {
-      const res = await fetch("/api/admin/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newProd),
-      });
-      if (res.ok) syncedToCloud = true;
-    } catch {}
+    if (!syncedToCloud) {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        const res = await fetch("/api/admin/products", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+          },
+          body: JSON.stringify(newProd),
+        });
+        if (res.ok) syncedToCloud = true;
+      } catch {}
+    }
 
     setIsProductModalOpen(false);
     if (!syncedToCloud && !isFirebaseAdmin) {
@@ -1223,7 +1259,11 @@ export default function AdminPortal() {
     } catch {}
 
     try {
-      await fetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+      const idToken = await auth.currentUser?.getIdToken();
+      await fetch(`/api/admin/products/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+      });
     } catch {}
 
     showToast(`Removed "${name}" from catalog.`);
@@ -1259,7 +1299,11 @@ export default function AdminPortal() {
     } catch {}
 
     try {
-      await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, { method: "DELETE" });
+      const idToken = await auth.currentUser?.getIdToken();
+      await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+        method: "DELETE",
+        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+      });
     } catch {}
 
     showToast(`Deleted Order #${orderId}.`);
@@ -1285,7 +1329,11 @@ export default function AdminPortal() {
     }
 
     try {
-      await fetch(`/api/admin/promos/${encodeURIComponent(promoId)}`, { method: "DELETE" });
+      const idToken = await auth.currentUser?.getIdToken();
+      await fetch(`/api/admin/promos/${encodeURIComponent(promoId)}`, {
+        method: "DELETE",
+        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+      });
     } catch {}
 
     showToast(`Deleted promo code "${promoCode}".`);

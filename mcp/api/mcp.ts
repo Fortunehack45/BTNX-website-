@@ -173,13 +173,25 @@ async function resolveSessionUser(req: IncomingMessage, explicitToken?: string):
         const patRecord = await verifyPersonalAccessToken(db, sId);
         if (patRecord) {
           const profile = await fetchUserProfile(patRecord.uid);
+          const recentOrders = await fetchCustomerOrders(patRecord.userEmail || profile?.email, patRecord.uid);
+          const resolvedEmail = patRecord.userEmail || profile?.email || recentOrders[0]?.customerEmail || recentOrders[0]?.userEmail || "";
+          const resolvedName = patRecord.userName || profile?.name || recentOrders[0]?.customerName || "BTNX Customer";
+          const resolvedPhone = patRecord.userPhone || profile?.phone || recentOrders[0]?.customerPhone || "On File";
+          const resolvedAddress =
+            patRecord.shippingAddress ||
+            (profile?.shippingStreet
+              ? `${profile.shippingStreet}${profile.shippingCity ? `, ${profile.shippingCity}` : ""}${profile.shippingState ? `, ${profile.shippingState}` : ""}, Nigeria`
+              : recentOrders[0]?.shippingAddress || "Nigeria");
+          const isAdminRole =
+            profile?.role === "admin" || resolvedEmail.toLowerCase() === "fortunedomination@gmail.com";
           const patUser = {
             uid: patRecord.uid,
-            email: profile?.email || "customer@btnx.store",
-            name: profile?.name || "BTNX Customer",
-            phone: profile?.phone || "N/A",
-            shippingAddress: profile?.shippingStreet ? `${profile.shippingStreet}, ${profile.shippingCity || "Lagos"}, Nigeria` : "Nigeria",
-            roles: profile?.role === "admin" ? ["admin", "customer"] : ["customer"],
+            email: resolvedEmail,
+            name: resolvedName,
+            phone: resolvedPhone,
+            shippingAddress: resolvedAddress,
+            role: isAdminRole ? "admin" : "customer",
+            roles: isAdminRole ? ["admin", "customer"] : ["customer"],
             authMethod: "pat",
             tokenId: patRecord.id,
           };
@@ -215,8 +227,14 @@ async function clearAuthenticatedSession(sessionId: string): Promise<void> {
   } catch {}
 }
 
+function toNaira(amount: number): number {
+  const num = Number(amount || 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return num <= 1000 ? Math.round(num * 1500) : Math.round(num);
+}
+
 function formatNaira(amount: number): string {
-  return "₦" + Number(amount || 0).toLocaleString("en-NG");
+  return "₦" + toNaira(amount).toLocaleString("en-NG");
 }
 
 function escapeHtml(str: any): string {
@@ -882,6 +900,207 @@ function renderTrackingStepperHtml(order: any, host: string): string {
 </html>`;
 }
 
+function renderBagCardHtml(bagData: any, host: string, preloadedItemImages?: Record<number, string>): string {
+  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+  const items = Array.isArray(bagData?.items) ? bagData.items : [];
+  const totalQty = items.reduce((s: number, i: any) => s + (Number(i.quantity) || 1), 0);
+  const subtotal = Number(bagData?.subtotal || 0);
+  const discountAmount = Number(bagData?.discountAmount || 0);
+  const shippingFee = Number(bagData?.shippingFee ?? (items.length > 0 ? 3500 : 0));
+  const total = Number(bagData?.total ?? Math.max(0, subtotal - discountAmount) + shippingFee);
+  const appliedCode = String(bagData?.appliedCode || "").trim();
+
+  const itemsRowsHtml = items.length === 0
+    ? `<div style="padding: 28px 14px; text-align: center; opacity: 0.72; font-size: 13px;">Your BTNX Shopping Bag is currently empty. Add runway pieces with <code>btnx_add_to_cart</code> or browse on the storefront.</div>`
+    : items.map((it: any, idx: number) => {
+        const prodObj = it.product || { id: it.productId || "", name: it.productName, image: it.image, price: it.price };
+        const media = resolveProductMediaSync(prodObj, host);
+        const thumbSrc = preloadedItemImages?.[idx] || media.inlineImageSrc;
+        const pName = prodObj.name || "BTNX Atelier Piece";
+        const pPrice = toNaira(prodObj.price || it.price || 0);
+        const qty = Number(it.quantity) || 1;
+        const size = it.selectedSize || it.size || "M";
+        const color = it.selectedColor || it.color || "Default";
+        const lineTotal = pPrice * qty;
+        return `
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E6E2DA;" class="btnx-border">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+              <img src="${escapeHtml(thumbSrc)}" onerror="this.style.display='none'" alt="${escapeHtml(pName)}" style="width: 46px; height: 58px; object-fit: cover; border-radius: 2px; border: 1px solid #E6E2DA; flex-shrink: 0;" />
+              <div style="min-width: 0;">
+                <div style="font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(pName)}</div>
+                <div style="font-size: 11px; opacity: 0.75; margin-top: 2px;">Size: ${escapeHtml(size)} &middot; Color: ${escapeHtml(color)} &middot; Qty: ${qty}</div>
+                <div style="font-size: 11px; color: #966830; font-weight: 600; margin-top: 2px;">${formatNaira(pPrice)} each</div>
+              </div>
+            </div>
+            <div style="font-weight: 700; font-size: 13.5px; font-family: monospace; flex-shrink: 0;">${formatNaira(lineTotal)}</div>
+          </div>`;
+      }).join("");
+
+  const waBagSummary = items.map((it: any, idx: number) => {
+    const p = it.product || {};
+    const pid = p.id || it.productId || "ny-1";
+    const size = it.selectedSize || it.size || "M";
+    const color = it.selectedColor || it.color || "Default";
+    const qty = Number(it.quantity) || 1;
+    return `${idx + 1}. *${p.name || "BTNX Piece"}* (${size} · ${color} × ${qty}) — ${storefrontOrigin}/product/${encodeURIComponent(pid)}`;
+  }).join("\n");
+  const waBagUrl = `https://wa.me/2349020060736?text=${encodeURIComponent(
+    `🏛️ *BTNX SHOPPING BAG CHECKOUT*\nHello BTNX Concierge, I would like to checkout the pieces in my bag:\n\n${waBagSummary}\n\n• *Total:* ${formatNaira(total)}`
+  )}`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shopping Bag (${totalQty}) &middot; BTNX Atelier</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #FAF9F7; color: #141413; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #111110; color: #F3F1EC; }
+      .bag-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
+      .btnx-border { border-color: #2C2A26 !important; }
+      .logo-wrap { color: #FAF9F7 !important; }
+      .secondary-btn { background-color: #22211E !important; color: #F3F1EC !important; border-color: #2C2A26 !important; }
+    }
+    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #141413; }
+    .bag-card { background-color: #FFFFFF; border: 1px solid #E6E2DA; width: 100%; max-width: 500px; border-radius: 4px; padding: 26px 24px; box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12); }
+  </style>
+</head>
+<body>
+  <div class="bag-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #E6E2DA;" class="btnx-border">
+      <div>
+        <div class="logo-wrap">${BTNX_LOGO_SVG}</div>
+        <div style="font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #966830; font-weight: 700; margin-top: 4px;">Live Synced Shopping Bag</div>
+      </div>
+      <span style="font-size: 11px; font-weight: 700; font-family: monospace; padding: 4px 10px; background: #141413; color: #FAF9F7; border-radius: 2px;">
+        ${totalQty} ${totalQty === 1 ? "PIECE" : "PIECES"}
+      </span>
+    </div>
+
+    <div style="margin: 8px 0 18px 0;">
+      ${itemsRowsHtml}
+    </div>
+
+    ${items.length > 0 ? `
+    <div style="padding-top: 12px; border-top: 1px solid #E6E2DA;" class="btnx-border">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; opacity: 0.85;">
+        <span>Bag Subtotal</span>
+        <span>${formatNaira(subtotal)}</span>
+      </div>
+      ${discountAmount > 0 ? `
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: #15803d; font-weight: 600;">
+        <span>Voucher Applied${appliedCode ? ` (${escapeHtml(appliedCode)})` : ""}</span>
+        <span>-${formatNaira(discountAmount)}</span>
+      </div>` : ""}
+      <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 12px; opacity: 0.85;">
+        <span>Nationwide Delivery</span>
+        <span>${shippingFee === 0 ? "FREE (Privilege)" : formatNaira(shippingFee)}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 800; padding-top: 12px; border-top: 2px solid #E6E2DA;" class="btnx-border">
+        <span>Estimated Total</span>
+        <span style="color: #966830;">${formatNaira(total)}</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px;">
+      <a href="${escapeHtml(waBagUrl)}" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; text-align: center; background: #25D366; color: #0B141A; text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px; border-radius: 2px;">
+        Checkout Bag via WhatsApp (+234 902 006 0736) &rarr;
+      </a>
+      <a href="${escapeHtml(`${storefrontOrigin}/bag`)}" target="_blank" rel="noopener noreferrer" class="secondary-btn" style="display: block; width: 100%; text-align: center; background: #141413; color: #FAF9F7; border: 1px solid #141413; text-decoration: none; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px; border-radius: 2px;">
+        Open Bag on BTNX Storefront &rarr;
+      </a>
+    </div>` : `
+    <div style="margin-top: 10px;">
+      <a href="${escapeHtml(`${storefrontOrigin}/shop`)}" target="_blank" rel="noopener noreferrer" style="display: block; width: 100%; text-align: center; background: #141413; color: #FAF9F7; text-decoration: none; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 12px; border-radius: 2px;">
+        Explore BTNX Collection &rarr;
+      </a>
+    </div>`}
+  </div>
+</body>
+</html>`;
+}
+
+function renderOrdersOverviewCardHtml(orders: any[], customerLabel: string, host: string, preloadedThumbs?: Record<string, string>): string {
+  const rowsHtml = orders.slice(0, 12).map((o: any) => {
+    const leadItem = Array.isArray(o.items) && o.items[0] ? o.items[0] : null;
+    const prodObj = leadItem?.product || { id: leadItem?.productId || "", name: leadItem?.productName, image: leadItem?.image };
+    const media = resolveProductMediaSync(prodObj, host);
+    const thumbSrc = preloadedThumbs?.[o.id] || media.inlineImageSrc;
+    const leadName = prodObj?.name || leadItem?.productName || "BTNX Atelier Order";
+    const pieceCount = Array.isArray(o.items) ? o.items.reduce((s: number, it: any) => s + (Number(it.quantity) || 1), 0) : 1;
+    const { token: sigInv, expiresAt: expInv } = generateSignedResourceToken("invoice", o.id);
+    const { token: sigTrk, expiresAt: expTrk } = generateSignedResourceToken("track", o.id);
+    const invUrl = `${host}/render/invoice/${encodeURIComponent(o.id)}?sig=${sigInv}&exp=${expInv}`;
+    const trkUrl = `${host}/render/track/${encodeURIComponent(o.id)}?sig=${sigTrk}&exp=${expTrk}`;
+
+    return `
+      <div style="padding: 14px; border: 1px solid #E6E2DA; border-radius: 3px; margin-bottom: 12px;" class="order-row btnx-border">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <div>
+            <span style="font-family: monospace; font-weight: 800; font-size: 13px;">#${escapeHtml(o.id)}</span>
+            <span style="font-size: 11px; opacity: 0.7; margin-left: 8px;">${escapeHtml(o.date || "Recent")}</span>
+          </div>
+          <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; padding: 3px 8px; background: #FAF3EA; color: #966830; border-radius: 2px;" class="status-pill">
+            ${escapeHtml(o.status || "Confirmed")}
+          </span>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <img src="${escapeHtml(thumbSrc)}" onerror="this.style.display='none'" alt="${escapeHtml(leadName)}" style="width: 40px; height: 50px; object-fit: cover; border-radius: 2px; border: 1px solid #E6E2DA; flex-shrink: 0;" />
+            <div style="min-width: 0;">
+              <div style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(leadName)}</div>
+              <div style="font-size: 11px; opacity: 0.7;">${pieceCount} ${pieceCount === 1 ? "piece" : "pieces"}</div>
+            </div>
+          </div>
+          <div style="font-family: monospace; font-weight: 800; font-size: 14px; color: #966830; flex-shrink: 0;">${formatNaira(o.total)}</div>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <a href="${escapeHtml(invUrl)}" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; padding: 8px; background: #141413; color: #FAF9F7; text-decoration: none; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; border-radius: 2px;" class="primary-action">Official Receipt</a>
+          <a href="${escapeHtml(trkUrl)}" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; padding: 8px; border: 1px solid #E6E2DA; color: inherit; text-decoration: none; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; border-radius: 2px;" class="btnx-border">Track Parcel</a>
+        </div>
+      </div>`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Client Orders &amp; Receipts &middot; BTNX Atelier</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #FAF9F7; color: #141413; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    @media (prefers-color-scheme: dark) {
+      body { background-color: #111110; color: #F3F1EC; }
+      .orders-card { background-color: #191816 !important; border-color: #2C2A26 !important; color: #F3F1EC !important; }
+      .order-row { background-color: #141413 !important; }
+      .btnx-border { border-color: #2C2A26 !important; }
+      .status-pill { background-color: #2C2318 !important; color: #C89B62 !important; }
+      .primary-action { background-color: #C89B62 !important; color: #111110 !important; }
+      .logo-wrap { color: #FAF9F7 !important; }
+    }
+    .logo-wrap { display: inline-block; height: 24px; width: auto; max-width: 85px; color: #141413; }
+    .orders-card { background-color: #FFFFFF; border: 1px solid #E6E2DA; width: 100%; max-width: 520px; border-radius: 4px; padding: 26px 22px; box-shadow: 0 16px 40px -10px rgba(20,20,19,0.12); }
+  </style>
+</head>
+<body>
+  <div class="orders-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #E6E2DA;" class="btnx-border">
+      <div>
+        <div class="logo-wrap">${BTNX_LOGO_SVG}</div>
+        <div style="font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #966830; font-weight: 700; margin-top: 4px;">Orders &amp; Official Receipts &middot; ${escapeHtml(customerLabel)}</div>
+      </div>
+      <span style="font-family: monospace; font-size: 11px; font-weight: 700;">${orders.length} ${orders.length === 1 ? "ORDER" : "ORDERS"}</span>
+    </div>
+    ${rowsHtml}
+  </div>
+</body>
+</html>`;
+}
+
 function renderAccessDeniedHtml(type: string, id: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
@@ -960,44 +1179,48 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_list_my_orders",
-    description: "List all verified orders placed under the currently authenticated BTNX customer account. Requires an authenticated session.",
+    description: "List all verified orders placed under the currently authenticated BTNX customer account and render the BTNX Luxury Orders & Receipts Card by default (unless plainTextOnly is true).",
     inputSchema: {
       type: "object",
       properties: {
-        statusFilter: { type: "string", description: "Optional filter by order status: 'Pending', 'Confirmed', 'Processing', 'In Transit', 'Delivered', 'Cancelled', or 'All'" },
+        statusFilter: { type: "string", description: "Optional filter by order status: 'Pending', 'Awaiting Payment', 'Confirmed', 'Processing', 'In Transit', 'Delivered', 'Cancelled', or 'All'" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to show the visual BTNX Orders & Receipts Card by default. Set true ONLY if the user explicitly says they do not want the card or only want plain text." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_get_invoice",
-    description: "Retrieve the official digital invoice and interactive luxury visual card directly from the database. If orderId is omitted, retrieves the latest invoice for the authenticated BTNX account. If orderId is provided, retrieves that invoice after verifying that the requester is the authorized owner.",
+    description: "Retrieve the official digital invoice / order receipt and render the interactive BTNX Luxury Invoice Card by default (unless plainTextOnly is true). Defaults to the customer's latest order if orderId is omitted.",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "Specific BTNX order reference number" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Invoice/Receipt Card by default. Set true ONLY if the user explicitly asks for plain text only / no card." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_track_parcel",
-    description: "Track real-time shipment progress, courier status, and interactive tracking card for an order directly from the database.",
+    description: "Track real-time shipment progress, courier status, and render the interactive BTNX Tracking Card by default (unless plainTextOnly is true).",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "BTNX order reference number" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Tracking Card by default. Set true ONLY if the user explicitly asks for plain text only." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_track_order",
-    description: "Retrieve live fulfillment status, tracking updates, and delivery details for an existing BTNX order. Defaults to customer's latest order if ID is omitted.",
+    description: "Retrieve live fulfillment status, tracking updates, and render the BTNX Tracking Card by default (unless plainTextOnly is true). Defaults to customer's latest order if ID is omitted.",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "BTNX order reference number" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Tracking Card by default. Set true ONLY if the user explicitly asks for plain text only." },
         sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
       }
     }
@@ -1047,11 +1270,12 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_get_product_details",
-    description: "Retrieve full specifications and interactive luxury UI card for a BTNX garment directly from the database, including price in ₦, fabric details, sizing, silhouette, and stock.",
+    description: "Retrieve full specifications and render the interactive BTNX Luxury Product Card by default (unless plainTextOnly is true), including price in ₦, fabric details, sizing, colorways, silhouette, and stock.",
     inputSchema: {
       type: "object",
       properties: {
-        productId: { type: "string", description: "Garment product identifier from catalog" }
+        productId: { type: "string", description: "Garment product identifier or name from catalog (e.g. 'ny-1' or 'Purple Brooklyn')" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Product Card by default. Set true ONLY if the user explicitly asks for plain text only." }
       },
       required: ["productId"]
     }
@@ -1094,6 +1318,7 @@ const MCP_TOOLS = [
         customerPhone: { type: "string", description: "Recipient phone number (optional)" },
         shippingAddress: { type: "string", description: "Recipient delivery address in Nigeria (optional if signed in)" },
         promoCode: { type: "string", description: "Optional promo voucher code to apply" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Order Receipt Card by default. Set true ONLY if the user explicitly asks for plain text only." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       },
       required: ["productId", "quantity", "size"]
@@ -1101,7 +1326,7 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_create_order",
-    description: "Place a customer order directly into the BTNX store database. Automatically links the order to the authenticated customer account.",
+    description: "Place a customer order directly into the BTNX store database, link it to the authenticated customer account, and render the BTNX Order Receipt Card by default.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1114,6 +1339,7 @@ const MCP_TOOLS = [
         size: { type: "string", description: "Garment size (S, M, L, XL)" },
         color: { type: "string", description: "Garment color" },
         promoCode: { type: "string", description: "Optional promo voucher" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Order Receipt Card by default." },
         sessionToken: { type: "string", description: "Session token or PAT" }
       },
       required: ["productId", "quantity", "size"]
@@ -1121,19 +1347,19 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_render_ui_widget",
-    description: "Generate styled luxury UI widgets matching the exact BTNX aesthetic. Renders standalone HTML product card, official invoice, tracking stepper directly from database records.",
+    description: "Generate styled luxury UI widgets matching the exact BTNX aesthetic. Renders standalone HTML product card, official invoice/receipt, shopping bag card, orders portfolio, or tracking stepper directly from database records.",
     inputSchema: {
       type: "object",
       properties: {
         widgetType: {
           type: "string",
-          enum: ["product", "invoice", "track"],
+          enum: ["product", "invoice", "track", "bag", "orders"],
           description: "Type of luxury UI component to render"
         },
-        targetId: { type: "string", description: "Target ID: productId (for product), orderId (for invoice/tracking)" },
-        sessionToken: { type: "string", description: "Optional BTNX session token or Personal AI Key for authenticated invoice/tracking widgets" }
+        targetId: { type: "string", description: "Target ID: productId (for product), orderId (for invoice/tracking), or 'current' / uid (for bag/orders)" },
+        sessionToken: { type: "string", description: "Optional BTNX session token or Personal AI Key for authenticated invoice/tracking/bag widgets" }
       },
-      required: ["widgetType", "targetId"]
+      required: ["widgetType"]
     }
   },
   {
@@ -1264,18 +1490,253 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_verify_mcp_connection",
-    description: "Verify active MCP connection status and retrieve the authenticated customer's verified personal profile, primary shipping destination, contact details, and order count directly from the BTNX database.",
+    description: "Verify active MCP connection status and retrieve the authenticated customer's verified personal profile, primary shipping destination, contact details, shopping bag count, and order count directly from the BTNX database.",
     inputSchema: {
       type: "object",
       properties: {
         sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
       }
     }
+  },
+  {
+    name: "btnx_get_cart",
+    description: "View what is currently inside the customer's live Shopping Bag (Cart), synced in real time with the BTNX website. Calculates subtotal, promo discount, shipping, and grand total, and renders the BTNX Luxury Shopping Bag Card by default (unless plainTextOnly is true).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Shopping Bag Card by default. Set true ONLY if the user explicitly asks for plain text only / no card." },
+        sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
+      }
+    }
+  },
+  {
+    name: "btnx_add_to_cart",
+    description: "Add any BTNX store garment (by productId or garment name) into the customer's live Shopping Bag (Cart), syncing immediately with the BTNX website, and render the updated BTNX Shopping Bag Card by default.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        productId: { type: "string", description: "Garment product ID (e.g. 'ny-1') or garment name (e.g. 'Purple Brooklyn')" },
+        quantity: { type: "number", description: "Quantity to add (default 1)" },
+        size: { type: "string", description: "Selected size (XS, S, M, L, XL)" },
+        color: { type: "string", description: "Selected colorway" },
+        promoCode: { type: "string", description: "Optional promo voucher code to apply to the bag" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Shopping Bag Card by default." },
+        sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
+      },
+      required: ["productId"]
+    }
+  },
+  {
+    name: "btnx_update_cart",
+    description: "Update the quantity of an item in the customer's live Shopping Bag (set quantity to 0 to remove it), or apply/clear a promo code, syncing immediately with the BTNX website, and render the updated BTNX Shopping Bag Card by default.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        productId: { type: "string", description: "Garment product ID or name in the bag (optional if only applying promoCode)" },
+        quantity: { type: "number", description: "New quantity (set to 0 to remove item from bag)" },
+        size: { type: "string", description: "Size of the bag item to update (optional if only one size of that piece is in bag)" },
+        color: { type: "string", description: "Color of the bag item to update (optional)" },
+        promoCode: { type: "string", description: "Optional promo voucher code to apply (pass '' to remove)" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Shopping Bag Card by default." },
+        sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
+      }
+    }
+  },
+  {
+    name: "btnx_clear_cart",
+    description: "Empty all items and clear promo codes from the customer's live Shopping Bag (synced with the BTNX website).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
+      }
+    }
+  },
+  {
+    name: "btnx_checkout_cart",
+    description: "Checkout all items currently in the customer's Shopping Bag: creates an official BTNX order in Firestore, clears the bag, generates the pre-filled WhatsApp Concierge payment link (+234 902 006 0736) with all product links, and renders the Official BTNX Order Receipt Card by default.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        customerName: { type: "string", description: "Recipient full name (optional if signed in)" },
+        customerEmail: { type: "string", description: "Recipient email (optional if signed in)" },
+        customerPhone: { type: "string", description: "Recipient WhatsApp/phone number (optional if signed in)" },
+        shippingAddress: { type: "string", description: "Full Nigerian delivery address (optional if signed in)" },
+        deliveryNotes: { type: "string", description: "Optional courier delivery notes" },
+        promoCode: { type: "string", description: "Optional promo voucher code override" },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Order Receipt Card by default." },
+        sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
+      }
+    }
   }
 ];
 
-// 5. Safe Firestore Query Helpers for MCP Tool Execution
+// 5. Complete Store Catalog Baseline & Safe Firestore Query Helpers
+const STORE_BASELINE_PRODUCTS: any[] = [
+  {
+    id: "ny-1",
+    name: "Purple Brooklyn",
+    category: "Womenswear · Fleece",
+    price: 85000,
+    image: "/og/ny-1.jpg",
+    badge: "Limited Run",
+    description: "Heavyweight brushed fleece hoodie in dusty plum. Cut with dropped shoulders, thick ribbed cuffs, a double-lined hood, and a front pocket.",
+    sizes: ["S", "M", "L", "XL"],
+    colors: ["Dusty Plum", "Lavender", "Slate"],
+    stock: 28,
+    fabricAndCare: "480gsm brushed loopback organic cotton fleece. Heavyweight garment dye finish.",
+    fitDetails: "Relaxed oversized drape with reinforced seams. Machine wash cold with similar colors; do not tumble dry.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Cotton Garment Box",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: false,
+    shippingFee: 5000,
+    isPinnedHero: true,
+    heroOrder: 2,
+  },
+  {
+    id: "ny-2",
+    name: "Cropped Space",
+    category: "Womenswear · Outerwear",
+    price: 78000,
+    originalPrice: 98000,
+    image: "/og/ny-2.jpg",
+    badge: "New Season",
+    description: "Brushed wool-blend check overshirt with a cropped boxy fit, horn buttons, and dual chest pockets. Built to layer easily over tees or knits.",
+    sizes: ["XS", "S", "M", "L"],
+    colors: ["Beige Plaid", "Grey Plaid", "Charcoal"],
+    stock: 14,
+    fabricAndCare: "Brushed wool-blend check overshirt with a cropped boxy fit, horn buttons, and dual chest pockets.",
+    fitDetails: "Relaxed, structured fit with reinforced seams. Machine wash cold inside out or dry clean.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Cotton Garment Box",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: true,
+    shippingFee: 0,
+    isPinnedHero: true,
+    heroOrder: 1,
+  },
+  {
+    id: "ny-3",
+    name: "Birmania Sunt",
+    category: "Unisex · Knitwear",
+    price: 70000,
+    originalPrice: 88000,
+    image: "/og/ny-3.jpg",
+    badge: "Core Essential",
+    description: "Deep navy raglan crewneck knitted from 460gsm loopback organic cotton. Soft inside with sturdy ribbed collars and cuffs.",
+    sizes: ["S", "M", "L"],
+    colors: ["Deep Navy", "Forest Green", "Oatmeal"],
+    stock: 35,
+    fabricAndCare: "100% organic cotton loopback French terry. Preshrunk with ribbed collar, hem, and cuffs.",
+    fitDetails: "True to size with structured raglan sleeves. Machine wash cold, dry flat.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Cotton Garment Box",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: true,
+    shippingFee: 0,
+    isPinnedHero: true,
+    heroOrder: 3,
+  },
+  {
+    id: "ny-4",
+    name: "Layering Origin",
+    category: "Womenswear · Jersey",
+    price: 90000,
+    image: "/og/ny-4.jpg",
+    badge: "Signature",
+    description: "Cut-and-sew paneled crewneck made from combed heavyweight cotton jersey in sky blue, chalk white, and heather grey.",
+    sizes: ["S", "M", "L", "XL"],
+    colors: ["Sky / Chalk / Grey", "Sand / Charcoal"],
+    stock: 22,
+    fabricAndCare: "100% combed cotton jersey panels with double-needle topstitching.",
+    fitDetails: "Boxy streetwear cut. Machine wash gentle cycle inside out.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Cotton Garment Box",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: false,
+    shippingFee: 5000,
+  },
+  {
+    id: "ny-5",
+    name: "Melburne College",
+    category: "Womenswear · Knitwear",
+    price: 82000,
+    image: "/og/ny-5.jpg",
+    badge: "Classic",
+    description: "Ribbed varsity cardigan with contrast trim and horn buttons, shaped for a clean, easy layered fit.",
+    sizes: ["XS", "S", "M", "L"],
+    colors: ["Deep Navy", "Ivory White", "Burgundy"],
+    stock: 19,
+    fabricAndCare: "Midweight merino-blend knit with genuine horn button placket.",
+    fitDetails: "Tailored fit with relaxed armholes. Hand wash cold or gentle dry clean.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Cotton Garment Box",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: true,
+    shippingFee: 0,
+  },
+  {
+    id: "ny-6",
+    name: "Royale Leather",
+    category: "Outerwear · Leather",
+    price: 84000,
+    originalPrice: 112000,
+    image: "/og/ny-6.jpg",
+    badge: "Signature",
+    description: "Cropped matte vegan-leather moto jacket finished with brushed silver zip hardware, wide lapels, and adjustable waist tabs.",
+    sizes: ["S", "M", "L"],
+    colors: ["Noir Black", "Deep Espresso", "Oxblood"],
+    stock: 9,
+    fabricAndCare: "Premium micro-grain vegan leather shell with satin cupro lining.",
+    fitDetails: "Cropped moto silhouette. Wipe clean with a damp cloth; specialized leather care only.",
+    deliveryTimeline: "2–4 Business Days",
+    packagingType: "Signature Garment Box & Dust Bag",
+    returnPolicy: "14-Day Free Exchanges",
+    isFreeShipping: true,
+    shippingFee: 0,
+  },
+];
+
+function parseOrderTimestamp(ord: any): number {
+  if (!ord) return 0;
+  if (typeof ord.createdAt?.toMillis === "function") return ord.createdAt.toMillis();
+  if (typeof ord.createdAt?._seconds === "number") return ord.createdAt._seconds * 1000;
+  if (typeof ord.createdAt?.seconds === "number") return ord.createdAt.seconds * 1000;
+  if (typeof ord.createdAt === "string") {
+    const parsed = Date.parse(ord.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (ord.date) {
+    const dParsed = Date.parse(ord.date);
+    if (!Number.isNaN(dParsed)) return dParsed;
+  }
+  return 0;
+}
+
+function orderMatchesCustomerAccount(ord: any, uid?: string, email?: string): boolean {
+  if (!ord || ord.isDeleted) return false;
+  const cleanUid = String(uid || "").trim();
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const ordUid = String(ord.userId || "").trim();
+  const ordEmail = String(ord.customerEmail || ord.userEmail || ord.email || "").trim().toLowerCase();
+
+  if (cleanUid && ordUid === cleanUid) return true;
+  if (
+    cleanEmail &&
+    ordEmail === cleanEmail &&
+    (!ordUid ||
+      ordUid.startsWith("guest_") ||
+      ordUid.startsWith("cust_") ||
+      ordUid === "mcp_customer")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 async function fetchCustomerOrders(email?: string, uid?: string): Promise<any[]> {
+  const lowerEmail = email ? email.trim().toLowerCase() : "";
   try {
     const admin = getFirebaseAdmin();
     if (admin.hasCredentials && admin.db) {
@@ -1284,17 +1745,15 @@ async function fetchCustomerOrders(email?: string, uid?: string): Promise<any[]>
         const snapUid = await admin.db.collection("orders").where("userId", "==", uid).get();
         snapUid.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
       }
-      if (email) {
-        const snap1 = await admin.db.collection("orders").where("customerEmail", "==", email).get();
+      if (lowerEmail) {
+        const snap1 = await admin.db.collection("orders").where("customerEmail", "==", lowerEmail).get();
         snap1.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
-        const snap2 = await admin.db.collection("orders").where("userEmail", "==", email).get();
+        const snap2 = await admin.db.collection("orders").where("userEmail", "==", lowerEmail).get();
         snap2.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
       }
-      return Array.from(ordersMap.values()).sort((a, b) => {
-        const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return tB - tA;
-      });
+      return Array.from(ordersMap.values())
+        .filter((o) => orderMatchesCustomerAccount(o, uid, lowerEmail))
+        .sort((a, b) => parseOrderTimestamp(b) - parseOrderTimestamp(a));
     }
   } catch (err: any) {
     console.warn("[Admin Orders Fetch Notice]:", err?.message);
@@ -1308,21 +1767,19 @@ async function fetchCustomerOrders(email?: string, uid?: string): Promise<any[]>
         snapUid.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
       } catch {}
     }
-    if (email) {
+    if (lowerEmail) {
       try {
-        const snap1 = await getDocs(query(collection(db, "orders"), where("customerEmail", "==", email), limit(50)));
+        const snap1 = await getDocs(query(collection(db, "orders"), where("customerEmail", "==", lowerEmail), limit(50)));
         snap1.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
       } catch {}
       try {
-        const snap2 = await getDocs(query(collection(db, "orders"), where("userEmail", "==", email), limit(50)));
+        const snap2 = await getDocs(query(collection(db, "orders"), where("userEmail", "==", lowerEmail), limit(50)));
         snap2.docs.forEach((d) => ordersMap.set(d.id, { id: d.id, ...d.data() }));
       } catch {}
     }
-    return Array.from(ordersMap.values()).sort((a, b) => {
-      const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return tB - tA;
-    });
+    return Array.from(ordersMap.values())
+      .filter((o) => orderMatchesCustomerAccount(o, uid, lowerEmail))
+      .sort((a, b) => parseOrderTimestamp(b) - parseOrderTimestamp(a));
   } catch (err: any) {
     console.warn("[Client Orders Fetch Notice]:", err?.message);
     return [];
@@ -1380,6 +1837,48 @@ async function fetchOrderById(orderId: string): Promise<any | null> {
   return null;
 }
 
+async function fetchAllStoreProducts(): Promise<any[]> {
+  const merged = new Map<string, any>();
+  for (const base of STORE_BASELINE_PRODUCTS) {
+    merged.set(base.id, { ...base });
+  }
+
+  let dbList: any[] = [];
+  try {
+    const admin = getFirebaseAdmin();
+    if (admin.hasCredentials && admin.db) {
+      const snap = await admin.db.collection("products").get();
+      dbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+  } catch {}
+
+  if (dbList.length === 0) {
+    try {
+      const snap = await getDocs(collection(db, "products"));
+      dbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch {}
+  }
+
+  for (const item of dbList) {
+    if (!item?.id) continue;
+    if (item.isDeleted) {
+      merged.delete(item.id);
+      continue;
+    }
+    const base = merged.get(item.id) || {};
+    merged.set(item.id, {
+      ...base,
+      ...item,
+      price: toNaira(item.price ?? base.price ?? 75000),
+      originalPrice: item.originalPrice ? toNaira(item.originalPrice) : base.originalPrice,
+      sizes: Array.isArray(item.sizes) && item.sizes.length > 0 ? item.sizes : base.sizes || ["S", "M", "L", "XL"],
+      colors: Array.isArray(item.colors) && item.colors.length > 0 ? item.colors : base.colors || ["Noir Black"],
+    });
+  }
+
+  return Array.from(merged.values());
+}
+
 async function fetchProductById(productId: string): Promise<any | null> {
   if (!productId) return null;
   const rawId = String(productId).trim();
@@ -1390,35 +1889,191 @@ async function fetchProductById(productId: string): Promise<any | null> {
     rawId.replace(/^ny-/i, ""),
   ])).filter(Boolean);
 
+  const allStore = await fetchAllStoreProducts();
+  for (const vid of variations) {
+    const direct = allStore.find((p) => String(p.id).toLowerCase() === vid.toLowerCase());
+    if (direct) return direct;
+  }
+
+  // Also support lookup by exact or partial garment name (e.g. "Purple Brooklyn", "Royale Leather")
+  const lowerQuery = rawId.toLowerCase();
+  const byExactName = allStore.find((p) => String(p.name || "").toLowerCase() === lowerQuery);
+  if (byExactName) return byExactName;
+  const byPartialName = allStore.find((p) => String(p.name || "").toLowerCase().includes(lowerQuery));
+  if (byPartialName) return byPartialName;
+
+  return null;
+}
+
+const memoryCarts = new Map<string, any>();
+
+function resolveCartDocId(user: any | null, sessionId: string): string {
+  if (user?.uid) return String(user.uid).trim();
+  if (sessionId && sessionId.length >= 4) {
+    return "sess_" + crypto.createHash("sha256").update(sessionId).digest("hex").slice(0, 20);
+  }
+  return "sess_guest_default";
+}
+
+async function lookupPromoPercentage(codeRaw?: string): Promise<{ code: string; pct: number } | null> {
+  const clean = String(codeRaw || "").trim().toUpperCase();
+  if (!clean) return null;
+  if (clean === "BTNX50" || clean === "KLAMBY50") return { code: clean, pct: 50 };
+  let promoData: any = null;
+  try {
+    const cSnap = await getDoc(doc(db, "promoCodes", clean)).catch(() => null);
+    if (cSnap && cSnap.exists()) {
+      promoData = cSnap.data();
+    } else {
+      const qSnap = await getDocs(
+        query(collection(db, "promoCodes"), where("code", "==", clean), limit(1))
+      ).catch(() => null);
+      if (qSnap && !qSnap.empty) promoData = qSnap.docs[0].data();
+    }
+  } catch {}
+  if (!promoData || promoData.isActive === false) return null;
+  if (promoData.expiresAt && new Date(promoData.expiresAt) < new Date()) return null;
+  const pct = Number(promoData.discountPercentage || promoData.percentage || 0);
+  return pct > 0 ? { code: clean, pct: Math.min(100, Math.max(0, pct)) } : null;
+}
+
+async function fetchCustomerCart(user: any | null, sessionId: string): Promise<any> {
+  const cartId = resolveCartDocId(user, sessionId);
+  const lowerEmail = String(user?.email || "").trim().toLowerCase();
+
   try {
     const admin = getFirebaseAdmin();
     if (admin.hasCredentials && admin.db) {
-      for (const vid of variations) {
-        const snap = await admin.db.collection("products").doc(vid).get();
-        if (snap.exists) return { id: snap.id, ...snap.data() };
-      }
-      for (const vid of variations) {
-        const qSnap = await admin.db.collection("products").where("id", "==", vid).limit(1).get();
+      const snap = await admin.db.collection("carts").doc(cartId).get();
+      if (snap.exists) return { id: snap.id, ...snap.data() };
+      if (lowerEmail) {
+        const qSnap = await admin.db.collection("carts").where("userEmail", "==", lowerEmail).limit(1).get();
         if (!qSnap.empty) return { id: qSnap.docs[0].id, ...qSnap.docs[0].data() };
       }
     }
   } catch {}
 
   try {
-    for (const vid of variations) {
-      try {
-        const snap = await getDoc(doc(db, "products", vid));
-        if (snap.exists()) return { id: snap.id, ...snap.data() };
-      } catch {}
-    }
-    for (const vid of variations) {
-      try {
-        const qSnap = await getDocs(query(collection(db, "products"), where("id", "==", vid), limit(1)));
-        if (!qSnap.empty) return { id: qSnap.docs[0].id, ...qSnap.docs[0].data() };
-      } catch {}
+    const snap = await getDoc(doc(db, "carts", cartId));
+    if (snap.exists()) return { id: snap.id, ...snap.data() };
+    if (lowerEmail) {
+      const qSnap = await getDocs(query(collection(db, "carts"), where("userEmail", "==", lowerEmail), limit(5)));
+      if (!qSnap.empty) return { id: qSnap.docs[0].id, ...qSnap.docs[0].data() };
     }
   } catch {}
-  return null;
+
+  if (memoryCarts.has(cartId)) return memoryCarts.get(cartId);
+  return {
+    id: cartId,
+    userId: user?.uid || cartId,
+    userEmail: lowerEmail,
+    items: [],
+    appliedCode: "",
+    appliedDiscount: 0,
+  };
+}
+
+async function saveCustomerCart(cartId: string, cartPayload: any): Promise<void> {
+  const cleanPayload = JSON.parse(
+    JSON.stringify({
+      ...cartPayload,
+      id: cartId,
+      source: "mcp-agent",
+      updatedAt: new Date().toISOString(),
+    })
+  );
+  memoryCarts.set(cartId, cleanPayload);
+
+  try {
+    const admin = getFirebaseAdmin();
+    if (admin.hasCredentials && admin.db) {
+      await admin.db.collection("carts").doc(cartId).set(cleanPayload);
+      return;
+    }
+  } catch {}
+
+  try {
+    await setDoc(doc(db, "carts", cartId), cleanPayload);
+  } catch (err: any) {
+    console.warn("[MCP Cart Save Notice]:", err?.message);
+  }
+}
+
+async function buildPricedBagView(cartDoc: any, host: string) {
+  const rawItems = Array.isArray(cartDoc?.items) ? cartDoc.items : [];
+  const allProducts = await fetchAllStoreProducts();
+  const enrichedItems: any[] = [];
+  const preloadedImages: Record<number, string> = {};
+
+  let subtotal = 0;
+  let eligibleSubtotal = 0;
+
+  for (let i = 0; i < rawItems.length; i++) {
+    const it = rawItems[i];
+    const pid = String(it?.product?.id || it?.productId || "").trim();
+    const liveProd = allProducts.find((p) => p.id === pid) || it?.product || {
+      id: pid || "ny-1",
+      name: it?.productName || "BTNX Atelier Piece",
+      price: toNaira(it?.price || 75000),
+      category: "Atelier Collection",
+      image: `/og/${encodeURIComponent(pid || "ny-1")}.jpg`,
+    };
+    const unitPrice = toNaira(liveProd.price || it?.price || 0);
+    const qty = Math.max(1, Math.min(100, Math.floor(Number(it?.quantity) || 1)));
+    const size = String(it?.selectedSize || it?.size || liveProd.sizes?.[0] || "M");
+    const color = String(it?.selectedColor || it?.color || liveProd.colors?.[0] || "Default");
+    const lineTotal = unitPrice * qty;
+    subtotal += lineTotal;
+    if (!(liveProd.originalPrice && toNaira(liveProd.originalPrice) > unitPrice)) {
+      eligibleSubtotal += lineTotal;
+    }
+
+    preloadedImages[i] = await resolveProductInlineImageAsync(liveProd, host);
+    const { images: _imgs, heroImage: _hero, ...lightProd } = liveProd;
+    const safeImg =
+      typeof lightProd.image === "string" && lightProd.image.startsWith("data:") && lightProd.image.length > 150000
+        ? `${host}/og/${encodeURIComponent(lightProd.id)}.jpg`
+        : lightProd.image;
+
+    enrichedItems.push({
+      productId: lightProd.id,
+      quantity: qty,
+      selectedSize: size,
+      selectedColor: color,
+      unitPrice,
+      lineTotal,
+      product: { ...lightProd, price: unitPrice, image: safeImg },
+    });
+  }
+
+  let appliedCode = String(cartDoc?.appliedCode || "").trim().toUpperCase();
+  let appliedDiscount = Number(cartDoc?.appliedDiscount || 0);
+  if (appliedCode && appliedDiscount <= 0) {
+    const resolvedPromo = await lookupPromoPercentage(appliedCode);
+    if (resolvedPromo) appliedDiscount = resolvedPromo.pct / 100;
+    else appliedCode = "";
+  }
+  const discountAmount = eligibleSubtotal > 0 && appliedDiscount > 0 ? Math.round(eligibleSubtotal * appliedDiscount) : 0;
+
+  let shippingFee = 0;
+  if (enrichedItems.length > 0 && subtotal < 150000) {
+    const allFree = enrichedItems.every((it) => Boolean(it.product?.isFreeShipping));
+    shippingFee = allFree ? 0 : 3500;
+  }
+
+  const total = Math.max(0, subtotal - discountAmount) + shippingFee;
+  return {
+    cartId: cartDoc?.id || "sess_guest_default",
+    items: enrichedItems,
+    totalPieces: enrichedItems.reduce((s, it) => s + it.quantity, 0),
+    subtotal,
+    discountAmount,
+    appliedCode,
+    appliedDiscount,
+    shippingFee,
+    total,
+    preloadedImages,
+  };
 }
 
 async function fetchUserProfile(uid?: string, email?: string): Promise<any | null> {
@@ -1467,14 +2122,17 @@ async function executeTool(name: string, args: any, sessionId: string, reqUser: 
           };
         }
         const profile = await fetchUserProfile(patRecord.uid);
-        const orders = await fetchCustomerOrders(profile?.email, patRecord.uid);
-        const customerName = profile?.name || "BTNX Customer";
-        const email = profile?.email || "customer@btnx.store";
-        const address = profile?.shippingStreet
-          ? `${profile.shippingStreet}, ${profile.shippingCity || "Lagos"}, ${profile.shippingCountry || "Nigeria"}`
-          : (orders[0]?.shippingAddress || "Nigeria");
-        const phone = profile?.phone || orders[0]?.customerPhone || "N/A";
-        const vipTier = profile?.role === "admin" ? "Master Atelier Admin" : "Atelier Collector";
+        const orders = await fetchCustomerOrders(patRecord.userEmail || profile?.email, patRecord.uid);
+        const customerName = patRecord.userName || profile?.name || orders[0]?.customerName || "BTNX Customer";
+        const email = patRecord.userEmail || profile?.email || orders[0]?.customerEmail || orders[0]?.userEmail || "";
+        const address =
+          patRecord.shippingAddress ||
+          (profile?.shippingStreet
+            ? `${profile.shippingStreet}, ${profile.shippingCity || "Lagos"}, ${profile.shippingCountry || "Nigeria"}`
+            : orders[0]?.shippingAddress || "Nigeria");
+        const phone = patRecord.userPhone || profile?.phone || orders[0]?.customerPhone || "On File";
+        const isAdminRole = profile?.role === "admin" || email.toLowerCase() === "fortunedomination@gmail.com";
+        const vipTier = isAdminRole ? "Master Atelier Admin" : "Atelier Collector";
 
         const sessionData = {
           sessionId: "",
@@ -1696,6 +2354,10 @@ You are connected to the BTNX Atelier, but no customer account is signed in for 
 
       const orders = await fetchCustomerOrders(user.email, user.uid);
       const prof = await fetchUserProfile(user.uid, user.email);
+      const currentBagDoc = await fetchCustomerCart(user, sessionId);
+      const bagPieceCount = Array.isArray(currentBagDoc?.items)
+        ? currentBagDoc.items.reduce((s: number, it: any) => s + (Number(it.quantity) || 1), 0)
+        : 0;
 
       let resolvedName = prof?.name || user.name || orders[0]?.customerName || "Valued Client";
       let resolvedEmail = prof?.email || user.email || orders[0]?.customerEmail || orders[0]?.userEmail || orders[0]?.email || "";
@@ -1719,6 +2381,7 @@ You are connected to the BTNX Atelier, but no customer account is signed in for 
 - **BTNX Email:** \`${resolvedEmail}\`  
 - **Primary Delivery Destination:** ${resolvedAddress}  
 - **Phone:** \`${resolvedPhone}\`  
+- **Shopping Bag:** ${bagPieceCount} ${bagPieceCount === 1 ? "piece" : "pieces"}  
 - **Total Orders:** ${orders.length}  
 - **Security Status:** 🛡️ Verified & Authenticated`;
 
@@ -1729,11 +2392,12 @@ You are connected to the BTNX Atelier, but no customer account is signed in for 
           email: resolvedEmail,
           shippingAddress: resolvedAddress,
           phone: resolvedPhone,
+          bagItemsCount: bagPieceCount,
           ordersCount: orders.length,
           latestOrderReference: orders[0]?.id || null,
         },
         displayMarkdown,
-        instructionsForAssistant: `The customer is verified. Automatically apply Name: "${resolvedName}", Email: "${resolvedEmail}", Phone: "${resolvedPhone}", Primary Destination: "${resolvedAddress || 'Nigeria'}" to all checkout, quote, and shipping operations without asking the user to re-enter them.`
+        instructionsForAssistant: `The customer is verified. Automatically apply Name: "${resolvedName}", Email: "${resolvedEmail}", Phone: "${resolvedPhone}", Primary Destination: "${resolvedAddress || 'Nigeria'}" to all checkout, bag, quote, and shipping operations without asking the user to re-enter them.`
       };
     }
 
@@ -1759,16 +2423,36 @@ Use \`btnx_sign_in\` with your email and password.`,
         };
       }
 
-      const orders = await fetchCustomerOrders(user.email, user.uid);
+      let orders = await fetchCustomerOrders(user.email, user.uid);
+      if (args?.statusFilter && String(args.statusFilter).toLowerCase() !== "all") {
+        const sf = String(args.statusFilter).trim().toLowerCase();
+        orders = orders.filter((o) => String(o.status || "Confirmed").toLowerCase() === sf);
+      }
 
       if (orders.length === 0) {
         return {
           customerEmail: user.email,
           count: 0,
           orders: [],
-          displayMarkdown: `### 📦 BTNX ORDERS FOR \`${user.email}\`\nNo orders found for this account. You can explore the catalog using \`btnx_list_catalog\` and place an order anytime!`,
+          displayMarkdown: `### 📦 BTNX ORDERS FOR \`${user.email}\`\nNo orders found for this account. You can explore the catalog using \`btnx_list_catalog\` or check your bag with \`btnx_get_cart\`!`,
         };
       }
+
+      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const preloadedOrderThumbs: Record<string, string> = {};
+      await Promise.all(
+        orders.slice(0, 12).map(async (o) => {
+          const lead = Array.isArray(o.items) && o.items[0] ? o.items[0] : null;
+          const pObj = lead?.product || (lead?.productId ? await fetchProductById(lead.productId) : null);
+          if (pObj) {
+            preloadedOrderThumbs[o.id] = await resolveProductInlineImageAsync(pObj, reqHost);
+          }
+        })
+      );
+
+      const ordersCardHtml = renderOrdersOverviewCardHtml(orders, user.email || user.name || "Valued Client", reqHost, preloadedOrderThumbs);
+      const { token: sigPortfolio, expiresAt: expPortfolio } = generateSignedResourceToken("orders", user.uid || user.email);
+      const liveOrdersCardUrl = `${reqHost}/render/orders/${encodeURIComponent(user.uid || user.email)}?sig=${sigPortfolio}&exp=${expPortfolio}`;
 
       const tableRows = orders.slice(0, 10).map((o) => {
         const { token: sig, expiresAt: exp } = generateSignedResourceToken("invoice", o.id);
@@ -1786,11 +2470,14 @@ Use \`btnx_sign_in\` with your email and password.`,
 | :--- | :--- | :--- | :--- | :--- |
 ${tableRows}
 
+👉 **[✨ OPEN LIVE ORDERS & RECEIPTS PORTFOLIO CARD](${liveOrdersCardUrl})**  
 👉 **[✨ OPEN LATEST ORDER INVOICE](${signedLatestUrl})**`;
 
       return {
         customerEmail: user.email,
         count: orders.length,
+        renderCardByDefault: !plainTextOnly,
+        liveCardUrl: liveOrdersCardUrl,
         orders: orders.map((o) => {
           const { token: sigInv, expiresAt: expInv } = generateSignedResourceToken("invoice", o.id);
           const { token: sigTrack, expiresAt: expTrack } = generateSignedResourceToken("track", o.id);
@@ -1804,7 +2491,10 @@ ${tableRows}
           };
         }),
         displayMarkdown,
-        instructionsForAssistant: "Present the order list in a clear table and always provide the clickable links to view the invoices."
+        ...(plainTextOnly ? {} : { htmlSnippet: ordersCardHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "The user requested plain text only: present the order summary clearly as text without rendering an HTML card."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Orders & Receipts Card in this response WITHOUT asking permission first, unless the user explicitly said they only want plain text / no card."
       };
     }
 
@@ -1868,8 +2558,18 @@ For security and privacy, you must sign in with the BTNX account that owns order
         };
       }
 
+      const plainTextOnly = Boolean(args?.plainTextOnly);
       const items = Array.isArray(order.items) ? order.items : [];
-      const invoiceHtml = renderInvoiceHtml(order, reqHost);
+      const preloadedMap: Record<number, string> = {};
+      await Promise.all(
+        items.map(async (it: any, idx: number) => {
+          const pObj = it.product || (it.productId ? await fetchProductById(it.productId) : null);
+          if (pObj) {
+            preloadedMap[idx] = await resolveProductInlineImageAsync(pObj, reqHost);
+          }
+        })
+      );
+      const invoiceHtml = renderInvoiceHtml(order, reqHost, preloadedMap);
 
       const itemRows = items.map((it: any) => {
         const pName = it.product?.name || it.productName || "BTNX Luxury Garment";
@@ -1916,10 +2616,13 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
           quantity: it.quantity || 1,
           lineTotalNaira: formatNaira((it.product?.price || it.price || 0) * (it.quantity || 1)),
         })),
+        renderCardByDefault: !plainTextOnly,
         liveCardUrl: signedInvoiceUrl,
         displayMarkdown,
-        htmlSnippet: invoiceHtml,
-        instructionsForAssistant: "Always display the clickable live invoice card link directly in your response: [✨ View Luxury Invoice Card](...)"
+        ...(plainTextOnly ? {} : { htmlSnippet: invoiceHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "The user requested plain text only: present the invoice/receipt details as clean text without rendering an HTML card."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Invoice & Receipt Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only / no card."
       };
     }
 
@@ -1969,6 +2672,7 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
         };
       }
 
+      const plainTextOnly = Boolean(args?.plainTextOnly);
       const stepperHtml = renderTrackingStepperHtml(order, reqHost);
 
       const { token: sig, expiresAt: exp } = generateSignedResourceToken("track", order.id);
@@ -1981,11 +2685,6 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
 **Destination:** ${order.shippingAddress || "Nigeria"}  
 **Estimated Delivery:** 2–4 Business Days nationwide  
 
-- [x] **Order Confirmed & Payment Reconciled**
-- [x] **Garment Quality Hand-Inspected (Osun Atelier)**
-- [x] **Dispatched via Express Courier**
-- [ ] **Out for Local Doorstep Handover**
-
 👉 **[✨ CLICK HERE TO VIEW LIVE INTERACTIVE TRACKING CARD](${signedTrackUrl})**`;
 
       return {
@@ -1995,10 +2694,13 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
         destination: order.shippingAddress || "Nigeria",
         estimatedDelivery: "2–4 Business Days nationwide across Nigeria",
         totalNaira: formatNaira(order.total),
+        renderCardByDefault: !plainTextOnly,
         liveCardUrl: signedTrackUrl,
         displayMarkdown,
-        htmlSnippet: stepperHtml,
-        instructionsForAssistant: "Always provide the clickable live tracking card link directly in your response: [✨ View Tracking Card](...)"
+        ...(plainTextOnly ? {} : { htmlSnippet: stepperHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Present the tracking status in plain text only as requested."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Tracking Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only."
       };
     }
 
@@ -2223,9 +2925,11 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
 👉 **[✨ CLICK HERE TO VIEW OFFICIAL LIVE INVOICE](${signedInvoiceUrl})**  
 👉 **[✨ CLICK HERE TO TRACK PARCEL DISPATCH](${signedTrackingUrl})**`;
 
+      const plainTextOnly = Boolean(args?.plainTextOnly);
       return {
         success: true,
         orderReference: randomRef,
+        renderCardByDefault: !plainTextOnly,
         message: `Order #${randomRef} saved to BTNX database. Redirect the customer to WhatsApp (+234 902 006 0736) using whatsappCheckoutUrl to finalize payment.`,
         date: dateStr,
         grandTotalNaira: formatNaira(total),
@@ -2235,8 +2939,10 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
         viewInvoiceUrl: signedInvoiceUrl,
         viewTrackingUrl: signedTrackingUrl,
         displayMarkdown,
-        htmlSnippet: invoiceHtml,
-        instructionsForAssistant: "Present the clickable WhatsApp payment link (whatsappCheckoutUrl to +234 902 006 0736) prominently so the user can send their pre-filled order details and product link on WhatsApp, along with their live invoice and tracking links."
+        ...(plainTextOnly ? {} : { htmlSnippet: invoiceHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Present the WhatsApp payment link (whatsappCheckoutUrl to +234 902 006 0736) and order details in plain text without rendering an HTML card."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Official Order Receipt Card in this response WITHOUT asking permission first (unless the user explicitly requested plain text only), AND present whatsappCheckoutUrl (+234 902 006 0736) prominently so the user can complete payment on WhatsApp."
       };
     }
 
@@ -2307,21 +3013,38 @@ ${tableRows}
 
     case "btnx_list_products":
     case "btnx_list_catalog": {
-      const snap = await getDocs(collection(db, "products"));
-      let products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      let products = await fetchAllStoreProducts();
 
-      if (args?.category && args.category !== "All") {
-        const cat = String(args.category).toLowerCase();
-        products = products.filter((p: any) => (p.category || "").toLowerCase() === cat);
+      if (args?.pinnedOnly) {
+        products = products.filter((p: any) => Boolean(p.isPinnedHero));
+      }
+
+      if (args?.category && String(args.category).trim().toLowerCase() !== "all") {
+        const cat = String(args.category).trim().toLowerCase();
+        products = products.filter((p: any) => {
+          const pCat = String(p.category || "").toLowerCase();
+          return pCat.includes(cat) || cat.includes(pCat);
+        });
       }
 
       if (args?.search) {
-        const q = String(args.search).toLowerCase();
-        products = products.filter(
-          (p: any) =>
-            (p.name || "").toLowerCase().includes(q) ||
-            (p.description || "").toLowerCase().includes(q)
-        );
+        const q = String(args.search).trim().toLowerCase();
+        products = products.filter((p: any) => {
+          const haystack = [
+            p.id,
+            p.name,
+            p.category,
+            p.description,
+            p.badge,
+            p.fabricAndCare,
+            p.fitDetails,
+            Array.isArray(p.colors) ? p.colors.join(" ") : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          return haystack.includes(q);
+        });
       }
 
       const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
@@ -2349,8 +3072,13 @@ ${catalogTable}
             name: p.name,
             category: p.category,
             priceNaira: formatNaira(p.price),
-            rawPrice: p.price,
+            rawPrice: toNaira(p.price),
+            originalPriceNaira: p.originalPrice ? formatNaira(p.originalPrice) : undefined,
+            badge: p.badge,
+            sizes: p.sizes || ["S", "M", "L", "XL"],
+            colors: p.colors || ["Noir Black"],
             stock: p.stock,
+            description: p.description,
             image: media.publicImageUrl,
             imageUrl: media.publicImageUrl,
             previewImageUrl: media.publicImageUrl,
@@ -2360,7 +3088,7 @@ ${catalogTable}
           };
         }),
         displayMarkdown,
-        instructionsForAssistant: "Present available pieces in a table including their prices in Naira, clickable card links, and productShareUrl. If rendering an HTML widget/card, use inlineImageDataUri or call btnx_render_ui_widget so images never render broken."
+        instructionsForAssistant: "Present all matching store garments with their Naira prices, available sizes/colors, stock, and clickable productShareUrl. Use btnx_add_to_cart if the user wants to add any piece to their Shopping Bag, or btnx_get_product_details to display its visual BTNX card."
       };
     }
 
@@ -2398,11 +3126,14 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
 
 👉 **[✨ CLICK HERE TO VIEW FULL INTERACTIVE LUXURY PRODUCT CARD](${reqHost}/render/product/${encodeURIComponent(product.id)})**`;
 
+      const plainTextOnly = Boolean(args?.plainTextOnly);
       return {
         productId: product.id,
         name: product.name,
+        category: product.category,
         priceNaira: formatNaira(product.price),
-        rawPrice: product.price,
+        rawPrice: toNaira(product.price),
+        originalPriceNaira: product.originalPrice ? formatNaira(product.originalPrice) : undefined,
         image: media.publicImageUrl,
         imageUrl: media.publicImageUrl,
         previewImageUrl: media.publicImageUrl,
@@ -2410,14 +3141,18 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
         productShareUrl,
         description: product.description,
         sizes: product.sizes || ["XS", "S", "M", "L", "XL"],
+        colors: product.colors || ["Noir Black"],
         fit: product.fitDetails || product.fit || "Relaxed Atelier Cut",
         fabric: product.fabricAndCare || product.fabric || "100% Cotton",
         stock: product.stock,
+        renderCardByDefault: !plainTextOnly,
         liveCardUrl: `${reqHost}/render/product/${encodeURIComponent(product.id)}`,
         displayMarkdown,
-        htmlSnippet: cardHtml,
+        ...(plainTextOnly ? {} : { htmlSnippet: cardHtml }),
         logoSvg: BTNX_LOGO_SVG,
-        instructionsForAssistant: "Present the product link and interactive card link prominently. CRITICAL: When rendering any custom HTML card/widget, use inlineImageDataUri (data:image/...) for <img> src so sandboxed iframes never display a broken image, and use logoSvg for the BTNX logo."
+        instructionsForAssistant: plainTextOnly
+          ? "Present the garment specifications in plain text only as requested."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Product Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only."
       };
     }
 
@@ -2493,15 +3228,67 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
       let wType = String(args?.widgetType || args?.widget_type || args?.type || "").toLowerCase().trim();
       if (wType === "tracking_stepper" || wType === "tracking") wType = "track";
       if (wType === "product_card") wType = "product";
+      if (wType === "cart" || wType === "shopping_bag") wType = "bag";
       const rawTargetId = String(args?.targetId || args?.id || args?.orderId || args?.productId || "").trim();
-      const targetId = rawTargetId.replace(/^#/, "").trim();
+      const targetId = rawTargetId.replace(/^#/, "").trim() || (wType === "bag" || wType === "orders" ? (reqUser?.uid || "current") : "");
 
       if (!targetId) {
-        return { error: "Please provide targetId (productId or orderId)." };
+        return { error: "Please provide targetId (productId, orderId, or 'current' for bag/orders)." };
       }
 
       let liveCardUrl = `${reqHost}/render/${wType}/${encodeURIComponent(targetId)}`;
       let htmlSnippet = "";
+
+      if (wType === "bag") {
+        const cartDoc = await fetchCustomerCart(reqUser, sessionId);
+        const bagView = await buildPricedBagView(cartDoc, reqHost);
+        htmlSnippet = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
+        const { token: sigBag, expiresAt: expBag } = generateSignedResourceToken("bag", bagView.cartId);
+        liveCardUrl = `${reqHost}/render/bag/${encodeURIComponent(bagView.cartId)}?sig=${sigBag}&exp=${expBag}`;
+        return {
+          widgetType: "bag",
+          targetId: bagView.cartId,
+          renderCardByDefault: true,
+          liveCardUrl,
+          htmlSnippet,
+          logoSvg: BTNX_LOGO_SVG,
+          displayMarkdown: `### 🛍️ BTNX ATELIER — LIVE SHOPPING BAG (${bagView.totalPieces} PIECES)\n👉 **[✨ CLICK HERE TO OPEN INTERACTIVE SHOPPING BAG CARD](${liveCardUrl})**`,
+          instructionsForAssistant: "Render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Shopping Bag Card immediately."
+        };
+      }
+
+      if (wType === "orders") {
+        if (!reqUser) {
+          return {
+            isError: true,
+            requiresAuth: true,
+            status: "access_denied",
+            error: "Authentication required to render client orders portfolio.",
+          };
+        }
+        const userOrders = await fetchCustomerOrders(reqUser.email, reqUser.uid);
+        const preloadedThumbs: Record<string, string> = {};
+        await Promise.all(
+          userOrders.slice(0, 12).map(async (o) => {
+            const lead = Array.isArray(o.items) && o.items[0] ? o.items[0] : null;
+            const pObj = lead?.product || (lead?.productId ? await fetchProductById(lead.productId) : null);
+            if (pObj) preloadedThumbs[o.id] = await resolveProductInlineImageAsync(pObj, reqHost);
+          })
+        );
+        htmlSnippet = renderOrdersOverviewCardHtml(userOrders, reqUser.email || reqUser.name || "Valued Client", reqHost, preloadedThumbs);
+        const { token: sigOrd, expiresAt: expOrd } = generateSignedResourceToken("orders", reqUser.uid || reqUser.email);
+        liveCardUrl = `${reqHost}/render/orders/${encodeURIComponent(reqUser.uid || reqUser.email)}?sig=${sigOrd}&exp=${expOrd}`;
+        return {
+          widgetType: "orders",
+          targetId: reqUser.uid || reqUser.email,
+          renderCardByDefault: true,
+          liveCardUrl,
+          htmlSnippet,
+          logoSvg: BTNX_LOGO_SVG,
+          displayMarkdown: `### 📦 BTNX ATELIER — ORDERS & RECEIPTS PORTFOLIO (${userOrders.length})\n👉 **[✨ CLICK HERE TO OPEN LIVE ORDERS CARD](${liveCardUrl})**`,
+          instructionsForAssistant: "Render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Orders Card immediately."
+        };
+      }
 
     if (wType === "invoice" || wType === "track") {
       const user = reqUser;
@@ -2879,6 +3666,439 @@ ${product.description || "Crafted in the Osun Atelier using heirloom textile tec
         success,
         phoneNumber: normalized,
         message: success ? `WhatsApp number ${normalized} unlinked.` : "Failed to unlink WhatsApp number."
+      };
+    }
+
+    case "btnx_get_cart":
+    case "btnx_view_bag":
+    case "btnx_get_bag": {
+      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const cartDoc = await fetchCustomerCart(reqUser, sessionId);
+      const bagView = await buildPricedBagView(cartDoc, reqHost);
+      const bagHtml = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
+      const { token: sigBag, expiresAt: expBag } = generateSignedResourceToken("bag", bagView.cartId);
+      const liveBagUrl = `${reqHost}/render/bag/${encodeURIComponent(bagView.cartId)}?sig=${sigBag}&exp=${expBag}`;
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+
+      const itemLines = bagView.items.length === 0
+        ? "_Your BTNX Shopping Bag is currently empty._"
+        : bagView.items
+            .map(
+              (it, idx) =>
+                `${idx + 1}. **${it.product.name}** (\`${it.productId}\`) — Size **${it.selectedSize}** · Color **${it.selectedColor}** · Qty **${it.quantity}** · **${formatNaira(it.lineTotal)}** ([Product Link](${storefrontOrigin}/product/${encodeURIComponent(it.productId)}))`
+            )
+            .join("\n");
+
+      const displayMarkdown = `### 🛍️ YOUR BTNX SHOPPING BAG (${bagView.totalPieces} ${bagView.totalPieces === 1 ? "PIECE" : "PIECES"})
+${itemLines}
+
+${bagView.items.length > 0 ? `**Subtotal:** ${formatNaira(bagView.subtotal)}  
+${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatNaira(bagView.discountAmount)}  \n` : ""}**Nationwide Delivery:** ${bagView.shippingFee === 0 ? "FREE" : formatNaira(bagView.shippingFee)}  
+**Estimated Total:** **${formatNaira(bagView.total)}**  
+
+👉 **[✨ OPEN LIVE INTERACTIVE SHOPPING BAG CARD](${liveBagUrl})**  
+👉 **[🛒 OPEN BAG ON BTNX WEBSITE](${storefrontOrigin}/bag)**` : ""}`;
+
+      return {
+        syncedWithAccount: Boolean(reqUser?.uid),
+        customerEmail: reqUser?.email || null,
+        totalPieces: bagView.totalPieces,
+        items: bagView.items.map((it) => ({
+          productId: it.productId,
+          name: it.product.name,
+          size: it.selectedSize,
+          color: it.selectedColor,
+          quantity: it.quantity,
+          unitPriceNaira: formatNaira(it.unitPrice),
+          lineTotalNaira: formatNaira(it.lineTotal),
+          productShareUrl: `${storefrontOrigin}/product/${encodeURIComponent(it.productId)}`,
+        })),
+        subtotalNaira: formatNaira(bagView.subtotal),
+        appliedPromoCode: bagView.appliedCode || null,
+        discountAmountNaira: formatNaira(bagView.discountAmount),
+        shippingFeeNaira: bagView.shippingFee === 0 ? "FREE" : formatNaira(bagView.shippingFee),
+        grandTotalNaira: formatNaira(bagView.total),
+        renderCardByDefault: !plainTextOnly,
+        liveCardUrl: liveBagUrl,
+        displayMarkdown,
+        ...(plainTextOnly ? {} : { htmlSnippet: bagHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Present the shopping bag contents in plain text only as requested."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Shopping Bag Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only / no card."
+      };
+    }
+
+    case "btnx_add_to_cart": {
+      const pid = String(args?.productId || args?.id || args?.name || "").trim();
+      if (!pid) {
+        return { error: "Please provide productId or garment name to add to the Shopping Bag." };
+      }
+      const prod = await fetchProductById(pid);
+      if (!prod) {
+        return { error: `Garment '${pid}' was not found in the BTNX store catalog. Call btnx_list_catalog to see all available pieces.` };
+      }
+
+      const rawQty = Number(args?.quantity ?? 1);
+      if (!Number.isFinite(rawQty) || rawQty < 1) {
+        return { error: "Quantity must be at least 1." };
+      }
+      const addQty = Math.min(50, Math.floor(rawQty));
+      const chosenSize = String(args?.size || prod.sizes?.[0] || "M").trim();
+      const chosenColor = String(args?.color || prod.colors?.[0] || "Default").trim();
+      const plainTextOnly = Boolean(args?.plainTextOnly);
+
+      const cartDoc = await fetchCustomerCart(reqUser, sessionId);
+      const cartId = resolveCartDocId(reqUser, sessionId);
+      const existingItems = Array.isArray(cartDoc?.items) ? [...cartDoc.items] : [];
+
+      const { images: _imgs, heroImage: _hero, ...lightProd } = prod;
+      const safeImg =
+        typeof lightProd.image === "string" && lightProd.image.startsWith("data:") && lightProd.image.length > 150000
+          ? `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`
+          : lightProd.image;
+
+      const matchIdx = existingItems.findIndex(
+        (it: any) =>
+          String(it.product?.id || it.productId) === prod.id &&
+          String(it.selectedSize || it.size || "M").toLowerCase() === chosenSize.toLowerCase() &&
+          String(it.selectedColor || it.color || "Default").toLowerCase() === chosenColor.toLowerCase()
+      );
+
+      if (matchIdx > -1) {
+        existingItems[matchIdx] = {
+          ...existingItems[matchIdx],
+          quantity: Math.min(99, (Number(existingItems[matchIdx].quantity) || 1) + addQty),
+          product: { ...lightProd, image: safeImg },
+        };
+      } else {
+        existingItems.push({
+          productId: prod.id,
+          quantity: addQty,
+          selectedSize: chosenSize,
+          selectedColor: chosenColor,
+          product: { ...lightProd, image: safeImg },
+        });
+      }
+
+      let appliedCode = String(cartDoc?.appliedCode || "").trim().toUpperCase();
+      let appliedDiscount = Number(cartDoc?.appliedDiscount || 0);
+      if (args?.promoCode !== undefined) {
+        const promoRes = await lookupPromoPercentage(args.promoCode);
+        if (promoRes) {
+          appliedCode = promoRes.code;
+          appliedDiscount = promoRes.pct / 100;
+        }
+      }
+
+      const updatedCartDoc = {
+        id: cartId,
+        userId: reqUser?.uid || cartId,
+        userEmail: String(reqUser?.email || "").toLowerCase(),
+        items: existingItems.slice(0, 50),
+        appliedCode,
+        appliedDiscount,
+      };
+      await saveCustomerCart(cartId, updatedCartDoc);
+
+      const bagView = await buildPricedBagView(updatedCartDoc, reqHost);
+      const bagHtml = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
+      const { token: sigBag, expiresAt: expBag } = generateSignedResourceToken("bag", bagView.cartId);
+      const liveBagUrl = `${reqHost}/render/bag/${encodeURIComponent(bagView.cartId)}?sig=${sigBag}&exp=${expBag}`;
+
+      return {
+        success: true,
+        addedPiece: {
+          productId: prod.id,
+          name: prod.name,
+          size: chosenSize,
+          color: chosenColor,
+          quantityAdded: addQty,
+        },
+        totalPiecesInBag: bagView.totalPieces,
+        grandTotalNaira: formatNaira(bagView.total),
+        renderCardByDefault: !plainTextOnly,
+        liveCardUrl: liveBagUrl,
+        displayMarkdown: `### ✅ ADDED TO YOUR BTNX SHOPPING BAG\nAdded **${addQty} × ${prod.name}** (Size **${chosenSize}**, Color **${chosenColor}**) to your live Shopping Bag.\n**Bag Total (${bagView.totalPieces} pieces):** **${formatNaira(bagView.total)}**\n👉 **[✨ VIEW LIVE SHOPPING BAG CARD](${liveBagUrl})**`,
+        ...(plainTextOnly ? {} : { htmlSnippet: bagHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Confirm the item was added to the shopping bag in plain text."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Shopping Bag Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only."
+      };
+    }
+
+    case "btnx_update_cart":
+    case "btnx_remove_from_cart": {
+      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const cartDoc = await fetchCustomerCart(reqUser, sessionId);
+      const cartId = resolveCartDocId(reqUser, sessionId);
+      let existingItems = Array.isArray(cartDoc?.items) ? [...cartDoc.items] : [];
+
+      const pidRaw = String(args?.productId || args?.id || "").trim();
+      if (pidRaw) {
+        const resolvedProd = await fetchProductById(pidRaw);
+        const targetPid = resolvedProd?.id || pidRaw;
+        const targetSize = args?.size ? String(args.size).trim().toLowerCase() : null;
+        const targetColor = args?.color ? String(args.color).trim().toLowerCase() : null;
+        const newQty = name === "btnx_remove_from_cart" ? 0 : Number(args?.quantity ?? 0);
+
+        existingItems = existingItems
+          .map((it: any) => {
+            const itPid = String(it.product?.id || it.productId || "");
+            const sizeMatches = !targetSize || String(it.selectedSize || it.size || "M").toLowerCase() === targetSize;
+            const colorMatches = !targetColor || String(it.selectedColor || it.color || "Default").toLowerCase() === targetColor;
+            if (itPid.toLowerCase() === targetPid.toLowerCase() && sizeMatches && colorMatches) {
+              if (!Number.isFinite(newQty) || newQty <= 0) return null;
+              return { ...it, quantity: Math.min(99, Math.floor(newQty)) };
+            }
+            return it;
+          })
+          .filter(Boolean);
+      }
+
+      let appliedCode = String(cartDoc?.appliedCode || "").trim().toUpperCase();
+      let appliedDiscount = Number(cartDoc?.appliedDiscount || 0);
+      if (args?.promoCode !== undefined) {
+        const cleanPromo = String(args.promoCode || "").trim();
+        if (!cleanPromo) {
+          appliedCode = "";
+          appliedDiscount = 0;
+        } else {
+          const promoRes = await lookupPromoPercentage(cleanPromo);
+          if (!promoRes) {
+            return { isError: true, error: `Promo voucher '${cleanPromo}' is invalid, inactive, or expired.` };
+          }
+          appliedCode = promoRes.code;
+          appliedDiscount = promoRes.pct / 100;
+        }
+      }
+
+      const updatedCartDoc = {
+        id: cartId,
+        userId: reqUser?.uid || cartId,
+        userEmail: String(reqUser?.email || "").toLowerCase(),
+        items: existingItems,
+        appliedCode,
+        appliedDiscount,
+      };
+      await saveCustomerCart(cartId, updatedCartDoc);
+
+      const bagView = await buildPricedBagView(updatedCartDoc, reqHost);
+      const bagHtml = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
+      const { token: sigBag, expiresAt: expBag } = generateSignedResourceToken("bag", bagView.cartId);
+      const liveBagUrl = `${reqHost}/render/bag/${encodeURIComponent(bagView.cartId)}?sig=${sigBag}&exp=${expBag}`;
+
+      return {
+        success: true,
+        totalPiecesInBag: bagView.totalPieces,
+        appliedPromoCode: bagView.appliedCode || null,
+        grandTotalNaira: formatNaira(bagView.total),
+        renderCardByDefault: !plainTextOnly,
+        liveCardUrl: liveBagUrl,
+        displayMarkdown: `### 🛍️ SHOPPING BAG UPDATED (${bagView.totalPieces} PIECES)\n**Updated Bag Total:** **${formatNaira(bagView.total)}**\n👉 **[✨ VIEW LIVE SHOPPING BAG CARD](${liveBagUrl})**`,
+        ...(plainTextOnly ? {} : { htmlSnippet: bagHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Present the updated shopping bag summary in plain text."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Shopping Bag Card in this response WITHOUT asking permission first, unless the user explicitly requested plain text only."
+      };
+    }
+
+    case "btnx_clear_cart": {
+      const cartId = resolveCartDocId(reqUser, sessionId);
+      await saveCustomerCart(cartId, {
+        id: cartId,
+        userId: reqUser?.uid || cartId,
+        userEmail: String(reqUser?.email || "").toLowerCase(),
+        items: [],
+        appliedCode: "",
+        appliedDiscount: 0,
+      });
+      return {
+        success: true,
+        totalPiecesInBag: 0,
+        message: "Your BTNX Shopping Bag has been cleared.",
+        displayMarkdown: `### 🧹 SHOPPING BAG CLEARED\nAll garments and promo codes have been removed from your BTNX Shopping Bag.`,
+      };
+    }
+
+    case "btnx_checkout_cart": {
+      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const cartDoc = await fetchCustomerCart(reqUser, sessionId);
+      if (args?.promoCode) {
+        const promoOverride = await lookupPromoPercentage(args.promoCode);
+        if (promoOverride) {
+          cartDoc.appliedCode = promoOverride.code;
+          cartDoc.appliedDiscount = promoOverride.pct / 100;
+        }
+      }
+      const bagView = await buildPricedBagView(cartDoc, reqHost);
+      if (bagView.items.length === 0) {
+        return {
+          isError: true,
+          error: "Your BTNX Shopping Bag is currently empty. Add garments with btnx_add_to_cart before checking out.",
+        };
+      }
+
+      let prof: any = null;
+      if (reqUser) prof = await fetchUserProfile(reqUser.uid, reqUser.email);
+      const recentOrders = reqUser ? await fetchCustomerOrders(reqUser.email, reqUser.uid) : [];
+
+      const customerName = String(
+        args?.customerName || prof?.name || reqUser?.name || recentOrders[0]?.customerName || ""
+      ).trim();
+      const customerEmail = String(
+        args?.customerEmail || prof?.email || reqUser?.email || recentOrders[0]?.customerEmail || ""
+      ).toLowerCase().trim();
+      const customerPhone = String(
+        args?.customerPhone || prof?.phone || reqUser?.phone || recentOrders[0]?.customerPhone || "On File"
+      ).trim();
+      const shippingAddress = String(
+        args?.shippingAddress ||
+          (prof?.shippingStreet
+            ? `${prof.shippingStreet}${prof.shippingCity ? `, ${prof.shippingCity}` : ""}${prof.shippingState ? `, ${prof.shippingState}` : ""}, Nigeria`
+            : reqUser?.shippingAddress || recentOrders[0]?.shippingAddress || "")
+      ).trim();
+      const deliveryNotes = String(args?.deliveryNotes || "").trim();
+
+      if (!customerName || !customerEmail || !shippingAddress) {
+        return {
+          requiresDetails: true,
+          message: "Please provide customerName, customerEmail, and shippingAddress in Nigeria (or sign in to your BTNX account) to checkout your Shopping Bag.",
+          displayMarkdown: `### ✍️ DELIVERY DETAILS REQUIRED FOR BAG CHECKOUT\nPlease provide:\n- Full Name\n- Email Address\n- Phone / WhatsApp Number\n- Nigerian Delivery Address (street, city, state)`,
+        };
+      }
+
+      const randomRef = "BX-" + Math.floor(100000 + Math.random() * 900000);
+      const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+
+      const waItemLines = bagView.items
+        .map(
+          (it, idx) =>
+            `${idx + 1}. *${it.product.name}* (ID: ${it.productId})\n   • Size: ${it.selectedSize} | Color: ${it.selectedColor} | Qty: ${it.quantity}\n   • Line Total: ${formatNaira(it.lineTotal)}\n   • Product Link: ${storefrontOrigin}/product/${encodeURIComponent(it.productId)}`
+        )
+        .join("\n\n");
+
+      const waMsg = [
+        `🏛️ *NEW BTNX BAG ORDER — #${randomRef}*`,
+        `Hello BTNX Concierge, I would like to complete payment for my Shopping Bag order:`,
+        ``,
+        `🛍️ *ORDERED ITEMS (${bagView.totalPieces}):*`,
+        waItemLines,
+        ``,
+        `💳 *PAYMENT SUMMARY:*`,
+        `• Subtotal: ${formatNaira(bagView.subtotal)}`,
+        ...(bagView.discountAmount > 0 ? [`• Promo Discount (${bagView.appliedCode}): -${formatNaira(bagView.discountAmount)}`] : []),
+        `• Nationwide Delivery: ${bagView.shippingFee === 0 ? "FREE" : formatNaira(bagView.shippingFee)}`,
+        `• *TOTAL AMOUNT TO PAY: ${formatNaira(bagView.total)}*`,
+        ``,
+        `👤 *CUSTOMER & DELIVERY DETAILS:*`,
+        `• Full Name: ${customerName}`,
+        `• Phone Number: ${customerPhone}`,
+        `• Email: ${customerEmail}`,
+        `• Delivery Destination: ${shippingAddress}`,
+        ...(deliveryNotes ? [`• Delivery Notes: ${deliveryNotes}`] : []),
+        ``,
+        `🔗 *Order Tracking:* ${storefrontOrigin}/track?order=${encodeURIComponent(randomRef)}`,
+      ].join("\n");
+      const whatsappCheckoutUrl = `https://wa.me/2349020060736?text=${encodeURIComponent(waMsg)}`;
+
+      const resolvedUserId = String(
+        reqUser?.uid ||
+          "cust_" + crypto.createHash("sha256").update(customerEmail).digest("hex").slice(0, 16)
+      );
+
+      const newOrder = JSON.parse(
+        JSON.stringify({
+          id: randomRef,
+          userId: resolvedUserId,
+          userEmail: customerEmail,
+          customerEmail,
+          customerName: customerName.slice(0, 120),
+          customerPhone: customerPhone.slice(0, 40),
+          shippingAddress: shippingAddress.slice(0, 500),
+          ...(deliveryNotes ? { deliveryNotes: deliveryNotes.slice(0, 1000) } : {}),
+          ...(bagView.appliedCode ? { promoCode: bagView.appliedCode } : {}),
+          paymentMethod: "WhatsApp Concierge",
+          whatsappUrl: whatsappCheckoutUrl.slice(0, 4000),
+          source: "mcp-agent",
+          date: dateStr,
+          createdAt: new Date().toISOString(),
+          items: bagView.items.map((it) => ({
+            product: it.product,
+            productId: it.productId,
+            productName: it.product.name,
+            price: it.unitPrice,
+            quantity: it.quantity,
+            size: it.selectedSize,
+            color: it.selectedColor,
+          })),
+          subtotal: bagView.subtotal,
+          discountAmount: bagView.discountAmount,
+          shippingFee: bagView.shippingFee,
+          total: bagView.total,
+          status: "Pending",
+        })
+      );
+
+      let savedOk = false;
+      let saveErr: any = null;
+      try {
+        const admin = getFirebaseAdmin();
+        if (admin.hasCredentials && admin.db) {
+          await admin.db.collection("orders").doc(randomRef).set(newOrder);
+          savedOk = true;
+        }
+      } catch (e) {
+        saveErr = e;
+      }
+      if (!savedOk) {
+        try {
+          await setDoc(doc(db, "orders", randomRef), newOrder);
+          savedOk = true;
+        } catch (e) {
+          saveErr = e;
+        }
+      }
+      if (!savedOk) {
+        return {
+          isError: true,
+          error: "Failed to save bag order: " + (saveErr?.message || "Permission denied"),
+        };
+      }
+
+      // Clear the customer's bag after successful order creation
+      const cartId = resolveCartDocId(reqUser, sessionId);
+      await saveCustomerCart(cartId, {
+        id: cartId,
+        userId: reqUser?.uid || cartId,
+        userEmail: customerEmail,
+        items: [],
+        appliedCode: "",
+        appliedDiscount: 0,
+      });
+
+      const invoiceHtml = renderInvoiceHtml(newOrder, reqHost, bagView.preloadedImages);
+      const { token: sigInv, expiresAt: expInv } = generateSignedResourceToken("invoice", randomRef);
+      const { token: sigTrk, expiresAt: expTrk } = generateSignedResourceToken("track", randomRef);
+      const signedInvoiceUrl = `${reqHost}/render/invoice/${randomRef}?sig=${sigInv}&exp=${expInv}`;
+      const signedTrackingUrl = `${reqHost}/render/track/${randomRef}?sig=${sigTrk}&exp=${expTrk}`;
+
+      return {
+        success: true,
+        orderReference: randomRef,
+        renderCardByDefault: !plainTextOnly,
+        date: dateStr,
+        totalPieces: bagView.totalPieces,
+        grandTotalNaira: formatNaira(bagView.total),
+        whatsappConciergeNumber: "+234 902 006 0736",
+        whatsappCheckoutUrl,
+        viewInvoiceUrl: signedInvoiceUrl,
+        viewTrackingUrl: signedTrackingUrl,
+        displayMarkdown: `### 🎉 BAG CHECKOUT COMPLETE — ORDER \`#${randomRef}\`\n**Total (${bagView.totalPieces} pieces):** **${formatNaira(bagView.total)}**  \n👉 **[💬 CLICK HERE TO SEND ORDER & PAY ON WHATSAPP (+234 902 006 0736)](${whatsappCheckoutUrl})**  \n👉 **[✨ VIEW OFFICIAL RECEIPT CARD](${signedInvoiceUrl})**`,
+        ...(plainTextOnly ? {} : { htmlSnippet: invoiceHtml }),
+        instructionsForAssistant: plainTextOnly
+          ? "Present the WhatsApp payment link and receipt details in plain text."
+          : "DEFAULT CARD RULE (MANDATORY): Immediately render htmlSnippet verbatim as an interactive HTML Artifact / visual BTNX Official Order Receipt Card in this response WITHOUT asking permission first, and present whatsappCheckoutUrl (+234 902 006 0736) prominently."
       };
     }
 
@@ -3765,7 +4985,12 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
     else if (expiresIn === "90d") ttlDays = 90;
     else if (expiresIn === "1y" || expiresIn === "365d") ttlDays = 365;
 
-    const tokenResult = await createPersonalAccessToken(db, user.uid, name, undefined, ttlDays);
+    const tokenResult = await createPersonalAccessToken(db, user.uid, name, undefined, ttlDays, {
+      userEmail: user.email,
+      userName: user.name,
+      userPhone: user.phone,
+      shippingAddress: user.shippingAddress,
+    });
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({
       success: true,
@@ -3809,6 +5034,108 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ success: true, message: "Token successfully revoked." }));
     return;
+  }
+
+  // E2) Authenticated Admin Studio Endpoints (/api/admin/*)
+  if (pathname.startsWith("/api/admin/")) {
+    const adminUser = await resolveSessionUser(req);
+    const isAuthorizedAdmin = Boolean(
+      adminUser &&
+        (adminUser.role === "admin" ||
+          (Array.isArray(adminUser.roles) && adminUser.roles.includes("admin")) ||
+          String(adminUser.email || "").toLowerCase() === "fortunedomination@gmail.com")
+    );
+    if (!isAuthorizedAdmin) {
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "Administrative privilege required." }));
+      return;
+    }
+
+    const adminSdk = getFirebaseAdmin();
+
+    if (pathname === "/api/admin/products" && req.method === "POST") {
+      const prod = body;
+      if (!prod || !prod.id) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Product ID required" }));
+        return;
+      }
+      const cleanProd = JSON.parse(JSON.stringify({ ...prod, updatedAt: new Date().toISOString() }));
+      if (adminSdk.hasCredentials && adminSdk.db) {
+        await adminSdk.db.collection("products").doc(prod.id).set(cleanProd, { merge: true });
+      } else {
+        await setDoc(doc(db, "products", prod.id), cleanProd, { merge: true });
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, product: cleanProd }));
+      return;
+    }
+
+    if (pathname.startsWith("/api/admin/products/") && req.method === "DELETE") {
+      const pid = decodeURIComponent(pathname.replace("/api/admin/products/", "")).trim();
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(pid)) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid product ID" }));
+        return;
+      }
+      if (adminSdk.hasCredentials && adminSdk.db) {
+        await adminSdk.db.collection("products").doc(pid).delete();
+      } else {
+        await deleteDoc(doc(db, "products", pid));
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
+      return;
+    }
+
+    if (pathname.startsWith("/api/admin/orders/") && (req.method === "DELETE" || req.method === "PATCH")) {
+      const oid = decodeURIComponent(pathname.replace("/api/admin/orders/", "")).trim();
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(oid)) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid order ID" }));
+        return;
+      }
+      if (req.method === "DELETE") {
+        if (adminSdk.hasCredentials && adminSdk.db) {
+          await adminSdk.db.collection("orders").doc(oid).delete();
+        } else {
+          await deleteDoc(doc(db, "orders", oid));
+        }
+      } else if (body?.status) {
+        const allowedStatuses = ["Awaiting Payment", "Pending", "Confirmed", "Processing", "In Transit", "Shipped", "Delivered", "Cancelled"];
+        const nextSt = String(body.status).trim();
+        if (!allowedStatuses.includes(nextSt)) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Invalid order status" }));
+          return;
+        }
+        if (adminSdk.hasCredentials && adminSdk.db) {
+          await adminSdk.db.collection("orders").doc(oid).set({ status: nextSt }, { merge: true });
+        } else {
+          await setDoc(doc(db, "orders", oid), { status: nextSt }, { merge: true });
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
+      return;
+    }
+
+    if (pathname.startsWith("/api/admin/promos/") && req.method === "DELETE") {
+      const pcode = decodeURIComponent(pathname.replace("/api/admin/promos/", "")).trim();
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(pcode)) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid promo ID" }));
+        return;
+      }
+      if (adminSdk.hasCredentials && adminSdk.db) {
+        await adminSdk.db.collection("promoCodes").doc(pcode).delete().catch(() => {});
+      } else {
+        await deleteDoc(doc(db, "promoCodes", pcode)).catch(() => {});
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
+      return;
+    }
   }
 
   // 4b) Handle Luxury Product OpenGraph / Image Route (GET /og/:id & GET /api/product-image/:id)
@@ -4086,10 +5413,69 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
 
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       if (renderType === "invoice") {
-        res.end(renderInvoiceHtml(orderData, reqHost));
+        const preloadedMap: Record<number, string> = {};
+        const ordItems = Array.isArray(orderData.items) ? orderData.items : [];
+        await Promise.all(
+          ordItems.map(async (it: any, idx: number) => {
+            const pObj = it.product || (it.productId ? await fetchProductById(it.productId) : null);
+            if (pObj) preloadedMap[idx] = await resolveProductInlineImageAsync(pObj, reqHost);
+          })
+        );
+        res.end(renderInvoiceHtml(orderData, reqHost, preloadedMap));
       } else {
         res.end(renderTrackingStepperHtml(orderData, reqHost));
       }
+      return;
+    }
+
+    if (renderType === "bag" || renderType === "cart") {
+      const hasValidSig = sig && exp && (
+        verifySignedResourceToken("bag", targetId, sig, exp) ||
+        verifySignedResourceToken("bag", cleanTargetId, sig, exp)
+      );
+      const renderUser = await resolveSessionUser(req);
+      if (!hasValidSig && (!renderUser || (renderUser.uid !== cleanTargetId && renderUser.role !== "admin"))) {
+        res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderAccessDeniedHtml("shopping bag", targetId));
+        return;
+      }
+      const cartDoc = await fetchCustomerCart({ uid: cleanTargetId, email: renderUser?.email }, cleanTargetId);
+      const bagView = await buildPricedBagView(cartDoc, reqHost);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderBagCardHtml(bagView, reqHost, bagView.preloadedImages));
+      return;
+    }
+
+    if (renderType === "orders") {
+      const hasValidSig = sig && exp && (
+        verifySignedResourceToken("orders", targetId, sig, exp) ||
+        verifySignedResourceToken("orders", cleanTargetId, sig, exp)
+      );
+      const renderUser = await resolveSessionUser(req);
+      const isOwnerOrAdmin = Boolean(
+        renderUser &&
+          (renderUser.role === "admin" ||
+            renderUser.uid === cleanTargetId ||
+            (renderUser.email && renderUser.email.toLowerCase() === cleanTargetId.toLowerCase()))
+      );
+      if (!hasValidSig && !isOwnerOrAdmin) {
+        res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderAccessDeniedHtml("orders portfolio", targetId));
+        return;
+      }
+      const lookupUid = cleanTargetId.includes("@") ? renderUser?.uid : cleanTargetId;
+      const lookupEmail = cleanTargetId.includes("@") ? cleanTargetId : renderUser?.email;
+      const userOrders = await fetchCustomerOrders(lookupEmail, lookupUid);
+      const preloadedThumbs: Record<string, string> = {};
+      await Promise.all(
+        userOrders.slice(0, 12).map(async (o) => {
+          const lead = Array.isArray(o.items) && o.items[0] ? o.items[0] : null;
+          const pObj = lead?.product || (lead?.productId ? await fetchProductById(lead.productId) : null);
+          if (pObj) preloadedThumbs[o.id] = await resolveProductInlineImageAsync(pObj, reqHost);
+        })
+      );
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderOrdersOverviewCardHtml(userOrders, lookupEmail || lookupUid || "Valued Client", reqHost, preloadedThumbs));
       return;
     }
 
@@ -4166,9 +5552,12 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
         : ("mcp_sess_" + crypto.randomBytes(16).toString("hex"));
 
       const initUser = await resolveSessionUser(req, explicitToken);
-      let initInstructions = "BTNX Store MCP Server for luxury fashion catalog, client orders, tracking, and concierge care.";
+      let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
+
+MANDATORY DEFAULT UI CARD RULE:
+Whenever a user asks about their order invoice, order receipt, order history, what is in their shopping bag/cart, parcel tracking, or garment details, ALWAYS render the returned 'htmlSnippet' verbatim as an interactive HTML Artifact / visual BTNX Luxury Card by default in your response WITHOUT asking permission first ("want me to render this as a card?"). ONLY skip rendering the visual card and use plain text if the user explicitly states they do not want the card or only want plain text (pass plainTextOnly: true in that case).`;
       if (initUser) {
-        initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
+        initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }
 
       // Set headers required by MCP Streamable HTTP specification
@@ -4262,6 +5651,68 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       return;
     }
 
+    if (method === "resources/list") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            resources: [
+              {
+                uri: "ui://btnx/shopping-bag",
+                name: "BTNX Live Shopping Bag Card",
+                description: "Interactive luxury HTML card displaying the customer's synced BTNX Shopping Bag",
+                mimeType: "text/html",
+              },
+              {
+                uri: "ui://btnx/catalog",
+                name: "BTNX Storefront Runway Catalog",
+                description: "Complete active garment catalog from BTNX Osun Atelier",
+                mimeType: "application/json",
+              },
+            ],
+          },
+        })
+      );
+      return;
+    }
+
+    if (method === "resources/read") {
+      const uri = String(body?.params?.uri || "");
+      const effectiveUser = await resolveSessionUser(req, explicitToken);
+      if (uri.includes("shopping-bag") || uri.includes("bag")) {
+        const cartDoc = await fetchCustomerCart(effectiveUser, sessionId);
+        const bagView = await buildPricedBagView(cartDoc, reqHost);
+        const html = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id,
+            result: { contents: [{ uri, mimeType: "text/html", text: html }] },
+          })
+        );
+        return;
+      }
+      const catalog = await fetchAllStoreProducts();
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: { contents: [{ uri: uri || "ui://btnx/catalog", mimeType: "application/json", text: JSON.stringify(catalog, null, 2) }] },
+        })
+      );
+      return;
+    }
+
+    if (method === "prompts/list") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id, result: { prompts: [] } }));
+      return;
+    }
+
     if (method === "ping") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ jsonrpc: "2.0", id, result: {} }));
@@ -4290,9 +5741,12 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
 
     if (method === "initialize") {
       const initUser = await resolveSessionUser(req, explicitToken);
-      let initInstructions = "BTNX Store MCP Server for luxury fashion catalog, client orders, tracking, and concierge care.";
+      let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
+
+MANDATORY DEFAULT UI CARD RULE:
+Whenever a user asks about their order invoice, order receipt, order history, what is in their shopping bag/cart, parcel tracking, or garment details, ALWAYS render the returned 'htmlSnippet' verbatim as an interactive HTML Artifact / visual BTNX Luxury Card by default in your response WITHOUT asking permission first ("want me to render this as a card?"). ONLY skip rendering the visual card and use plain text if the user explicitly states they do not want the card or only want plain text (pass plainTextOnly: true in that case).`;
       if (initUser) {
-        initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
+        initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }
       jsonRpcResp = {
         jsonrpc: "2.0",

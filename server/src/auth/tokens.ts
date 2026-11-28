@@ -93,7 +93,7 @@ export function generateSignedResourceToken(
   // Robust argument order normalization (supports both (type, id) and (id, type))
   let actualType = resourceType;
   let actualId = resourceId;
-  const KNOWN_TYPES = ["invoice", "track", "support", "product", "order"];
+  const KNOWN_TYPES = ["invoice", "track", "support", "product", "order", "bag", "cart", "orders"];
   if (!KNOWN_TYPES.includes(actualType) && KNOWN_TYPES.includes(actualId)) {
     actualType = resourceId;
     actualId = resourceType;
@@ -155,7 +155,7 @@ export function verifySignedResourceToken(
       return false;
     }
 
-    const KNOWN_TYPES = ["invoice", "track", "support", "product", "order"];
+    const KNOWN_TYPES = ["invoice", "track", "support", "product", "order", "bag", "cart", "orders"];
     if (!KNOWN_TYPES.includes(resourceType) && KNOWN_TYPES.includes(resourceId)) {
       const temp = resourceType;
       resourceType = resourceId;
@@ -263,12 +263,13 @@ export async function createPersonalAccessToken(
   db: Firestore,
   uid: string,
   name: string,
-  scopes: string[] = ["orders:read", "invoices:read", "tracking:read"],
-  ttlDays = 365
+  scopes: string[] = ["orders:read", "invoices:read", "tracking:read", "cart:read", "cart:write"],
+  ttlDays = 365,
+  profileMeta?: { userEmail?: string; userName?: string; userPhone?: string; shippingAddress?: string }
 ): Promise<{ rawToken: string; record: PersonalAccessTokenRecord }> {
   const rawToken = generateSecureToken("btnx_pat_", 24);
   const tokenHash = hashToken(rawToken);
-  const tokenId = `pat_${crypto.randomBytes(12).toString("hex")}`;
+  const tokenId = `pat_${rawToken.slice(9, 21)}`;
   const now = new Date();
   const expiresAt = ttlDays > 0 ? new Date(now.getTime() + ttlDays * 86400000).toISOString() : null;
 
@@ -278,6 +279,10 @@ export async function createPersonalAccessToken(
     tokenHash,
     name: name.trim().slice(0, 100),
     scopes,
+    ...(profileMeta?.userEmail ? { userEmail: profileMeta.userEmail.slice(0, 254) } : {}),
+    ...(profileMeta?.userName ? { userName: profileMeta.userName.slice(0, 120) } : {}),
+    ...(profileMeta?.userPhone ? { userPhone: profileMeta.userPhone.slice(0, 40) } : {}),
+    ...(profileMeta?.shippingAddress ? { shippingAddress: profileMeta.shippingAddress.slice(0, 500) } : {}),
     createdAt: now.toISOString(),
     expiresAt,
     lastUsedAt: null,
@@ -328,6 +333,26 @@ export async function verifyPersonalAccessToken(
     }
   } catch (adminErr: any) {
     console.warn("[Auth] Admin PAT verification notice:", adminErr?.message);
+  }
+
+  // Direct O(1) lookup by derived capability ID (works seamlessly on serverless Web SDK where list is restricted)
+  const derivedId = `pat_${rawToken.trim().slice(9, 21)}`;
+  if (/^pat_[a-f0-9]{12}$/i.test(derivedId)) {
+    try {
+      const directRef = doc(db, "personal_access_tokens", derivedId);
+      const directSnap = await getDoc(directRef);
+      if (directSnap.exists()) {
+        const record = directSnap.data() as PersonalAccessTokenRecord;
+        const recBuf = Buffer.from(String(record.tokenHash || ""), "hex");
+        const tgtBuf = Buffer.from(targetHash, "hex");
+        if (recBuf.length === tgtBuf.length && recBuf.length > 0 && crypto.timingSafeEqual(recBuf, tgtBuf)) {
+          if (record.revokedAt != null) return null;
+          if (record.expiresAt && new Date(record.expiresAt).getTime() < Date.now()) return null;
+          updateDoc(directRef, { lastUsedAt: new Date().toISOString() }).catch(() => {});
+          return record;
+        }
+      }
+    } catch {}
   }
 
   try {

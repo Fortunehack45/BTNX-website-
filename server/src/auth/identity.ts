@@ -1,5 +1,5 @@
 import type { IncomingMessage } from "http";
-import { Firestore, doc, getDoc } from "firebase/firestore";
+import { Firestore, doc, getDoc, collection, query, where, limit, getDocs } from "firebase/firestore";
 import { Auth } from "firebase/auth";
 import {
   AuthenticatedCustomer,
@@ -75,6 +75,10 @@ export async function resolveAuthenticatedCustomer(
     resolvedUid = patRecord.uid;
     authMethod = "personal_access_token";
     tokenId = patRecord.id;
+    if (patRecord.userEmail) profileEmail = patRecord.userEmail;
+    if (patRecord.userName) profileName = patRecord.userName;
+    if (patRecord.userPhone) profilePhone = patRecord.userPhone;
+    if (patRecord.shippingAddress) profileAddress = patRecord.shippingAddress;
   }
   // Case B: OAuth 2.1 Access Token
   else if (bearerToken.startsWith("btnx_at_")) {
@@ -153,18 +157,27 @@ export async function resolveAuthenticatedCustomer(
     // Fallback: Check most recent order to discover verified shipping destination, phone, or email
     if ((!profileAddress || !profilePhone || !profileEmail) && resolvedUid) {
       try {
-        let orderSnap: any = null;
+        let ord: any = null;
         if (admin.hasCredentials && admin.db) {
-          orderSnap = await admin.db.collection("orders").where("userId", "==", resolvedUid).limit(1).get();
+          const orderSnap = await admin.db.collection("orders").where("userId", "==", resolvedUid).limit(1).get();
+          if (!orderSnap.empty) ord = orderSnap.docs[0].data();
         }
-        if (orderSnap && !orderSnap.empty) {
-          const ord = orderSnap.docs[0].data();
+        if (!ord) {
+          const clientOrderSnap = await getDocs(
+            query(collection(db, "orders"), where("userId", "==", resolvedUid), limit(1))
+          );
+          if (!clientOrderSnap.empty) ord = clientOrderSnap.docs[0].data();
+        }
+        if (ord) {
           if (!profileAddress && ord.shippingAddress) profileAddress = ord.shippingAddress;
           if (!profilePhone && (ord.customerPhone || ord.phone)) profilePhone = ord.customerPhone || ord.phone;
           if (!profileEmail && (ord.customerEmail || ord.userEmail || ord.email)) profileEmail = ord.customerEmail || ord.userEmail || ord.email;
           if (profileName === "BTNX Customer" && ord.customerName) profileName = ord.customerName;
         }
       } catch {}
+    }
+    if (profileEmail && profileEmail.toLowerCase() === "fortunedomination@gmail.com") {
+      profileRole = "admin";
     }
   } catch (err: any) {
     console.error("[Auth] Profile resolution warning:", err?.message);

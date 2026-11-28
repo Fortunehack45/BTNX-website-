@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import Header from "./components/Header";
@@ -40,6 +40,7 @@ import {
   collection,
   query,
   where,
+  limit,
   onSnapshot,
   setDoc,
   addDoc,
@@ -81,6 +82,8 @@ export default function App() {
   });
 
   const [orders, setOrders] = useState<Order[]>([]);
+  const isApplyingRemoteCartRef = useRef(false);
+  const cartLoadedFromCloudRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!currentUser) {
@@ -89,41 +92,108 @@ export default function App() {
       return;
     }
 
-    const q = query(collection(db, "orders"), where("userId", "==", currentUser.uid));
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const fetchedOrders = snapshot.docs.map((d) => ({
-          id: d.id,
-          ...d.data(),
-        })) as Order[];
+    const uid = currentUser.uid;
+    const lowerEmail = (currentUser.email || "").trim().toLowerCase();
+    const bucketBySource = new Map<string, Order[]>();
 
-        fetchedOrders.sort((a: any, b: any) => {
-          const timeA = a.createdAt?.toMillis
-            ? a.createdAt.toMillis()
-            : typeof a.createdAt === "string"
-            ? Date.parse(a.createdAt) || 0
-            : a.date
-            ? new Date(a.date).getTime()
-            : 0;
-          const timeB = b.createdAt?.toMillis
-            ? b.createdAt.toMillis()
-            : typeof b.createdAt === "string"
-            ? Date.parse(b.createdAt) || 0
-            : b.date
-            ? new Date(b.date).getTime()
-            : 0;
-          return timeB - timeA;
-        });
+    const recomputeUnifiedOrders = () => {
+      let deletedOrdIds: string[] = [];
+      try {
+        const rawDel = localStorage.getItem("btnx_deleted_order_ids");
+        if (rawDel) deletedOrdIds = JSON.parse(rawDel);
+      } catch {}
 
-        setOrders(fetchedOrders);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, "orders");
+      const mergedMap = new Map<string, Order>();
+      for (const list of bucketBySource.values()) {
+        for (const ord of list) {
+          if (!ord?.id || deletedOrdIds.includes(ord.id) || (ord as any).isDeleted) continue;
+          const ordUid = String(ord.userId || "").trim();
+          const ordEmail = String(ord.customerEmail || ord.userEmail || "").trim().toLowerCase();
+          const belongsToUser =
+            ordUid === uid ||
+            (lowerEmail &&
+              ordEmail === lowerEmail &&
+              (!ordUid ||
+                ordUid.startsWith("guest_") ||
+                ordUid.startsWith("cust_") ||
+                ordUid === "mcp_customer"));
+          if (belongsToUser) {
+            mergedMap.set(ord.id, ord);
+          }
+        }
       }
+
+      const fetchedOrders = Array.from(mergedMap.values());
+      fetchedOrders.sort((a: any, b: any) => {
+        const timeA = a.createdAt?.toMillis
+          ? a.createdAt.toMillis()
+          : typeof a.createdAt === "string"
+          ? Date.parse(a.createdAt) || 0
+          : a.date
+          ? new Date(a.date).getTime()
+          : 0;
+        const timeB = b.createdAt?.toMillis
+          ? b.createdAt.toMillis()
+          : typeof b.createdAt === "string"
+          ? Date.parse(b.createdAt) || 0
+          : b.date
+          ? new Date(b.date).getTime()
+          : 0;
+        return timeB - timeA;
+      });
+      setOrders(fetchedOrders);
+    };
+
+    const unsubs: Array<() => void> = [];
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, "orders"), where("userId", "==", uid)),
+        (snapshot) => {
+          bucketBySource.set(
+            "uid",
+            snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
+          );
+          recomputeUnifiedOrders();
+        },
+        (error) => {
+          console.warn("[Orders UID Subscription Notice]:", error);
+        }
+      )
     );
 
-    return unsubscribe;
+    if (lowerEmail) {
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, "orders"), where("customerEmail", "==", lowerEmail), limit(50)),
+          (snapshot) => {
+            bucketBySource.set(
+              "customerEmail",
+              snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
+            );
+            recomputeUnifiedOrders();
+          },
+          () => {}
+        )
+      );
+      unsubs.push(
+        onSnapshot(
+          query(collection(db, "orders"), where("userEmail", "==", lowerEmail), limit(50)),
+          (snapshot) => {
+            bucketBySource.set(
+              "userEmail",
+              snapshot.docs.map((d) => ({ id: d.id, ...d.data() } as Order))
+            );
+            recomputeUnifiedOrders();
+          },
+          () => {}
+        )
+      );
+    }
+
+    return () => {
+      unsubs.forEach((fn) => fn());
+    };
   }, [currentUser]);
 
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -309,6 +379,158 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("btnx_cart", JSON.stringify(cart));
   }, [cart]);
+
+  const latestCartRef = useRef(cart);
+  latestCartRef.current = cart;
+  const latestAppliedCodeRef = useRef(appliedCode);
+  latestAppliedCodeRef.current = appliedCode;
+  const latestAppliedDiscountRef = useRef(appliedDiscount);
+  latestAppliedDiscountRef.current = appliedDiscount;
+
+  // Real-time bi-directional Cloud Shopping Bag sync (Storefront <-> MCP)
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      cartLoadedFromCloudRef.current = null;
+      return;
+    }
+
+    const uid = currentUser.uid;
+    const cartRef = doc(db, "carts", uid);
+
+    const unsub = onSnapshot(
+      cartRef,
+      (snap) => {
+        if (!snap.exists()) {
+          // Initial cloud bootstrap: push existing local bag items to Firestore so MCP can see them immediately
+          if (cartLoadedFromCloudRef.current !== uid) {
+            cartLoadedFromCloudRef.current = uid;
+            if (cart.length > 0) {
+              const sanitizedItems = cart.slice(0, 50).map((it) => {
+                const { images: _imgs, heroImage: _hero, ...restProd } = it.product;
+                const safeImg =
+                  restProd.image && restProd.image.startsWith("data:") && restProd.image.length > 150000
+                    ? `/og/${encodeURIComponent(restProd.id)}.jpg`
+                    : restProd.image;
+                return {
+                  productId: restProd.id,
+                  quantity: it.quantity,
+                  selectedSize: it.selectedSize || "M",
+                  selectedColor: it.selectedColor || "Default",
+                  product: { ...restProd, image: safeImg },
+                };
+              });
+              void setDoc(
+                cartRef,
+                JSON.parse(
+                  JSON.stringify({
+                    id: uid,
+                    userId: uid,
+                    userEmail: (currentUser.email || "").toLowerCase(),
+                    items: sanitizedItems,
+                    appliedCode: appliedCode || "",
+                    appliedDiscount: appliedDiscount || 0,
+                    source: "storefront",
+                    updatedAt: new Date().toISOString(),
+                  })
+                )
+              ).catch(() => {});
+            }
+          }
+          return;
+        }
+
+        const data = snap.data();
+        cartLoadedFromCloudRef.current = uid;
+
+        // Apply remote updates originating from MCP (or initial load when local bag is empty)
+        if (data.source === "mcp-agent" || data.source === "mcp-server" || snap.metadata.hasPendingWrites === false) {
+          const remoteItemsRaw = Array.isArray(data.items) ? data.items : [];
+          const mappedRemoteCart: CartItem[] = remoteItemsRaw
+            .filter((it: any) => it && (it.product || it.productId))
+            .map((it: any) => {
+              const pid = it.product?.id || it.productId;
+              const liveMatch = products.find((p) => p.id === pid);
+              const prodObj: Product = liveMatch || {
+                ...(it.product || {}),
+                id: pid,
+                name: it.product?.name || it.productName || "BTNX Piece",
+                category: it.product?.category || "Atelier Collection",
+                price: Number(it.product?.price ?? it.price ?? 75000),
+                image: LOCAL_PRODUCT_IMAGES[pid] || it.product?.image || `/og/${encodeURIComponent(pid)}.jpg`,
+                description: it.product?.description || "",
+              };
+              return {
+                product: prodObj,
+                quantity: Math.max(1, Number(it.quantity) || 1),
+                selectedSize: it.selectedSize || it.size || "M",
+                selectedColor: it.selectedColor || it.color || "Default",
+              };
+            });
+
+          const localSig = JSON.stringify(
+            latestCartRef.current.map((c) => `${c.product.id}:${c.selectedSize}:${c.selectedColor}:${c.quantity}`)
+          );
+          const remoteSig = JSON.stringify(
+            mappedRemoteCart.map((c) => `${c.product.id}:${c.selectedSize}:${c.selectedColor}:${c.quantity}`)
+          );
+
+          const codeChanged = typeof data.appliedCode === "string" && data.appliedCode !== latestAppliedCodeRef.current;
+          const discountChanged = typeof data.appliedDiscount === "number" && data.appliedDiscount !== latestAppliedDiscountRef.current;
+
+          if (localSig !== remoteSig || codeChanged || discountChanged) {
+            isApplyingRemoteCartRef.current = true;
+            if (localSig !== remoteSig) setCart(mappedRemoteCart);
+            if (codeChanged) setAppliedCode(data.appliedCode);
+            if (discountChanged) setAppliedDiscount(data.appliedDiscount);
+          }
+        }
+      },
+      () => {}
+    );
+
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.uid, products.length]);
+
+  // Push local storefront bag changes to Firestore carts/{uid}
+  useEffect(() => {
+    if (!currentUser?.uid || cartLoadedFromCloudRef.current !== currentUser.uid) return;
+    if (isApplyingRemoteCartRef.current) {
+      isApplyingRemoteCartRef.current = false;
+      return;
+    }
+
+    const uid = currentUser.uid;
+    const sanitizedItems = cart.slice(0, 50).map((it) => {
+      const { images: _imgs, heroImage: _hero, ...restProd } = it.product;
+      const safeImg =
+        restProd.image && restProd.image.startsWith("data:") && restProd.image.length > 150000
+          ? `/og/${encodeURIComponent(restProd.id)}.jpg`
+          : restProd.image;
+      return {
+        productId: restProd.id,
+        quantity: it.quantity,
+        selectedSize: it.selectedSize || "M",
+        selectedColor: it.selectedColor || "Default",
+        product: { ...restProd, image: safeImg },
+      };
+    });
+
+    const payload = JSON.parse(
+      JSON.stringify({
+        id: uid,
+        userId: uid,
+        userEmail: (currentUser.email || "").toLowerCase(),
+        items: sanitizedItems,
+        appliedCode: appliedCode || "",
+        appliedDiscount: appliedDiscount || 0,
+        source: "storefront",
+        updatedAt: new Date().toISOString(),
+      })
+    );
+
+    void setDoc(doc(db, "carts", uid), payload).catch(() => {});
+  }, [cart, appliedCode, appliedDiscount, currentUser?.uid, currentUser?.email]);
 
   useEffect(() => {
     localStorage.setItem("btnx_wishlist", JSON.stringify(wishlist));

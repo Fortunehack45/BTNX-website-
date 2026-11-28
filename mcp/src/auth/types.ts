@@ -65,6 +65,10 @@ export interface PersonalAccessTokenRecord {
   tokenHash: string; // SHA-256 hash of raw token (raw token is NEVER persisted)
   name: string; // Client label e.g. "Claude Desktop", "Automation Script"
   scopes: string[]; // Explicit permissions e.g. ["orders:read", "invoices:read"]
+  userEmail?: string;
+  userName?: string;
+  userPhone?: string;
+  shippingAddress?: string;
   createdAt: string; // ISO 8601
   expiresAt: string | null; // ISO 8601 or null
   lastUsedAt: string | null;

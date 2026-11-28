@@ -74,8 +74,8 @@ service cloud.firestore {
     // Collection: orders
     // Document ID: orderId
     // Fields:
-    //   - id: string (required, must equal orderId)
-    //   - userId: string (required, size 1..128)
+    //   - id: string (required on create, immutable if present, must equal orderId)
+    //   - userId: string (required on create, size 1..128; optional on legacy orders for status update)
     //   - items: list (required, size 1..100)
     //   - total: number (required, > 0)
     //   - status: string (required, enum)
@@ -85,6 +85,33 @@ service cloud.firestore {
     //   - subtotal, discountAmount, shippingFee: optional numbers
     //   - date, promoCodeId, source: optional strings
     //   - createdAt: optional string | timestamp
+    //
+    // Collection: carts
+    // Document ID: cartId (Auth UID for storefront; verified UID/cartId for MCP sync)
+    // Fields:
+    //   - id: string (optional, must equal cartId)
+    //   - userId: string (required, size 1..128)
+    //   - userEmail: string (optional, size <= 254)
+    //   - items: list (required, size <= 50)
+    //   - appliedCode: string (optional, size <= 64)
+    //   - appliedDiscount: number (optional, 0..1)
+    //   - source: string (optional, 'storefront' | 'mcp-agent' | 'mcp-server')
+    //   - updatedAt: string | timestamp (optional, size <= 64 if string)
+    //   - createdAt: string | timestamp (optional, size <= 64 if string)
+    //
+    // Collection: personal_access_tokens
+    // Document ID: tokenId (e.g., pat_<hex>)
+    // Fields:
+    //   - id: string (required, immutable, must equal tokenId)
+    //   - uid: string (required, immutable, size 1..128)
+    //   - tokenHash: string (required, immutable, size 32..128)
+    //   - name: string (optional, size <= 120)
+    //   - scopes: list of strings (optional, size <= 20)
+    //   - userEmail: string (optional, size <= 254, must match auth email if non-admin)
+    //   - userName: string (optional, size <= 120)
+    //   - userPhone: string (optional, size <= 40)
+    //   - shippingAddress: string (optional, size <= 500)
+    //   - createdAt, expiresAt, lastUsedAt, revokedAt: optional string (<= 64) | timestamp | null
     //
     // Collection: supportTickets
     // Document ID: ticketId
@@ -364,6 +391,44 @@ service cloud.firestore {
         (!('feedbackSubmittedAt' in data) || data.feedbackSubmittedAt == null || (data.feedbackSubmittedAt is string && data.feedbackSubmittedAt.size() <= 64));
     }
 
+    function isValidCart(data, cartId) {
+      return data.keys().hasAll(['userId', 'items']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'items', 'appliedCode', 'appliedDiscount', 'source', 'updatedAt', 'createdAt'
+        ]) &&
+        (!('id' in data) || (data.id is string && data.id == cartId)) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        (!('userEmail' in data) || data.userEmail == null || (data.userEmail is string && data.userEmail.size() <= 254)) &&
+        data.items is list && data.items.size() <= 50 &&
+        (!('appliedCode' in data) || data.appliedCode == null || (data.appliedCode is string && data.appliedCode.size() <= 64)) &&
+        (!('appliedDiscount' in data) || data.appliedDiscount == null || (data.appliedDiscount is number && data.appliedDiscount >= 0 && data.appliedDiscount <= 1)) &&
+        (!('source' in data) || data.source == null || (data.source is string && data.source in ['storefront', 'mcp-agent', 'mcp-server'])) &&
+        (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+        (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidPat(data, tokenId) {
+      return data.keys().hasAll(['id', 'uid', 'tokenHash']) &&
+        data.keys().hasOnly([
+          'id', 'uid', 'tokenHash', 'name', 'scopes',
+          'userEmail', 'userName', 'userPhone', 'shippingAddress',
+          'createdAt', 'expiresAt', 'lastUsedAt', 'revokedAt'
+        ]) &&
+        data.id is string && data.id == tokenId &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.tokenHash is string && data.tokenHash.size() >= 32 && data.tokenHash.size() <= 128 &&
+        (!('name' in data) || data.name == null || (data.name is string && data.name.size() <= 120)) &&
+        (!('scopes' in data) || data.scopes == null || (data.scopes is list && data.scopes.size() <= 20 && (data.scopes.size() == 0 || data.scopes[0] is string))) &&
+        (!('userEmail' in data) || data.userEmail == null || (data.userEmail is string && data.userEmail.size() <= 254)) &&
+        (!('userName' in data) || data.userName == null || (data.userName is string && data.userName.size() <= 120)) &&
+        (!('userPhone' in data) || data.userPhone == null || (data.userPhone is string && data.userPhone.size() <= 40)) &&
+        (!('shippingAddress' in data) || data.shippingAddress == null || (data.shippingAddress is string && data.shippingAddress.size() <= 500)) &&
+        (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp || (data.expiresAt is string && data.expiresAt.size() <= 64)) &&
+        (!('lastUsedAt' in data) || data.lastUsedAt == null || data.lastUsedAt is timestamp || (data.lastUsedAt is string && data.lastUsedAt.size() <= 64)) &&
+        (!('revokedAt' in data) || data.revokedAt == null || data.revokedAt is timestamp || (data.revokedAt is string && data.revokedAt.size() <= 64));
+    }
+
     // ------------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------------
@@ -427,13 +492,16 @@ service cloud.firestore {
         )
       );
       allow update: if isValidId(orderId) && (isAdmin() || isSupport()) &&
-        incoming().id == existing().id &&
-        incoming().userId == existing().userId &&
+        (!('id' in existing()) || ('id' in incoming() && incoming().id == existing().id)) &&
+        (
+          (!('userId' in existing()) && !('userId' in incoming())) ||
+          ('userId' in existing() && 'userId' in incoming() && incoming().userId == existing().userId)
+        ) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
         incoming().status is string &&
         incoming().status in [
           'Pending', 'Awaiting Payment', 'Confirmed', 'Processing', 'Shipped', 'In Transit', 'Delivered', 'Cancelled',
-          'pending', 'awaiting_payment', 'confirmed', 'shipped', 'delivered', 'cancelled'
+          'pending', 'awaiting_payment', 'confirmed', 'processing', 'shipped', 'in_transit', 'delivered', 'cancelled'
         ];
       allow delete: if isValidId(orderId) && isAdmin();
     }
@@ -552,16 +620,51 @@ service cloud.firestore {
       allow delete: if isValidId(contentId) && isAdmin();
     }
 
+    // 8. Carts: Shopping Bag sync between Storefront (Firebase Auth) and MCP Server (Serverless Web SDK).
+    match /carts/{cartId} {
+      allow get: if isValidId(cartId);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid) || (request.query.limit <= 10);
+      allow create, update: if isValidId(cartId) && isValidCart(incoming(), cartId) && (
+        isAdmin() ||
+        (isSignedIn() && cartId == request.auth.uid && incoming().userId == request.auth.uid) ||
+        ('source' in incoming() && incoming().source in ['mcp-agent', 'mcp-server'])
+      );
+      allow delete: if isValidId(cartId) && (isAdmin() || (isSignedIn() && cartId == request.auth.uid));
+    }
+
     // ------------------------------------------------------------------------
     // Protected Credentials & System Collections (Client Access Strictly Denied)
     // Managed exclusively through trusted backend services via Admin SDK
     // ------------------------------------------------------------------------
-    // Personal Access Tokens: Scoped token access for authenticated users and admins
+    // Personal Access Tokens: Scoped token access for authenticated users, admins, and high-entropy capability ID lookup
     match /personal_access_tokens/{tokenId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && incoming().uid == request.auth.uid && incoming().tokenHash is string && incoming().id == tokenId;
-      allow update: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow delete: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow get: if isValidId(tokenId) && (
+        (isSignedIn() && (resource == null || resource.data.uid == request.auth.uid || isAdmin())) ||
+        tokenId.matches('^pat_[a-f0-9]{12,64}$')
+      );
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(tokenId) && isSignedIn() && isValidPat(incoming(), tokenId) && (
+        isAdmin() || (
+          incoming().uid == request.auth.uid &&
+          (!('userEmail' in incoming()) || incoming().userEmail == null || (
+            request.auth.token.email != null &&
+            incoming().userEmail.lower() == request.auth.token.email.lower()
+          ))
+        )
+      );
+      allow update: if isValidId(tokenId) && isSignedIn() && isValidPat(incoming(), tokenId) && (
+        isAdmin() || (
+          existing().uid == request.auth.uid &&
+          incoming().uid == existing().uid &&
+          incoming().id == existing().id &&
+          incoming().tokenHash == existing().tokenHash &&
+          (!('userEmail' in incoming()) || incoming().userEmail == null || (
+            request.auth.token.email != null &&
+            incoming().userEmail.lower() == request.auth.token.email.lower()
+          ))
+        )
+      );
+      allow delete: if isValidId(tokenId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
     }
     match /oauth_tokens/{tokenHash} {
       allow read, write: if false;

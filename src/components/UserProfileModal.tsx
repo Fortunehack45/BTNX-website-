@@ -259,17 +259,38 @@ export default function UserProfileModal({
             expiresAt = new Date(Date.now() + days * 86400 * 1000).toISOString();
           }
 
-          const record = {
+          const formattedShipAddr = [
+            userData?.shippingStreet || shippingStreet,
+            userData?.shippingCity || shippingCity,
+            userData?.shippingState,
+            userData?.shippingCountry || shippingCountry || "Nigeria",
+          ]
+            .filter(Boolean)
+            .join(", ");
+
+          const record: Record<string, any> = {
             id: tokenId,
             uid: currentUser.uid,
             tokenHash,
             name: "Personal AI Key",
-            scopes: ["orders:read", "invoices:read", "tracking:read"],
+            scopes: ["orders:read", "invoices:read", "tracking:read", "cart:read", "cart:write"],
             createdAt: new Date().toISOString(),
             expiresAt,
             lastUsedAt: null,
             revokedAt: null,
           };
+          if (currentUser.email || userData?.email) {
+            record.userEmail = String(currentUser.email || userData?.email).slice(0, 254);
+          }
+          if (userData?.name || profileName || currentUser.displayName) {
+            record.userName = String(userData?.name || profileName || currentUser.displayName).slice(0, 120);
+          }
+          if (userData?.phone || profilePhone) {
+            record.userPhone = String(userData?.phone || profilePhone).slice(0, 40);
+          }
+          if (formattedShipAddr) {
+            record.shippingAddress = formattedShipAddr.slice(0, 500);
+          }
 
           await setDoc(doc(db, "personal_access_tokens", tokenId), record);
 
