@@ -12,6 +12,8 @@ interface ShopProps {
   cart: CartItem[];
   onOpenProduct: (product: Product) => void;
   onQuickAdd?: (product: Product) => void;
+  activeQuickAddId?: string | null;
+  onCloseQuickAdd?: () => void;
   onAddToBag: (product: Product, size?: string, color?: string) => void;
   onUpdateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
   onAddToast: (message: string, type: "success" | "error" | "info") => void;
@@ -44,6 +46,8 @@ export default function Shop({
   cart,
   onOpenProduct,
   onQuickAdd,
+  activeQuickAddId = null,
+  onCloseQuickAdd,
   onAddToBag,
   onUpdateQuantity,
   onAddToast,
@@ -352,6 +356,8 @@ export default function Shop({
                   isSaved={wishlist.some((p) => p.id === product.id)}
                   onOpenProduct={onOpenProduct}
                   onQuickAdd={onQuickAdd}
+                  isQuickAddActive={activeQuickAddId === product.id}
+                  onCloseQuickAdd={onCloseQuickAdd}
                   onAddToBag={onAddToBag}
                   onUpdateQuantity={onUpdateQuantity}
                   onOpenCart={onOpenCart}

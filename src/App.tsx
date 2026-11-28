@@ -962,6 +962,8 @@ export default function App() {
                         }}
                         onOpenProduct={setActiveProduct}
                         onQuickAdd={setQuickAddProduct}
+                        activeQuickAddId={quickAddProduct?.id || null}
+                        onCloseQuickAdd={() => setQuickAddProduct(null)}
                         onAddToBag={handleAddToBag}
                         onOpenCart={handleOpenCart}
                         onToggleWishlist={handleToggleWishlist}
@@ -990,6 +992,8 @@ export default function App() {
                       cart={cart}
                       onOpenProduct={setActiveProduct}
                       onQuickAdd={setQuickAddProduct}
+                      activeQuickAddId={quickAddProduct?.id || null}
+                      onCloseQuickAdd={() => setQuickAddProduct(null)}
                       onAddToBag={handleAddToBag}
                       onUpdateQuantity={handleUpdateQuantity}
                       onAddToast={handleAddToast}
@@ -1047,6 +1051,8 @@ export default function App() {
                       onToggleWishlist={handleToggleWishlist}
                       onOpenProduct={setActiveProduct}
                       onQuickAdd={setQuickAddProduct}
+                      activeQuickAddId={quickAddProduct?.id || null}
+                      onCloseQuickAdd={() => setQuickAddProduct(null)}
                       onAddToBag={handleAddToBag}
                       onUpdateQuantity={handleUpdateQuantity}
                       onOpenCart={handleOpenCart}

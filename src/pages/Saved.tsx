@@ -12,6 +12,8 @@ interface SavedProps {
   onToggleWishlist: (product: Product) => void;
   onOpenProduct: (product: Product) => void;
   onQuickAdd?: (product: Product) => void;
+  activeQuickAddId?: string | null;
+  onCloseQuickAdd?: () => void;
   onAddToBag: (product: Product, size?: string, color?: string) => void;
   onUpdateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
   onOpenCart: () => void;
@@ -23,6 +25,8 @@ export default function Saved({
   onToggleWishlist,
   onOpenProduct,
   onQuickAdd,
+  activeQuickAddId = null,
+  onCloseQuickAdd,
   onAddToBag,
   onUpdateQuantity,
   onOpenCart,
@@ -69,6 +73,8 @@ export default function Saved({
                 isSaved={true}
                 onOpenProduct={onOpenProduct}
                 onQuickAdd={onQuickAdd}
+                isQuickAddActive={activeQuickAddId === product.id}
+                onCloseQuickAdd={onCloseQuickAdd}
                 onAddToBag={onAddToBag}
                 onUpdateQuantity={onUpdateQuantity}
                 onOpenCart={onOpenCart}

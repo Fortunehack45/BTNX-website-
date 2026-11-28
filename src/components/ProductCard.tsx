@@ -1,5 +1,5 @@
 import { useState, memo } from "react";
-import { Heart, Plus, Trash2, Check } from "lucide-react";
+import { Heart, Plus, Trash2 } from "lucide-react";
 import { CartItem, Product } from "../types";
 import { formatNaira } from "../utils/currency";
 import { getDiscountPercent } from "../utils/invoice";
@@ -15,6 +15,8 @@ interface ProductCardProps {
   onUpdateQuantity?: (productId: string, size: string, color: string, quantity: number) => void;
   onOpenCart?: () => void;
   onQuickAdd?: (product: Product) => void;
+  isQuickAddActive?: boolean;
+  onCloseQuickAdd?: () => void;
   onToggleWishlist?: (product: Product) => void;
   wishlistVariant?: "heart" | "trash";
   showInspectBadge?: boolean;
@@ -23,12 +25,14 @@ interface ProductCardProps {
 
 function ProductCard({
   product,
-  cart,
+  cart: _cart,
   isSaved,
   onOpenProduct,
   onAddToBag,
   onOpenCart,
   onQuickAdd,
+  isQuickAddActive = false,
+  onCloseQuickAdd,
   onToggleWishlist,
   wishlistVariant = "heart",
   cardId,
@@ -42,8 +46,6 @@ function ProductCard({
 
   const defaultSize = product.sizes?.[0] || "M";
   const defaultColor = product.colors?.[0] || "Default";
-  const matchingItems = cart.filter((item) => item.product.id === product.id);
-  const totalInBag = matchingItems.reduce((sum, item) => sum + item.quantity, 0);
   const discountPct = getDiscountPercent(product.price, product.originalPrice);
   const isSoldOut = product.stock === 0;
 
@@ -119,27 +121,30 @@ function ProductCard({
           </button>
         )}
 
-        {/* Bottom-Right ZTTW Quick-Add '+' Button */}
+        {/* Bottom-Right ZTTW Frosted Blur '+' Quick-Add Button (rotates 45deg to X when open) */}
         {!isSoldOut && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              if (onQuickAdd) {
+              if (isQuickAddActive && onCloseQuickAdd) {
+                onCloseQuickAdd();
+              } else if (onQuickAdd) {
                 onQuickAdd(product);
               } else {
                 onAddToBag(product, defaultSize, defaultColor);
                 onOpenCart?.();
               }
             }}
-            aria-label={`Quick add ${product.name}`}
-            className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full cc-quick-btn flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity cursor-pointer"
+            aria-label={isQuickAddActive ? `Close quick add for ${product.name}` : `Quick add ${product.name}`}
+            aria-expanded={isQuickAddActive}
+            className={`absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full cc-quick-btn flex items-center justify-center cursor-pointer ${
+              isQuickAddActive
+                ? "is-open opacity-100"
+                : "opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+            }`}
           >
-            {totalInBag > 0 ? (
-              <Check className="w-4 h-4 stroke-[2]" />
-            ) : (
-              <Plus className="w-4 h-4 stroke-[1.8]" />
-            )}
+            <Plus className="cc-quick-plus w-4 h-4 stroke-[1.9]" />
           </button>
         )}
       </div>
