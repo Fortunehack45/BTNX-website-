@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   ShoppingBag,
@@ -101,6 +102,7 @@ export default function Header({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const headerWrapRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const lastScrollYRef = useRef<number>(0);
 
   const { recentSearches, saveSearchQuery, removeSearchQuery, clearSearchHistory } =
@@ -191,7 +193,11 @@ export default function Header({
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target as Node) &&
+        !(accountMenuRef.current && accountMenuRef.current.contains(event.target as Node))
+      ) {
         setIsAccountOpen(false);
       }
       if (headerWrapRef.current && !headerWrapRef.current.contains(event.target as Node)) {
@@ -500,15 +506,21 @@ export default function Header({
                 )}
               </button>
 
-              {/* Floating Dark-Glass Account Menu */}
+              {/* Floating Frosted-Glass Account Menu (portaled to <body> so backdrop-blur samples the page, not the nav capsule) */}
+              {typeof document !== "undefined" &&
+                createPortal(
               <AnimatePresence>
                 {currentUser && isAccountOpen && (
                   <motion.div
+                    ref={accountMenuRef}
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="fixed inset-x-3 top-28 sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-3 sm:w-68 rounded-[20px] cc-capsule-dark p-2 z-50 overflow-hidden"
+                    style={{
+                      top: (accountRef.current?.getBoundingClientRect().bottom ?? 72) + 12,
+                    }}
+                    className="fixed inset-x-3 sm:inset-x-auto sm:right-5 sm:w-72 rounded-[20px] cc-capsule-dark p-2 z-[60] overflow-hidden"
                   >
                     <div className="px-3.5 py-3 border-b border-white/12">
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
@@ -616,7 +628,9 @@ export default function Header({
                     </div>
                   </motion.div>
                 )}
-              </AnimatePresence>
+              </AnimatePresence>,
+                  document.body
+                )}
             </div>
 
             <button
