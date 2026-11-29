@@ -12,12 +12,12 @@ interface HeroProps {
 
 const TAPE_PHRASES = [
   "BTNX TO THE WORLD",
-  "BUILT DIFFERENT",
-  "STRAIGHT HEAT · ZERO MISSES",
+  "NEW SEASON DROP",
+  "NATIONWIDE DELIVERY",
   "THE WORLD IS YOURS",
   "BTNX TO THE WORLD",
-  "BUILT DIFFERENT",
-  "STRAIGHT HEAT · ZERO MISSES",
+  "NEW SEASON DROP",
+  "NATIONWIDE DELIVERY",
   "THE WORLD IS YOURS",
 ];
 
@@ -108,7 +108,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motionQuery.matches) {
-      heroEl.classList.remove("is-covered", "is-inset");
+      heroEl.classList.remove("is-covered");
       frameEl.style.transform = "";
       mediaEl.style.transform = "";
       contentEl.style.transform = "";
@@ -156,7 +156,6 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
         navRef.current.style.opacity = navOpacity.toFixed(3);
       }
 
-      heroEl.classList.toggle("is-inset", p > 0.004);
       heroEl.classList.toggle("is-covered", p >= 0.999);
     };
 

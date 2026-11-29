@@ -170,7 +170,10 @@ export default function Header({
 
       if (nextHidden !== isHeaderHiddenRef.current) {
         isHeaderHiddenRef.current = nextHidden;
-        setIsHeaderHidden(nextHidden);
+        const wrap = headerWrapRef.current;
+        if (wrap) {
+          wrap.style.transform = nextHidden ? "translate3d(0, -120%, 0)" : "translate3d(0, 0, 0)";
+        }
       }
       lastScrollYRef.current = currentY;
     };

@@ -15,7 +15,7 @@ const QUICK_EMOJIS = ["👋", "🔥", "🖤", "🙌", "📦", "✅"];
 export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetProps) {
   const { currentUser, userData } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [messageText, setMessageText] = useState("Yo BTNX, quick question on a fit 👀");
+  const [messageText, setMessageText] = useState("Hey, quick question about a fit");
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   // Draggable viewport-clamped offset (GPU transform updated directly via rAF — zero per-pixel re-renders)
@@ -194,9 +194,9 @@ export default function FloatingConciergeWidget(_props: FloatingConciergeWidgetP
               </div>
 
               <div className="bg-[#EEF1F5] text-[#1E1E20] rounded-[12px] px-4 py-3.5 text-[13px] leading-[1.48] max-w-[270px] space-y-1.5 font-sans">
-                <p>Yo, welcome to BTNX 👋</p>
-                <p>Checking on an order? Drop your order # below.</p>
-                <p>Got sizing Qs or anything else? Send a quick text &mdash; we reply fast.</p>
+                <p>Hey! Welcome to BTNX.</p>
+                <p>Need to check on an order? Drop your order number below.</p>
+                <p>Questions on sizing or a piece? Send a quick text, we reply fast.</p>
               </div>
             </div>
 

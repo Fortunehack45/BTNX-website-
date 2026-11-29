@@ -86,6 +86,36 @@ export const SUPPORT_TOPICS = [
 const STORAGE_KEY = "btnx_support_tickets_v1";
 const CHANNEL_NAME = "btnx_support_sync_channel";
 
+function cleanLegacySupportText(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/\bOsun\s+(desk|hub|flagship|studio|branch)\b/gi, "BTNX support")
+    .replace(/\bBTNX\s+CONCIERGE\s+BOT\b/gi, "BTNX Support")
+    .replace(/\bBTNX\s+Automated\s+Concierge\s+bot\b/gi, "BTNX Auto Reply")
+    .replace(/\bBTNX\s+Client\s+Care(\s+desk)?\b/gi, "BTNX Support")
+    .replace(/\bAutomated\s+Assistant\s*·\s*Instant\s+Reply\b/gi, "Auto Reply")
+    .replace(/\bHuman\s+Customer\s+Care(\s+Specialist)?\b/gi, "Support Team")
+    .replace(/\bSenior\s+Client\s+Advisor,\s*BTNX\s+Hub\b/gi, "BTNX Support")
+    .replace(/\bClient\s+Care\b/gi, "Support")
+    .replace(/\s*—\s*/g, ", ");
+}
+
+function sanitizeTicket(ticket: SupportTicket): SupportTicket {
+  return {
+    ...ticket,
+    subject: cleanLegacySupportText(ticket.subject),
+    assignedAgent: ticket.assignedAgent
+      ? cleanLegacySupportText(ticket.assignedAgent)
+      : ticket.assignedAgent,
+    messages: (ticket.messages || []).map((msg) => ({
+      ...msg,
+      senderName: cleanLegacySupportText(msg.senderName),
+      senderRole: msg.senderRole ? cleanLegacySupportText(msg.senderRole) : msg.senderRole,
+      text: cleanLegacySupportText(msg.text),
+    })),
+  };
+}
+
 const SEED_TICKETS: SupportTicket[] = [
   {
     id: "CS-849201",
@@ -97,7 +127,7 @@ const SEED_TICKETS: SupportTicket[] = [
     orderId: "BX-849201",
     status: "human_active",
     mode: "human",
-    assignedAgent: "Adaobi N. · BTNX Client Care",
+    assignedAgent: "Adaobi N. · BTNX Support",
     createdAt: "2026-11-13T14:20:00.000Z",
     updatedAt: "2026-11-14T08:15:00.000Z",
     unreadByAdmin: true,
@@ -106,21 +136,21 @@ const SEED_TICKETS: SupportTicket[] = [
       {
         id: "msg-seed-1",
         sender: "bot",
-        senderName: "BTNX Support Assistant",
-        senderRole: "Automated Assistant · Instant Reply",
-        text: "Welcome to BTNX Client Care. I can help you track an order from our BTNX hub, update a delivery address, start a size exchange, or connect you with a human specialist.",
+        senderName: "BTNX Support",
+        senderRole: "Auto Reply",
+        text: "Hey! Welcome to BTNX Support. Drop your order number or ask about delivery, size swaps, or sizing and we got you.",
         createdAt: "2026-11-13T14:20:00.000Z",
         quickReplies: [
           "Check my order status",
           "Update delivery address",
-          "Speak with a human agent",
+          "Talk to someone",
         ],
       },
       {
         id: "msg-seed-2",
         sender: "customer",
         senderName: "Tunde Adeleke",
-        text: "Hello, I attached my order below. Can a human agent confirm if the courier will call before arriving in Lekki?",
+        text: "Hello, I attached my order below. Can someone confirm if the rider will call before getting to Lekki?",
         createdAt: "2026-11-14T08:12:00.000Z",
         attachedOrder: {
           id: "BX-849201",
@@ -136,15 +166,15 @@ const SEED_TICKETS: SupportTicket[] = [
         id: "msg-seed-3",
         sender: "system",
         senderName: "System",
-        text: "Conversation transferred to Human Customer Care · Adaobi N. (Senior Client Advisor, BTNX Hub) joined the chat.",
+        text: "Adaobi N. from BTNX Support joined the chat.",
         createdAt: "2026-11-14T08:13:00.000Z",
       },
       {
         id: "msg-seed-4",
         sender: "agent",
         senderName: "Adaobi N.",
-        senderRole: "Human Customer Care · BTNX Hub",
-        text: "Good morning Tunde! I have checked dispatch manifest #TRK-849201 for your Purple Brooklyn Fleece Hoodie and Birmania Crewneck. Our rider is on the Lagos Island route today and will call your registered phone 30 minutes prior to arrival.",
+        senderRole: "BTNX Support",
+        text: "Hey Tunde! Just checked dispatch #TRK-849201 for your Purple Brooklyn Fleece Hoodie and Birmania Crewneck. Your rider is doing the Lagos Island run today and will call you 30 mins before dropping off.",
         createdAt: "2026-11-14T08:15:00.000Z",
       },
     ],
@@ -159,7 +189,9 @@ export function loadLocalTickets(): SupportTicket[] {
       return SEED_TICKETS;
     }
     const parsed = JSON.parse(raw) as SupportTicket[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_TICKETS;
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed.map(sanitizeTicket)
+      : SEED_TICKETS;
   } catch {
     return SEED_TICKETS;
   }
@@ -253,9 +285,11 @@ export function subscribeToSupportTickets(
   onUpdate: (tickets: SupportTicket[]) => void
 ): () => void {
   const emitSorted = (list: SupportTicket[]) => {
-    const sorted = [...list].sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
+    const sorted = [...list]
+      .map(sanitizeTicket)
+      .sort(
+        (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
     onUpdate(sorted);
   };
 
@@ -476,41 +510,41 @@ export function generateBotReply(params: {
   if (attachedAction) {
     if (attachedAction.actionType === "address_update") {
       return {
-        replyText: `I have logged your Delivery Address Update request for ${
-          attachedAction.details.orderId || "your shipment"
-        } to "${attachedAction.details.newAddress || "your updated destination"}". As long as the parcel has not left our final regional relay, our BTNX dispatch desk can apply this immediately. Would you like a Human Customer Care Specialist to confirm the manifest change now?`,
+        replyText: `Got your address update request for ${
+          attachedAction.details.orderId || "your order"
+        } to "${attachedAction.details.newAddress || "your new spot"}". As long as the rider hasn't left yet, we can switch it. Want someone on our team to confirm right now?`,
         shouldEscalateToHuman: false,
         suggestHumanTransfer: true,
         quickReplies: [
-          "Speak with a human agent to confirm",
+          "Talk to someone to confirm",
           "Track my order status",
         ],
       };
     }
     if (attachedAction.actionType === "size_exchange") {
       return {
-        replyText: `Your Size Exchange request (${attachedAction.details.item || "Garment"} · Size ${
+        replyText: `Your size swap request (${attachedAction.details.item || "Item"} · Size ${
           attachedAction.details.fromSize || "Current"
         } → Size ${
           attachedAction.details.toSize || "Requested"
-        }) has been registered under our 14-day complimentary exchange policy. I can transfer you to a Human Specialist to issue your prepaid dispatch return label immediately.`,
+        }) is logged under our 14-day free exchange policy. Want someone on the team to send your return label?`,
         shouldEscalateToHuman: false,
         suggestHumanTransfer: true,
         quickReplies: [
-          "Speak with a human agent for return label",
+          "Talk to someone for return label",
           "View sizing & care guide",
         ],
       };
     }
     if (attachedAction.actionType === "payment_verify") {
       return {
-        replyText: `Thank you for submitting payment reference "${
+        replyText: `Got payment reference "${
           attachedAction.details.reference || "N/A"
-        }". I have queued this for verification. Would you like me to connect a Human Specialist from our billing desk to verify this live?`,
+        }". It's in queue to check. Want someone on our team to verify it with you live?`,
         shouldEscalateToHuman: false,
         suggestHumanTransfer: true,
         quickReplies: [
-          "Connect me to a human billing specialist",
+          "Connect me to support",
           "Check promo code rules",
         ],
       };
@@ -521,36 +555,36 @@ export function generateBotReply(params: {
     const st = attachedOrder.status.toLowerCase();
     const stageDesc =
       st === "delivered"
-        ? "marked as Delivered and signed for at the destination"
+        ? "delivered and signed for"
         : st === "shipped" || st === "in transit"
-        ? "currently In Transit with BTNX Express Courier (estimated arrival within 1–2 business days)"
+        ? "in transit with our rider (about 1–2 business days)"
         : st === "processing"
-        ? "currently Inspected & Packed at our BTNX hub awaiting courier pickup"
-        : "Confirmed at our BTNX STORE and queued for quality inspection";
+        ? "packed and waiting for pickup"
+        : "confirmed and getting packed now";
 
     return {
-      replyText: `I inspected Order #${attachedOrder.id} (${attachedOrder.itemCount} ${
-        attachedOrder.itemCount === 1 ? "piece" : "pieces"
-      } · ${formatNaira(attachedOrder.total)}). Your shipment is ${stageDesc}. If you need a courier phone number, delivery address modification, or special dispatch instruction, I can connect you to a Human Customer Care Specialist right now.`,
+      replyText: `Checked Order #${attachedOrder.id} (${attachedOrder.itemCount} ${
+        attachedOrder.itemCount === 1 ? "item" : "items"
+      } · ${formatNaira(attachedOrder.total)}). Right now it's ${stageDesc}. Need the rider's number or want to change delivery details? Tap below to chat with our team.`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
         "Update delivery address for this order",
         "Request size exchange",
-        "Speak with a human agent",
+        "Talk to someone",
       ],
     };
   }
 
   if (attachedProduct) {
     return {
-      replyText: `Regarding "${attachedProduct.name}" (${attachedProduct.category} · ${formatNaira(
+      replyText: `For "${attachedProduct.name}" (${attachedProduct.category} · ${formatNaira(
         attachedProduct.price
-      )}): this piece is crafted with our signature heavyweight structure and relaxed everyday proportion. Take your true size for a relaxed silhouette, or size down once for a closer tailored fit. Would you like a Human Client Advisor to check exact measurements or live BTNX stock?`,
+      )}), it's heavyweight with a clean relaxed fit. Go true to size for the normal fit, or size down if you like it tighter. Want someone on our team to share exact measurements?`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
-        "Ask a human stylist for exact measurements",
+        "Ask support for exact measurements",
         "How long is delivery to my state?",
         "Can I use promo code BTNX50?",
       ],
@@ -559,15 +593,13 @@ export function generateBotReply(params: {
 
   if (images && images.length > 0) {
     return {
-      replyText: `Thank you for attaching ${images.length} ${
+      replyText: `Got your ${images.length} ${
         images.length === 1 ? "photo" : "photos"
-      }. I have attached the ${
-        images.length === 1 ? "image" : "images"
-      } to your support dossier so our team can inspect the garment details, sizing tag, or receipt visually. Would you like me to bring a Human Customer Care Specialist into the chat to review your photo(s) now?`,
+      }. We added them to your chat so our team can take a close look. Want me to hand this over to someone right now?`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
-        "Yes, connect a human agent to review photo",
+        "Yes, connect me to support",
         "Attach my order to this photo",
       ],
     };
@@ -582,26 +614,26 @@ export function generateBotReply(params: {
     );
     if (found) {
       return {
-        replyText: `I located Order #${found.id} (${formatNaira(
+        replyText: `Found Order #${found.id} (${formatNaira(
           found.total
-        )}) in your account. Its current status is "${
+        )}). Current status is "${
           found.status
-        }". You can also attach the order card using the "Attach Order" button below or ask to speak with a Human Customer Care Specialist for live courier coordination.`,
+        }". You can also attach the order card below or tap "Talk to someone" for live delivery updates.`,
         shouldEscalateToHuman: false,
         suggestHumanTransfer: true,
         quickReplies: [
-          "Speak with a human agent",
+          "Talk to someone",
           "Update delivery address",
         ],
       };
     }
     return {
-      replyText: `I searched for reference #${code}. Orders placed at BTNX Store are dispatched from BTNX HQ within 24 hours. Use the "Attach Order" tool below to share your order card, or click "Speak with Human Agent" so our dispatch desk can look up your parcel manually.`,
+      replyText: `Looked for reference #${code}. Orders go out within 24 hours. Use "Attach Order" below to share your card, or tap "Talk to someone" and we'll look it up manually.`,
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
-        "Speak with a human agent",
-        "How long does nationwide delivery take?",
+        "Talk to someone",
+        "How long does delivery take?",
       ],
     };
   }
@@ -609,13 +641,13 @@ export function generateBotReply(params: {
   if (clean.includes("track") || clean.includes("where is") || clean.includes("delivery") || clean.includes("ship")) {
     return {
       replyText:
-        "All BTNX orders are inspected and dispatched from our BTNX store within 24 hours. Deliveries within Lagos & South-West states arrive in 1–2 business days, and nationwide express across Nigeria takes 2–4 business days. You can attach your Order directly in this chat using the 'Attach Order' button below, or switch to a Human Specialist for live courier tracking.",
+        "Orders go out within 24 hours. Lagos & South-West usually get theirs in 1–2 business days, and other states take 2–4 business days. Attach your order card below or tap Talk to someone for rider details.",
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
         "Attach my order",
         "Update delivery address",
-        "Speak with a human agent",
+        "Talk to someone",
       ],
     };
   }
@@ -623,12 +655,12 @@ export function generateBotReply(params: {
   if (clean.includes("return") || clean.includes("exchange") || clean.includes("refund") || clean.includes("size")) {
     return {
       replyText:
-        "We offer complimentary size exchanges and returns within 14 days of delivery on unworn pieces with original tags intact. You can submit a Size Exchange Card right inside this chat using the 'Action Card' button below, attach photos of the item, or speak with a Human Customer Care Specialist.",
+        "You can swap sizes for free within 14 days of delivery as long as the tags are still on. Drop a Size Exchange card below or chat with someone on our team.",
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
         "Start a size exchange",
-        "Speak with a human agent",
+        "Talk to someone",
       ],
     };
   }
@@ -636,11 +668,11 @@ export function generateBotReply(params: {
   if (clean.includes("promo") || clean.includes("discount") || clean.includes("voucher") || clean.includes("code") || clean.includes("btnx50")) {
     return {
       replyText:
-        "Active seasonal code BTNX50 grants 50% off eligible outerwear, knitwear, and heavyweight fleece at checkout. Limit one voucher per order. If a code didn't apply to your bag, let me know or connect with a Human Specialist to apply a manual adjustment.",
+        "Code BTNX50 takes 50% off eligible outerwear, knitwear, and heavyweight fleece at checkout (one code per order). If it didn't work in your bag, let someone on our team check it for you.",
       shouldEscalateToHuman: false,
       suggestHumanTransfer: true,
       quickReplies: [
-        "Speak with a human agent",
+        "Talk to someone",
         "Attach a product to check eligibility",
       ],
     };
@@ -648,11 +680,11 @@ export function generateBotReply(params: {
 
   return {
     replyText:
-      "Thank you for reaching out to BTNX Client Care. As your virtual support assistant, I can inspect orders, process address updates or size exchanges, review attached garment photos, or transfer you immediately to a Human Customer Care Specialist at our BTNX desk.",
+      "Thanks for hitting up BTNX Support! Tell us your order number, swap request, or sizing question, or tap below anytime to talk directly with a real person.",
     shouldEscalateToHuman: false,
     suggestHumanTransfer: true,
     quickReplies: [
-      "Speak with a human agent",
+      "Talk to someone",
       "Check order delivery status",
       "Start a size exchange",
     ],
@@ -669,22 +701,22 @@ export function generateSimulatedHumanAgentReply(params: {
 }): string {
   const firstName = (params.customerName || "there").split(" ")[0];
   if (params.attachedOrder) {
-    return `Hi ${firstName}, Adaobi here from the BTNX Client Care desk. I've pulled up Order #${
+    return `Hey ${firstName}, Adaobi here from BTNX. Pulled up Order #${
       params.attachedOrder.id
     } (${formatNaira(
       params.attachedOrder.total
-    )}) on our live dispatch terminal. Everything is on schedule—please let me know if you'd like me to contact the dispatch rider directly or make any adjustments for you.`;
+    )}) right now. Everything's on track, let me know if you want the rider's contact or need us to change anything.`;
   }
   if (params.images && params.images.length > 0) {
-    return `Hi ${firstName}, I have reviewed the ${
+    return `Hey ${firstName}, checked the ${
       params.images.length === 1 ? "photo" : `${params.images.length} photos`
-    } you uploaded. Thank you for sending clear visuals—I have noted this on your file and can process your request right away. How would you prefer we proceed?`;
+    } you dropped. Appreciate how clear that is, I've saved it to your chat so we can sort this right away. How do you want to go ahead?`;
   }
   if (params.attachedAction) {
-    return `Hi ${firstName}, I have personally reviewed and approved your ${params.attachedAction.title} request on our system. You will also receive an updated confirmation in your account notifications shortly.`;
+    return `Hey ${firstName}, just approved your ${params.attachedAction.title} request on our end. You'll also see the update in your notifications soon.`;
   }
   if (params.attachedProduct) {
-    return `Hi ${firstName}, I checked our studio rack at BTNX for "${params.attachedProduct.name}". We have fresh stock inspected and ready for immediate dispatch today. Would you like me to reserve a specific size for you?`;
+    return `Hey ${firstName}, just checked stock on "${params.attachedProduct.name}". Fresh stock is ready to ship today, want me to hold a size for you?`;
   }
-  return `Hi ${firstName}, thank you for your message. I am reviewing this personally from our BTNX Customer Care desk and have updated your support ticket. Please feel free to attach your order card or any photos if needed, and I will sort this out for you right away.`;
+  return `Hey ${firstName}, thanks for reaching out. Looking at your chat personally right now. Drop your order card or photos anytime and I'll get you sorted.`;
 }

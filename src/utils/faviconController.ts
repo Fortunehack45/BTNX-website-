@@ -33,11 +33,16 @@ export interface FaviconTransformState {
   cycleElapsedMs: number;
 }
 
-const VIEW_SIZE = 860;
+const VIEW_SIZE = 850;
 const LOGO_WIDTH = 750.7;
 const LOGO_HEIGHT = 370.9;
-const CANVAS_PX = 64;
-const FRAME_INTERVAL_MS = 33; // ~30fps cap for tab favicon repaint efficiency
+const CANVAS_PX = 32;
+const FRAME_INTERVAL_MS = 22; // ~45fps smooth cadence with tiny 32x32 cached PNGs
+
+function easeInOutSine(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return (1 - Math.cos(Math.PI * c)) / 2;
+}
 
 function easeInOutCubic(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -54,7 +59,7 @@ export function computeFaviconTransform(elapsedMs: number): FaviconTransformStat
   if (cycleElapsedMs < FAVICON_TIMING.rotationMs) {
     const progress = cycleElapsedMs / FAVICON_TIMING.rotationMs;
     return {
-      angleRad: easeInOutCubic(progress) * Math.PI * 2,
+      angleRad: easeInOutSine(progress) * Math.PI * 2,
       scale: 1,
       phase: "rotation",
       cycleElapsedMs,
@@ -118,19 +123,33 @@ export function initAdaptiveFavicon(): () => void {
   if (!ctx) return () => {};
 
   const logoPath = new Path2D(BTNX_FAVICON_PATH);
+  const frameCache = new Map<string, string>();
 
   const renderFrameUrl = (color: "#000000" | "#FFFFFF", angleRad: number, scale: number): string => {
+    // Quantize angles to 2deg and scales to 1% so subsequent 5s cycles hit O(1) cache
+    const degStep = Math.round(((angleRad * 180) / Math.PI / 2)) * 2 % 360;
+    const scaleStep = Math.round(scale * 100);
+    const cacheKey = `${color}:${degStep}:${scaleStep}`;
+    const cached = frameCache.get(cacheKey);
+    if (cached) return cached;
+
+    const qAngle = (degStep * Math.PI) / 180;
+    const qScale = scaleStep / 100;
     const scaleToCanvas = CANVAS_PX / VIEW_SIZE;
     ctx.clearRect(0, 0, CANVAS_PX, CANVAS_PX);
     ctx.save();
     ctx.translate(CANVAS_PX / 2, CANVAS_PX / 2);
-    if (angleRad !== 0) ctx.rotate(angleRad);
-    ctx.scale(scale * scaleToCanvas, scale * scaleToCanvas);
+    if (qAngle !== 0) ctx.rotate(qAngle);
+    ctx.scale(qScale * scaleToCanvas, qScale * scaleToCanvas);
     ctx.translate(-LOGO_WIDTH / 2, -LOGO_HEIGHT / 2);
     ctx.fillStyle = color;
     ctx.fill(logoPath, "evenodd");
     ctx.restore();
-    return canvas.toDataURL("image/png");
+    const url = canvas.toDataURL("image/png");
+    if (frameCache.size < 600) {
+      frameCache.set(cacheKey, url);
+    }
+    return url;
   };
 
   // Pre-cache static transparent resting icons so idle intervals do zero drawing

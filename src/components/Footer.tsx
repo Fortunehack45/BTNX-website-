@@ -30,37 +30,37 @@ const CUSTOMER_CARE_POLICIES: Record<
   { eyebrow: string; title: string; paragraphs: string[] }
 > = {
   "Shipping Policy": {
-    eyebrow: "DELIVERY & DISPATCH",
+    eyebrow: "DELIVERY",
     title: "SHIPPING POLICY",
     paragraphs: [
-      "Orders placed at BTNX Store are inspected and dispatched within 24 hours and delivered nationwide across Nigeria within 2 to 4 business days.",
-      "Orders over ₦150,000 qualify automatically for complimentary nationwide delivery and arrive in our signature BTNX cotton garment box.",
-      "Live courier tracking references are issued immediately upon order confirmation.",
+      "Orders go out within 24 hours and deliver anywhere in Nigeria within 2 to 4 business days.",
+      "Orders over ₦150,000 get free nationwide delivery and come in our BTNX garment box.",
+      "Your tracking code shows up right after your order is confirmed.",
     ],
   },
   "Privacy Policy": {
-    eyebrow: "DATA PROTECTION",
+    eyebrow: "PRIVACY",
     title: "PRIVACY POLICY",
     paragraphs: [
-      "BTNX Store collects only the personal details required to fulfill your orders, synchronize your shopping bag, and deliver your packages accurately across Nigeria.",
-      "Your shipping address, contact information, and order history are stored securely and are never sold or shared with third-party marketers.",
-      "You can update your profile details or revoke Personal AI Access Keys at any time from your BTNX Account settings.",
+      "BTNX only keeps the details needed to pack and deliver your orders and sync your bag across devices.",
+      "Your address and order history stay private and are never shared or sold to outside marketers.",
+      "You can update your saved info anytime inside your Account page.",
     ],
   },
   "Refund Policy": {
     eyebrow: "EXCHANGES & RETURNS",
     title: "REFUND & EXCHANGE POLICY",
     paragraphs: [
-      "We offer complimentary size exchanges and returns within 14 days of delivery on unworn items with original BTNX tags and packaging intact.",
-      "To initiate an exchange or return, message us on WhatsApp or visit Customer Care with your BX- order reference.",
+      "Need a different size? You have 14 days after delivery to swap or return unworn items with original tags on.",
+      "Message us on WhatsApp or open Support with your BX- order number to get started.",
     ],
   },
   "Terms of Service": {
     eyebrow: "STORE TERMS",
     title: "TERMS OF SERVICE",
     paragraphs: [
-      "All prices on BTNX Store are listed in Nigerian Naira (₦). Promotional voucher codes (such as BTNX50) apply to eligible full-price items in your cart and are limited to one code per order.",
-      "Limited-run drops are allocated on a first-come basis. Official digital receipts and tracking IDs are available immediately in your account.",
+      "All prices are in Nigerian Naira (₦). Promo codes like BTNX50 work on eligible full-price items and are limited to one code per order.",
+      "Limited drops sell first-come, first-served. Your receipt and tracking link live in your account right after checkout.",
     ],
   },
 };

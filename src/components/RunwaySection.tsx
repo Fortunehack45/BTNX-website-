@@ -68,9 +68,9 @@ export default function RunwaySection({
   const cursorRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Mutable orbital ring spring state (matches ZTTW entrance cur: -1.15 -> target: 0)
+  // Mutable orbital ring spring state (starts settled at cur: 0 for smooth vertical scroll)
   const simRef = useRef({
-    cur: -1.15,
+    cur: 0,
     target: 0,
     vel: 0,
     lastTime: 0,
@@ -86,7 +86,7 @@ export default function RunwaySection({
     unit: 220,
     mobile: false,
     reduceMotion: false,
-    blurCache: [] as number[],
+    flankCache: [] as boolean[],
   });
 
   // Trailing custom glass cursor state (DRAG / VIEW)
@@ -144,12 +144,11 @@ export default function RunwaySection({
       el.style.visibility = opacity < 0.01 ? "hidden" : "visible";
       el.style.pointerEvents = opacity < 0.45 ? "none" : "auto";
 
-      // Exact ZTTW continuous radial depth bokeh blur (quantized to 0.1px steps)
-      const blur = sim.reduceMotion ? 0 : sl <= 1 ? 1.8 * sl : Math.min(1.8 + (sl - 1) * 2, 6.5);
-      const bb = Math.round(blur * 10) / 10;
-      if (sim.blurCache[a] !== bb) {
-        sim.blurCache[a] = bb;
-        el.style.filter = bb > 0.05 ? `blur(${bb}px)` : "";
+      // Discrete flank bokeh state (CSS applies desktop-only filter without rAF blur thrash)
+      const isFlank = !sim.reduceMotion && opacity >= 0.05 && sl > 0.45;
+      if (sim.flankCache[a] !== isFlank) {
+        sim.flankCache[a] = isFlank;
+        el.setAttribute("data-flank", isFlank ? "1" : "0");
       }
     }
   }, [ringSlotsCount]);
@@ -157,6 +156,19 @@ export default function RunwaySection({
   const kickSpring = useCallback(() => {
     const sim = simRef.current;
     if (sim.rafId !== null || !isVisibleRef.current) return;
+    if (
+      !sim.dragging &&
+      Math.abs(sim.cur - sim.target) <= 0.0005 &&
+      Math.abs(sim.vel) <= 0.0005
+    ) {
+      sim.cur = sim.target;
+      sim.vel = 0;
+      if (!isStillRef.current) {
+        isStillRef.current = true;
+        setIsStill(true);
+      }
+      return;
+    }
     sim.lastTime = 0;
 
     const tick = (now: number) => {

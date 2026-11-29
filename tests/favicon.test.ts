@@ -110,8 +110,8 @@ test("BTNX Animated & Adaptive Favicon Suite", async (t) => {
     ]) {
       const html = fs.readFileSync(path.join(ROOT, htmlRel), "utf8");
       assert.ok(
-        html.includes("/favicon.svg?v=2"),
-        `Expected cache-busted adaptive /favicon.svg?v=2 in ${htmlRel}`
+        html.includes("/favicon.svg?v=3"),
+        `Expected cache-busted adaptive /favicon.svg?v=3 in ${htmlRel}`
       );
     }
   });

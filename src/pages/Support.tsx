@@ -260,17 +260,17 @@ export default function Support({
     const welcomeMsg: SupportMessage = {
       id: `msg-${Date.now()}-welcome`,
       sender: "bot",
-      senderName: "BTNX Support Assistant",
-      senderRole: "Virtual Assistant",
-      text: `Hello ${
+      senderName: "BTNX Support",
+      senderRole: "Auto Reply",
+      text: `Hey ${
         clientDisplayName.split(" ")[0]
-      }. Welcome to BTNX Client Care regarding "${chosenSubject}". Attach an order, product, or photo below—or select Speak with Human anytime to reach our BTNX desk.`,
+      }, welcome to BTNX Support for "${chosenSubject}". Drop your order, a product, or a photo below, or tap Talk to Someone anytime.`,
       createdAt: nowIso,
       quickReplies: [
         "Check my order status",
         "Update delivery address",
         "Start a size exchange",
-        "Speak with a human agent",
+        "Talk to someone",
       ],
     };
 
@@ -305,7 +305,7 @@ export default function Support({
   const handleEscalateToHuman = async (reasonText?: string) => {
     if (!activeTicket) return;
     if (activeTicket.mode === "human" && activeTicket.status === "human_active") {
-      onAddToast("You are already connected with a Human Customer Care Specialist.", "info");
+      onAddToast("You're already chatting with someone on the team.", "info");
       return;
     }
 
@@ -314,7 +314,7 @@ export default function Support({
       id: `msg-${Date.now()}-sys`,
       sender: "system",
       senderName: "System",
-      text: "Connecting with Human Customer Care · BTNX Desk",
+      text: "Connecting you to BTNX Support",
       createdAt: nowIso,
     };
 
@@ -322,14 +322,14 @@ export default function Support({
       ...activeTicket,
       mode: "human",
       status: "human_active",
-      assignedAgent: "Adaobi N. · BTNX Client Care",
+      assignedAgent: "Adaobi N. · BTNX Support",
       updatedAt: nowIso,
       unreadByAdmin: true,
       messages: [...activeTicket.messages, systemMsg],
     };
 
     await persistTicket(updatedTicket);
-    onAddToast("Connected to Human Customer Care Specialist.", "success");
+    onAddToast("Connected to BTNX Support.", "success");
 
     setTypingResponder("Adaobi N.");
     setTimeout(async () => {
@@ -339,13 +339,13 @@ export default function Support({
         sender: "agent",
         senderName: "Adaobi N.",
         senderRole: "BTNX Support",
-        text: `Hello ${
+        text: `Hey ${
           clientDisplayName.split(" ")[0]
-        }, I am Adaobi from BTNX Client Care at BTNX. I have taken over this conversation${
+        }, Adaobi here from BTNX. I jumped into the chat${
           activeTicket.orderId ? ` and pulled up Order #${activeTicket.orderId}` : ""
         }.${
-          reasonText ? ` Regarding "${reasonText}" — ` : " "
-        }Share any details, order cards, or photos you'd like me to inspect.`,
+          reasonText ? ` About "${reasonText}": ` : " "
+        }Drop any details, order cards, or photos you need checked.`,
         createdAt: greetingIso,
         quickReplies: [
           "Check dispatch rider status",
@@ -1635,8 +1635,8 @@ export default function Support({
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={
                   activeTicket.mode === "human"
-                    ? "Message Adaobi N. (BTNX Client Care)..."
-                    : "Write a message or type 'human'..."
+                    ? "Message Adaobi N. (BTNX Support)..."
+                    : "Send a message or type 'human'..."
                 }
                 className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent text-[16px] sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none min-w-0"
               />
@@ -1710,7 +1710,7 @@ export default function Support({
               SUPPORT
             </h1>
             <p className="text-xs sm:text-sm text-[#62605B] dark:text-white/65 max-w-xl leading-relaxed">
-              Open a conversation below to chat with our automated support desk or connect directly with a Human Specialist at our BTNX hub.
+              Start a chat below for fast answers on orders and sizing, or switch over to someone on the BTNX team anytime.
             </p>
           </div>
 

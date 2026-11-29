@@ -147,8 +147,8 @@ export default function ZttwHomeSections({
 
   // 4. Lookbook Carousel Frames
   const lookbookFrames = [
-    { id: "lb-1", image: HERO_SLIDES[0]?.image, caption: "LOOK 01 · BTNX ATELIER" },
-    { id: "lb-2", image: NEW_ARRIVALS[1]?.image, caption: "LOOK 02 · MENSWEAR EDIT" },
+    { id: "lb-1", image: HERO_SLIDES[0]?.image, caption: "LOOK 01 · BTNX DROP" },
+    { id: "lb-2", image: NEW_ARRIVALS[1]?.image, caption: "LOOK 02 · MENSWEAR" },
     { id: "lb-3", image: NEW_ARRIVALS[2]?.image, caption: "LOOK 03 · WOMENSWEAR EDIT" },
     { id: "lb-4", image: END_YEAR_SALES[0]?.image, caption: "LOOK 04 · MODERN CLASSIC" },
     { id: "lb-5", image: END_YEAR_SALES[1]?.image, caption: "LOOK 05 · HERITAGE UTILITY" },
@@ -169,7 +169,6 @@ export default function ZttwHomeSections({
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motionQuery.matches) {
-      frameEl.classList.add("is-full");
       frameEl.style.transform = "";
       mediaEl.style.transform = "";
       return;
@@ -202,7 +201,6 @@ export default function ZttwHomeSections({
 
       frameEl.style.transform = `translate3d(0, 0, 0) scale3d(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)}, 1)`;
       mediaEl.style.transform = `translate3d(0, 0, 0) scale3d(${mediaScale.toFixed(4)}, ${mediaScale.toFixed(4)}, 1)`;
-      frameEl.classList.toggle("is-full", p >= 0.996);
     };
 
     const scheduleUpdate = () => {

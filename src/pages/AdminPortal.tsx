@@ -42,6 +42,8 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signOut,
 } from "firebase/auth";
@@ -242,7 +244,7 @@ export default function AdminPortal() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [selectedTicketId, setSelectedTicketId] = useState<string>("");
   const [ticketFilter, setTicketFilter] = useState<"all" | "human" | "bot" | "resolved">("all");
-  const [agentName, setAgentName] = useState("Adaobi N. · BTNX Client Care");
+  const [agentName, setAgentName] = useState("Adaobi N. · BTNX Support");
   const [agentReplyText, setAgentReplyText] = useState("");
   const [agentStagedOrder, setAgentStagedOrder] = useState<SupportAttachmentOrder | undefined>();
   const [agentStagedProduct, setAgentStagedProduct] = useState<SupportAttachmentProduct | undefined>();
@@ -364,8 +366,27 @@ export default function AdminPortal() {
     }
   };
 
-  // Auth listener
+  // Auth listener + Google mobile redirect completion
   useEffect(() => {
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (!result?.user) return;
+        const snap = await getDoc(doc(db, "users", result.user.uid));
+        const role = snap.exists() ? snap.data()?.role : null;
+        if (role === "support") {
+          setLoginError("Support accounts only work on /support-staff.");
+          showToast("Support accounts cannot open Admin.");
+          await signOut(auth);
+          return;
+        }
+        handleUnlockStudio();
+        showToast(`Signed in as ${result.user.email || "Admin"}`);
+      })
+      .catch((err: any) => {
+        const msg = err?.message || "Google sign-in couldn't finish.";
+        setLoginError(msg);
+      });
+
     const unsub = onAuthStateChanged(auth, async (u) => {
       setFirebaseUser(u);
       if (u) {
@@ -379,10 +400,10 @@ export default function AdminPortal() {
           if (role === "support") {
             setIsFirebaseAdmin(false);
           } else {
-            setIsFirebaseAdmin(role === "admin" || Boolean(isBootstrap));
+            setIsFirebaseAdmin(role === "admin" || Boolean(isBootstrap) || studioUnlocked);
           }
         } catch {
-          setIsFirebaseAdmin(Boolean(isBootstrap));
+          setIsFirebaseAdmin(Boolean(isBootstrap) || studioUnlocked);
         }
       } else {
         setIsFirebaseAdmin(false);
@@ -391,7 +412,7 @@ export default function AdminPortal() {
       setAuthChecking(false);
     });
     return () => unsub();
-  }, []);
+  }, [studioUnlocked]);
 
   // Support Tickets real-time listener
   useEffect(() => {
@@ -697,19 +718,40 @@ export default function AdminPortal() {
   const handleGoogleAdminLogin = async () => {
     setIsSubmittingAuth(true);
     setLoginError("");
+    const provider = new GoogleAuthProvider();
     try {
-      const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       const snap = await getDoc(doc(db, "users", result.user.uid));
       const role = snap.exists() ? snap.data()?.role : null;
       if (role === "support") {
-        setLoginError("Access Denied: Support Staff accounts cannot access the Admin Panel. Please use the Support Team Desk at /support-staff.");
+        setLoginError("Support accounts only work on /support-staff.");
+        showToast("Support accounts cannot open Admin.");
         await signOut(auth);
         return;
       }
       handleUnlockStudio();
+      showToast(`Signed in as ${result.user.email || "Admin"}`);
     } catch (err: any) {
-      setLoginError(err.message || "Google sign-in was cancelled.");
+      const code = String(err?.code || "");
+      if (
+        code.includes("popup-blocked") ||
+        code.includes("popup-closed-by-user") ||
+        code.includes("cancelled-popup-request") ||
+        code.includes("operation-not-supported")
+      ) {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectErr: any) {
+          const msg = redirectErr?.message || "Google sign-in couldn't start.";
+          setLoginError(msg);
+          showToast(msg);
+        }
+      } else {
+        const msg = err?.message || "Google sign-in was cancelled.";
+        setLoginError(msg);
+        showToast(msg);
+      }
     } finally {
       setIsSubmittingAuth(false);
     }
@@ -1527,7 +1569,7 @@ export default function AdminPortal() {
               style={{ color: '#FFCF00' }}
               className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#FFCF00]"
             >
-              BTNX Atelier · Management Portal
+              BTNX Store · Admin
             </p>
             <h1 
               style={{ color: '#F3F1EC' }}
@@ -1797,7 +1839,7 @@ export default function AdminPortal() {
             >
               Client Support Page →
             </a>
-            {firebaseUser && (
+            {firebaseUser ? (
               <button
                 type="button"
                 onClick={() => signOut(auth)}
@@ -1806,6 +1848,16 @@ export default function AdminPortal() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
               </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGoogleAdminLogin}
+                disabled={isSubmittingAuth}
+                className="text-[11px] text-white/75 hover:text-[#FFCF00] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{isSubmittingAuth ? "Connecting..." : "Sync Google"}</span>
+              </button>
             )}
           </div>
         </div>
@@ -1813,23 +1865,6 @@ export default function AdminPortal() {
 
       {/* Main Content Area */}
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 max-w-[1440px] w-full mx-auto space-y-8">
-        {studioUnlocked && !isFirebaseAdmin && (
-          <div className="p-3.5 bg-[#FAF3EA] dark:bg-[#231C14] border border-[#FFCF00]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-start sm:items-center gap-2.5">
-              <Shield className="w-4 h-4 text-[#0B0B0C] dark:text-[#FFCF00] shrink-0 mt-0.5 sm:mt-0" />
-              <span className="text-[#0B0B0C] dark:text-[#F3F1EC]">
-                <strong className="font-semibold">Local Preview Mode:</strong> Sign in with your Admin Google/Email account so live WhatsApp orders, client records, and catalog updates sync directly with Cloud Firestore &amp; MCP.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleGoogleAdminLogin}
-              className="h-8 px-3.5 bg-[#0B0B0C] dark:bg-[#FFCF00] text-[#F3F2EE] dark:text-[#111110] font-mono text-[10px] font-semibold uppercase tracking-[0.14em] shrink-0 cursor-pointer"
-            >
-              Connect Admin Cloud
-            </button>
-          </div>
-        )}
         {isProductModalOpen ? (
           <div className="space-y-8 animate-fadeIn">
             {/* Top Navigation & Action Header */}
@@ -2699,10 +2734,10 @@ export default function AdminPortal() {
             <div className="border-b border-[#D8D5CD] dark:border-[#262629] pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] block mb-1">
-                  Human Customer Care &amp; Bot Escalation Desk
+                  Live Support
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl font-medium">
-                  Client Care Conversations
+                  Support Chats
                 </h1>
               </div>
 
@@ -2841,8 +2876,8 @@ export default function AdminPortal() {
                                 {t.status === "resolved"
                                   ? "Resolved"
                                   : t.mode === "human"
-                                  ? "Human Specialist"
-                                  : "Automated Bot"}
+                                  ? "Support Team"
+                                  : "Auto Reply"}
                               </span>
                             </div>
                           </div>
@@ -3027,10 +3062,10 @@ export default function AdminPortal() {
                                 <span className="text-[#8C877D] select-none shrink-0">·</span>
                                 <span className="whitespace-nowrap truncate text-[9px]">
                                   {msg.sender === "customer"
-                                    ? "Client"
+                                    ? "Customer"
                                     : msg.sender === "bot"
-                                    ? "Automated Bot"
-                                    : "Human Specialist"}
+                                    ? "Auto Reply"
+                                    : "Support Team"}
                                 </span>
                               </div>
                               <span className="tabular-nums whitespace-nowrap shrink-0 text-[#8C877D] text-[9px]">

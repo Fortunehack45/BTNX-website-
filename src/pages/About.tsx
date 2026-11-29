@@ -18,7 +18,7 @@ export default function About() {
           <div className="lg:col-span-6 aspect-[4/5] bg-[#1A1A1D] rounded-[4px] overflow-hidden">
             <GalleryImage
               src={NEW_ARRIVALS[1]?.image || ATELIER_BACKDROP.image}
-              alt="BTNX Atelier"
+              alt="BTNX campaign shoot"
               className="w-full h-full object-cover"
             />
           </div>
@@ -33,21 +33,19 @@ export default function About() {
             </h1>
 
             <p className="text-sm sm:text-base text-white/85 leading-relaxed">
-              BTNX is built for the generation that doesn&apos;t play small. Rooted in{" "}
-              <strong className="text-white">&ldquo;BTNX To The World,&rdquo;</strong> we make
-              heavyweight streetwear, clean everyday silhouettes, and statement layers that hit
-              different from day one.
+              BTNX makes heavyweight tees, hoodies, and everyday fits built to last. Real
+              weights, clean cuts, nothing loud for no reason.
             </p>
 
             <p className="text-sm text-white/65 leading-relaxed">
-              Every drop runs in limited quantities—480gsm boxy hoodies, textured raglan knits,
-              cropped check overshirts, and structured outerwear—packed clean and shipped straight
-              to your door anywhere in Nigeria in 2 to 4 days.
+              Every drop comes in small runs: 480gsm boxy hoodies, textured knits, cropped
+              overshirts, and outerwear. Packed clean and delivered anywhere in Nigeria in 2 to 4
+              days.
             </p>
 
             <div className="pt-3 flex flex-wrap items-center gap-4">
               <Link to="/shop" className="cc-btn-light">
-                <span>SHOP THE DROP</span>
+                <span>SHOP NOW</span>
                 <span className="cc-coin">
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
@@ -56,7 +54,7 @@ export default function About() {
                 to="/support"
                 className="font-mono text-xs uppercase tracking-[0.1em] text-white/80 hover:text-white underline underline-offset-4"
               >
-                HIT US UP →
+                SUPPORT →
               </Link>
             </div>
           </div>
@@ -67,18 +65,18 @@ export default function About() {
           {[
             {
               num: "01",
-              title: "HEAVYWEIGHT ONLY",
-              body: "460–480gsm cotton fleece, dense knitwear, and custom hardware that holds its boxy drape wash after wash.",
+              title: "PROPER WEIGHT",
+              body: "460 to 480gsm cotton fleece, thick knits, and solid hardware that keeps its shape.",
             },
             {
               num: "02",
-              title: "FAST NATIONWIDE DROP",
-              body: "Checked, packed, and out the door within 24 hours across all 36 states and Abuja.",
+              title: "FAST SHIPPING",
+              body: "Orders go out within 24 hours to all 36 states and Abuja.",
             },
             {
               num: "03",
-              title: "1-TAP WHATSAPP CHECKOUT",
-              body: "Zero checkout stress—autofill your details in one tap, lock in your order on WhatsApp, plus 14-day size swaps.",
+              title: "WHATSAPP CHECKOUT",
+              body: "Use your saved info to check out fast on WhatsApp, with free 14-day size swaps.",
             },
           ].map((pillar) => (
             <div

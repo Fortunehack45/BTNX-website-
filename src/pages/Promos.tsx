@@ -34,8 +34,8 @@ const FLAGSHIP_PROMO: PromoRecord = {
   discountPercentage: 50,
   expiresAt: "2026-12-31T23:59:59Z",
   isActive: true,
-  title: "SEASONAL ARCHIVE VOUCHER",
-  note: "Take 50% off eligible full-price outerwear, knitwear, and heavyweight fleece at checkout.",
+  title: "SEASONAL PROMO CODE",
+  note: "Take 50% off eligible hoodies, knits, tees, and outerwear at checkout.",
 };
 
 export default function Promos({
@@ -107,7 +107,7 @@ export default function Promos({
       setLookupResult({
         status: "valid",
         code: clean,
-        message: `${clean} is active — unlocks 50% off eligible full-price pieces.`,
+        message: `${clean} works! Takes 50% off eligible full-price items.`,
       });
       return;
     }
@@ -137,7 +137,7 @@ export default function Promos({
     setLookupResult({
       status: "valid",
       code: match.code,
-      message: `${match.code} is active — unlocks ${match.discountPercentage || 0}% off eligible items.`,
+      message: `${match.code} works! Takes ${match.discountPercentage || 0}% off eligible items.`,
     });
   };
 
