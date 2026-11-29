@@ -176,7 +176,11 @@ export async function resolveAuthenticatedCustomer(
         }
       } catch {}
     }
-    if (profileEmail && profileEmail.toLowerCase() === "fortunedomination@gmail.com") {
+    if (
+      profileEmail &&
+      (profileEmail.toLowerCase() === "fortunedomination@gmail.com" ||
+        profileEmail.toLowerCase() === "bellomarvelous523@gmail.com")
+    ) {
       profileRole = "admin";
     }
   } catch (err: any) {

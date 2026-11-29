@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTNX Symbol — Custom Icon Font Specimen</title>
+  <link rel="icon" type="image/svg+xml" href="/btnx-symbol.svg" />
+  <style>
+    @font-face {
+      font-family: "BTNX Symbols";
+      src: url("/fonts/BTNXSymbol.woff2") format("woff2"),
+           url("/fonts/BTNXSymbol.ttf") format("truetype"),
+           url("/fonts/BTNXSymbol.otf") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #F3F2EE;
+      --surface: #FFFFFF;
+      --ink: #0B0B0C;
+      --muted: #5F5D57;
+      --border: #D8D5CD;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0B0B0C;
+        --surface: #141417;
+        --ink: #F3F2EE;
+        --muted: #A3A19B;
+        --border: #2B2B30;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "DM Sans", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px 20px 64px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 24px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 18px; }
+    h1 { font-size: 26px; text-transform: uppercase; letter-spacing: -0.03em; }
+    a.pill {
+      padding: 9px 15px; border-radius: 999px; border: 1px solid var(--border);
+      color: var(--ink); text-decoration: none; font-size: 12px; font-weight: 600; text-transform: uppercase;
+    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: grid; gap: 16px; }
+    .glyph { font-family: "BTNX Symbols", sans-serif; line-height: 1; }
+    .specimen-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 28px; padding: 14px 0; }
+    .specimen-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .specimen-item small { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; font-size: 12px; overflow-x: auto; font-family: ui-monospace, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>BTNX Symbol Font Specimen</h1>
+        <p style="color: var(--muted); font-size: 14px;">Family: <code>BTNX Symbols</code> · Codepoint: <code>U+E000</code> (Private Use Area)</p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a class="pill" href="/brand-symbol/">Symbol Generator</a>
+        <a class="pill" href="/">Back to Store</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="specimen-row">
+        <div class="specimen-item"><span class="glyph" style="font-size: 18px;">&#xE000;</span><small>18px</small></div>
+        <div class="specimen-item"><span class="glyph" style="font-size: 32px;">&#xE000;</span><small>32px</small></div>
+        <div class="specimen-item"><span class="glyph" style="font-size: 56px;">&#xE000;</span><small>56px</small></div>
+        <div class="specimen-item"><span class="glyph" style="font-size: 96px;">&#xE000;</span><small>96px</small></div>
+        <div class="specimen-item"><span class="glyph" style="font-size: 140px;">&#xE000;</span><small>140px</small></div>
+      </div>
+      <p style="font-size: 18px;">
+        Inline usage demo: Welcome to <span class="glyph" style="font-size: 20px; vertical-align: -2px;">&#xE000;</span> — Lagos Streetwear.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size: 15px; text-transform: uppercase; letter-spacing: 0.05em;">Web Embedding CSS</h2>
+      <pre>@font-face {
+  font-family: "BTNX Symbols";
+  src: url("/fonts/BTNXSymbol.woff2") format("woff2"),
+       url("/fonts/BTNXSymbol.ttf") format("truetype"),
+       url("/fonts/BTNXSymbol.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.btnx-symbol {
+  font-family: "BTNX Symbols", sans-serif;
+}
+
+/* HTML: &lt;span class="btnx-symbol"&gt;&amp;#xE000;&lt;/span&gt; */</pre>
+      <p style="font-size: 13px; color: var(--muted);">
+        Note: Because <code>U+E000</code> is a Private Use Area codepoint, it renders as the BTNX logo only when the <code>BTNX Symbols</code> font is loaded or installed on the viewer's device.
+      </p>
+    </section>
+  </div>
+</body>
+</html>

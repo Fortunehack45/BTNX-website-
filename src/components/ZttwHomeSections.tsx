@@ -201,6 +201,7 @@ export default function ZttwHomeSections({
 
       frameEl.style.transform = `translate3d(0, 0, 0) scale3d(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)}, 1)`;
       mediaEl.style.transform = `translate3d(0, 0, 0) scale3d(${mediaScale.toFixed(4)}, ${mediaScale.toFixed(4)}, 1)`;
+      frameEl.classList.toggle("is-full", p >= 0.996);
     };
 
     const scheduleUpdate = () => {
@@ -257,7 +258,7 @@ export default function ZttwHomeSections({
 
         {bestSellers.length > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {bestSellers.map((product) => (
+            {bestSellers.map((product, idx) => (
               <ProductCard
                 key={`best-${product.id}`}
                 product={product}
@@ -270,6 +271,7 @@ export default function ZttwHomeSections({
                 onCloseQuickAdd={onCloseQuickAdd}
                 onOpenCart={onOpenCart}
                 onToggleWishlist={onToggleWishlist}
+                revealDelayMs={(idx % 4) * 75}
               />
             ))}
           </div>
@@ -328,7 +330,7 @@ export default function ZttwHomeSections({
 
         {latestProducts.length > 0 ? (
           <div id="collection-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {latestProducts.map((product) => (
+            {latestProducts.map((product, idx) => (
               <ProductCard
                 key={product.id}
                 cardId={`collection-card-${product.id}`}
@@ -342,6 +344,7 @@ export default function ZttwHomeSections({
                 onCloseQuickAdd={onCloseQuickAdd}
                 onOpenCart={onOpenCart}
                 onToggleWishlist={onToggleWishlist}
+                revealDelayMs={(idx % 4) * 75}
               />
             ))}
           </div>
@@ -431,7 +434,7 @@ export default function ZttwHomeSections({
           </div>
 
           <div className="lg:col-span-6 grid grid-cols-2 gap-3.5 sm:gap-5 content-between">
-            {storeProducts.slice(0, 4).map((product) => (
+            {storeProducts.slice(0, 4).map((product, idx) => (
               <ProductCard
                 key={`split-${product.id}`}
                 product={product}
@@ -444,6 +447,7 @@ export default function ZttwHomeSections({
                 onCloseQuickAdd={onCloseQuickAdd}
                 onOpenCart={onOpenCart}
                 onToggleWishlist={onToggleWishlist}
+                revealDelayMs={(idx % 2) * 85}
               />
             ))}
           </div>

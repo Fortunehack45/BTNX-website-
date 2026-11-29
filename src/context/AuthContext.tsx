@@ -16,6 +16,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
+const ADMIN_BOOTSTRAP_EMAILS = new Set([
+  "fortunedomination@gmail.com",
+  "bellomarvelous523@gmail.com",
+]);
+
+function isBootstrapAdminEmail(email?: string | null): boolean {
+  return Boolean(email && ADMIN_BOOTSTRAP_EMAILS.has(email.toLowerCase()));
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [userData, setUserData] = useState<User | null>(null);
@@ -40,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (docSnap.exists()) {
               const data = docSnap.data() as User;
               if (
-                user.email?.toLowerCase() === "fortunedomination@gmail.com" &&
+                isBootstrapAdminEmail(user.email) &&
                 user.emailVerified &&
                 data.role !== "admin"
               ) {
@@ -58,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 email: user.email || "",
                 name: user.displayName || "New User",
                 role:
-                  user.email?.toLowerCase() === "fortunedomination@gmail.com" && user.emailVerified
+                  isBootstrapAdminEmail(user.email) && user.emailVerified
                     ? "admin"
                     : "customer",
                 createdAt: new Date().toISOString(),
@@ -94,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     if (userDoc && !userDoc.exists()) {
       const isBootstrapAdmin =
-        result.user.email?.toLowerCase() === "fortunedomination@gmail.com" &&
+        isBootstrapAdminEmail(result.user.email) &&
         result.user.emailVerified;
       try {
         await setDoc(doc(db, "users", result.user.uid), {

@@ -478,11 +478,30 @@
     min-height: 420px;
     overflow: hidden;
     background: #000000;
-    border-radius: 16px;
+    border-radius: 28px;
     transform: translate3d(0, 0, 0) scale3d(0.86, 0.82, 1);
     transform-origin: center center;
     backface-visibility: hidden;
     will-change: transform;
+    transition: border-radius 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cc-video-feature__frame.is-full {
+    border-radius: 0;
+  }
+
+  /* ZTTW Scroll-Reveal Cards & Section Blocks (GPU compositor only) */
+  .cc-reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+      transform 0.62s cubic-bezier(0.16, 1, 0.3, 1) var(--cc-delay, 0ms),
+      opacity 0.52s ease-out var(--cc-delay, 0ms);
+  }
+
+  .cc-reveal.is-in {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   @media (max-width: 749px) {
@@ -540,7 +559,7 @@
   width: max-content;
   backface-visibility: hidden;
   will-change: transform;
-  animation: cc-marquee-scroll var(--marquee-dur, 32s) linear infinite;
+  animation: cc-marquee-scroll var(--marquee-dur, 35s) linear infinite;
 }
 
 .cc-runway-stage {
@@ -951,8 +970,10 @@
     border-radius: 0 !important;
   }
   .cc-hero__content,
-  .cc-hero__nav {
+  .cc-hero__nav,
+  .cc-reveal {
     opacity: 1 !important;
+    transform: none !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

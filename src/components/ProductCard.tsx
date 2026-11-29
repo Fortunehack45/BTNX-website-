@@ -1,9 +1,10 @@
-import { useState, memo } from "react";
+import { useState, memo, type CSSProperties } from "react";
 import { Heart, Plus, Trash2 } from "lucide-react";
 import { CartItem, Product } from "../types";
 import { formatNaira } from "../utils/currency";
 import { getDiscountPercent } from "../utils/invoice";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
+import { useScrollReveal } from "../utils/scrollReveal";
 import GalleryImage from "./GalleryImage";
 
 interface ProductCardProps {
@@ -21,6 +22,7 @@ interface ProductCardProps {
   wishlistVariant?: "heart" | "trash";
   showInspectBadge?: boolean;
   cardId?: string;
+  revealDelayMs?: number;
 }
 
 function ProductCard({
@@ -36,8 +38,10 @@ function ProductCard({
   onToggleWishlist,
   wishlistVariant = "heart",
   cardId,
+  revealDelayMs = 0,
 }: ProductCardProps) {
   const [hasHovered, setHasHovered] = useState(false);
+  const { ref: revealRef, isIn } = useScrollReveal<HTMLElement>();
 
   const secondaryImage =
     product.images && product.images.length > 1 && product.images[1] !== product.image
@@ -51,12 +55,18 @@ function ProductCard({
 
   return (
     <article
+      ref={revealRef}
       id={cardId}
       onClick={() => onOpenProduct(product)}
       onMouseEnter={() => {
         if (secondaryImage && !hasHovered) setHasHovered(true);
       }}
-      className="group cursor-pointer flex flex-col"
+      style={
+        revealDelayMs > 0
+          ? ({ "--cc-delay": `${revealDelayMs}ms` } as CSSProperties)
+          : undefined
+      }
+      className={`group cursor-pointer flex flex-col cc-reveal${isIn ? " is-in" : ""}`}
     >
       {/* Exact ZTTW 1:1 Square Stone Media Frame */}
       <div className="relative aspect-square w-full bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden">

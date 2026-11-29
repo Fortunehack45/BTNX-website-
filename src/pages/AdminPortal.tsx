@@ -390,9 +390,11 @@ export default function AdminPortal() {
     const unsub = onAuthStateChanged(auth, async (u) => {
       setFirebaseUser(u);
       if (u) {
+        const emailLower = u.email?.toLowerCase() || "";
         const isBootstrap =
-          u.email?.toLowerCase() === "fortunedomination@gmail.com" ||
-          u.email?.toLowerCase() === "btnx@btnx.com";
+          emailLower === "fortunedomination@gmail.com" ||
+          emailLower === "btnx@btnx.com" ||
+          emailLower === "bellomarvelous523@gmail.com";
         try {
           const snap = await getDoc(doc(db, "users", u.uid));
           const role = snap.exists() ? snap.data()?.role : null;
@@ -685,9 +687,11 @@ export default function AdminPortal() {
 
   const handleAdminEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanEmail = loginEmail.trim().toLowerCase();
     if (
-      loginEmail.trim().toLowerCase() === "btnx" ||
-      loginEmail.trim().toLowerCase() === "admin" ||
+      cleanEmail === "btnx" ||
+      cleanEmail === "admin" ||
+      (cleanEmail === "bellomarvelous523@gmail.com" && loginPassword === "btnx") ||
       loginPassword === "btnx" ||
       loginPassword === "admin123"
     ) {

@@ -138,7 +138,10 @@ service cloud.firestore {
           (request.auth.token.admin == true) ||
           (
             request.auth.token.email != null &&
-            request.auth.token.email.lower() == 'fortunedomination@gmail.com' &&
+            request.auth.token.email.lower() in [
+              'fortunedomination@gmail.com',
+              'bellomarvelous523@gmail.com'
+            ] &&
             request.auth.token.email_verified == true
           ) ||
           (

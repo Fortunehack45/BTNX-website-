@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTNX — Brand Symbol, WhatsApp Sticker &amp; Custom Font Generator</title>
+  <link rel="icon" type="image/svg+xml" href="/btnx-symbol.svg" />
+  <style>
+    @font-face {
+      font-family: "BTNX Symbols";
+      src: url("/fonts/BTNXSymbol.woff2") format("woff2"),
+           url("/fonts/BTNXSymbol.ttf") format("truetype"),
+           url("/fonts/BTNXSymbol.otf") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #F3F2EE;
+      --surface: #FFFFFF;
+      --surface-alt: #EFEBE3;
+      --ink: #0B0B0C;
+      --muted: #5F5D57;
+      --border: #D8D5CD;
+      --accent: #0B0B0C;
+      --accent-fg: #F3F2EE;
+      --warn-bg: #FFF7E0;
+      --warn-border: #E5C158;
+      --warn-ink: #5A4300;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0B0B0C;
+        --surface: #141417;
+        --surface-alt: #1C1C21;
+        --ink: #F3F2EE;
+        --muted: #A3A19B;
+        --border: #2B2B30;
+        --accent: #F3F2EE;
+        --accent-fg: #0B0B0C;
+        --warn-bg: #261E07;
+        --warn-border: #785B0A;
+        --warn-ink: #F8D97A;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "DM Sans", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding: 28px 18px 64px;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-row img {
+      height: 30px;
+      width: auto;
+    }
+
+    h1 {
+      font-size: clamp(22px, 3.2vw, 32px);
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-link, button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .pill-link:hover, button.btn:hover {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    button.btn-primary:hover {
+      opacity: 0.88;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .preview-stage {
+      height: 220px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.2s ease;
+    }
+
+    .preview-stage[data-bg="light"] {
+      background: #F3F2EE;
+    }
+
+    .preview-stage[data-bg="dark"] {
+      background: #0B0B0C;
+    }
+
+    .preview-stage[data-bg="check"] {
+      background-color: #DCD9D0;
+      background-image:
+        linear-gradient(45deg, #C9C6BD 25%, transparent 25%),
+        linear-gradient(-45deg, #C9C6BD 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #C9C6BD 75%),
+        linear-gradient(-45deg, transparent 75%, #C9C6BD 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .preview-stage img {
+      max-width: 72%;
+      max-height: 62%;
+      object-fit: contain;
+    }
+
+    .size-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+    }
+
+    .size-sample {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-row button.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .copy-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .copy-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .btnx-glyph {
+      font-family: "BTNX Symbols", sans-serif;
+      font-size: 40px;
+      line-height: 1;
+    }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-ink);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+    }
+
+    .dl-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .dl-item:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .dl-item strong {
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .dl-item span {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    pre {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ink);
+    }
+
+    ol.steps {
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    ol.steps strong {
+      color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--accent);
+      color: var(--accent-fg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-row">
+        <img src="/btnx-symbol.svg" alt="BTNX Symbol" />
+        <div>
+          <h1>BTNX Brand Symbol System</h1>
+          <p class="subtitle">Official vector marks, WhatsApp 512px stickers, text copy utility &amp; custom icon font (U+E000).</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a class="pill-link" href="/fonts/">Font Specimen</a>
+        <a class="pill-link" href="/">Back to Store</a>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <!-- Live Symbol Preview -->
+      <section class="card">
+        <h2>1. Live Symbol Preview</h2>
+        <div class="toggle-row" role="group" aria-label="Canvas background">
+          <button type="button" class="btn active" data-stage="light" data-src="/btnx-symbol-black.svg">Light Canvas</button>
+          <button type="button" class="btn" data-stage="dark" data-src="/btnx-symbol-white.svg">Dark Canvas</button>
+          <button type="button" class="btn" data-stage="check" data-src="/btnx-symbol-black.svg">Transparent Grid</button>
+        </div>
+        <div class="preview-stage" id="previewStage" data-bg="light">
+          <img id="previewImg" src="/btnx-symbol-black.svg" alt="BTNX standalone symbol preview" />
+        </div>
+        <div class="size-strip" aria-label="Small-size legibility check">
+          <div class="size-sample"><img src="/btnx-symbol.svg" width="16" height="16" alt="" /><span>16px</span></div>
+          <div class="size-sample"><img src="/btnx-symbol.svg" width="24" height="24" alt="" /><span>24px</span></div>
+          <div class="size-sample"><img src="/btnx-symbol.svg" width="36" height="36" alt="" /><span>36px</span></div>
+          <div class="size-sample"><img src="/btnx-symbol.svg" width="56" height="56" alt="" /><span>56px</span></div>
+        </div>
+      </section>
+
+      <!-- Text & Font Glyph Copy -->
+      <section class="card">
+        <h2>2. Copyable Text &amp; Font Glyph</h2>
+
+        <div>
+          <p style="margin-bottom: 8px;"><strong>Universal WhatsApp / Social Text</strong> (works on every phone, no font install needed):</p>
+          <div class="copy-box">
+            <span class="copy-val" id="unicodeText">𝗕𝗧𝗡𝗫</span>
+            <button type="button" class="btn btn-primary" onclick="copyText('𝗕𝗧𝗡𝗫', 'Copied universal bold text: 𝗕𝗧𝗡𝗫')">Copy 𝗕𝗧𝗡𝗫</button>
+          </div>
+        </div>
+
+        <div>
+          <p style="margin-bottom: 8px;"><strong>BTNX Custom Font Glyph</strong> (Private Use Area <code>U+E000</code> rendered with <code>BTNX Symbols</code>):</p>
+          <div class="copy-box">
+            <span class="btnx-glyph" aria-label="BTNX Font Glyph">&#xE000;</span>
+            <button type="button" class="btn" onclick="copyText('\uE000', 'Copied U+E000 glyph (requires BTNX Symbol font)')">Copy U+E000</button>
+          </div>
+        </div>
+
+        <div class="notice">
+          <strong>Important Compatibility Note:</strong> <code>U+E000</code> is a Unicode Private Use Area character — it is <strong>not</strong> a universal native WhatsApp emoji. Recipients must have the <em>BTNX Symbol</em> font installed and supported by their app to see the logo glyph; otherwise they will see a missing-glyph box (□). For WhatsApp chats, use the <strong>WebP Sticker</strong> below or copy <strong>𝗕𝗧𝗡𝗫</strong>.
+        </div>
+      </section>
+    </div>
+
+    <!-- Downloads -->
+    <section class="card">
+      <h2>3. Download Brand Assets &amp; WhatsApp Stickers</h2>
+      <p>All vector and raster files preserve the exact original BTNX geometry on a genuinely transparent background.</p>
+      <div class="dl-grid">
+        <a class="dl-item" href="/btnx-symbol.svg" download="btnx-symbol.svg">
+          <strong>Adaptive SVG</strong>
+          <span>btnx-symbol.svg</span>
+        </a>
+        <a class="dl-item" href="/btnx-symbol-black.svg" download="btnx-symbol-black.svg">
+          <strong>Black SVG</strong>
+          <span>btnx-symbol-black.svg</span>
+        </a>
+        <a class="dl-item" href="/btnx-symbol-white.svg" download="btnx-symbol-white.svg">
+          <strong>White SVG</strong>
+          <span>btnx-symbol-white.svg</span>
+        </a>
+        <a class="dl-item" href="/btnx-emoji.webp" download="btnx-emoji.webp">
+          <strong>WhatsApp Sticker (Dark)</strong>
+          <span>btnx-emoji.webp · 512px</span>
+        </a>
+        <a class="dl-item" href="/btnx-emoji-white.webp" download="btnx-emoji-white.webp">
+          <strong>WhatsApp Sticker (White)</strong>
+          <span>btnx-emoji-white.webp · 512px</span>
+        </a>
+        <a class="dl-item" href="/btnx-emoji-512.png" download="btnx-emoji-512.png">
+          <strong>PNG 512×512</strong>
+          <span>btnx-emoji-512.png</span>
+        </a>
+        <a class="dl-item" href="/btnx-emoji-256.png" download="btnx-emoji-256.png">
+          <strong>PNG 256×256</strong>
+          <span>btnx-emoji-256.png</span>
+        </a>
+        <a class="dl-item" href="/btnx-emoji-128.png" download="btnx-emoji-128.png">
+          <strong>PNG 128×128</strong>
+          <span>btnx-emoji-128.png</span>
+        </a>
+        <a class="dl-item" href="/fonts/BTNXSymbol.otf" download="BTNXSymbol.otf">
+          <strong>OpenType Font (OTF)</strong>
+          <span>BTNXSymbol.otf</span>
+        </a>
+        <a class="dl-item" href="/fonts/BTNXSymbol.ttf" download="BTNXSymbol.ttf">
+          <strong>TrueType Font (TTF)</strong>
+          <span>BTNXSymbol.ttf</span>
+        </a>
+        <a class="dl-item" href="/fonts/BTNXSymbol.woff2" download="BTNXSymbol.woff2">
+          <strong>Web Font (WOFF2)</strong>
+          <span>BTNXSymbol.woff2</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- WhatsApp Integration -->
+      <section class="card">
+        <h2>4. WhatsApp Sticker Setup</h2>
+        <ol class="steps">
+          <li><strong>Download</strong> <code>btnx-emoji.webp</code> (for light chat themes) or <code>btnx-emoji-white.webp</code> (for dark chat themes). Both are 512×512 transparent WebP files under 100 KB, compliant with WhatsApp's sticker spec.</li>
+          <li><strong>iPhone / Android (Built-in):</strong> Open WhatsApp → tap the Sticker icon → tap <strong>Create</strong> (or <strong>+</strong>) → pick <code>btnx-emoji-512.png</code> from your gallery → save &amp; send in chats, groups, or statuses.</li>
+          <li><strong>Sticker Packs:</strong> Import <code>btnx-emoji.webp</code> into <em>Sticker Maker</em> or <em>Personal Stickers for WhatsApp</em> to publish a full BTNX pack for your team &amp; customers.</li>
+        </ol>
+      </section>
+
+      <!-- Font Installation -->
+      <section class="card">
+        <h2>5. Font Installation &amp; Web Usage</h2>
+        <ol class="steps">
+          <li><strong>macOS:</strong> Double-click <code>BTNXSymbol.otf</code> → click <strong>Install Font</strong> in Font Book.</li>
+          <li><strong>Windows:</strong> Right-click <code>BTNXSymbol.ttf</code> → select <strong>Install for all users</strong>.</li>
+          <li><strong>iOS / iPadOS:</strong> Install <code>BTNXSymbol.ttf</code> using a profile manager app like <em>iFont</em> or <em>AnyFont</em>.</li>
+          <li><strong>Web:</strong> Embed <code>BTNXSymbol.woff2</code> with <code>@font-face</code> and render <code>&amp;#xE000;</code>.</li>
+        </ol>
+        <button type="button" class="btn" onclick="copyInstallGuide()">Copy Installation Instructions</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const stage = document.getElementById("previewStage");
+    const previewImg = document.getElementById("previewImg");
+    const toast = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast(successMsg);
+      }
+    }
+
+    function copyInstallGuide() {
+      const guide = [
+        "BTNX Symbol Font Installation Guide",
+        "Font Name: BTNX Symbol | Family: BTNX Symbols | Codepoint: U+E000",
+        "",
+        "macOS: Double-click BTNXSymbol.otf and click Install Font.",
+        "Windows: Right-click BTNXSymbol.ttf and click Install for all users.",
+        "Web CSS:",
+        "@font-face { font-family: 'BTNX Symbols'; src: url('/fonts/BTNXSymbol.woff2') format('woff2'); }",
+        ".btnx-icon { font-family: 'BTNX Symbols'; }",
+        "HTML: <span class=\"btnx-icon\">&#xE000;</span>",
+        "",
+        "Note: U+E000 is a Private Use Area glyph and requires the font installed. For universal WhatsApp text use: 𝗕𝗧𝗡𝗫, or send btnx-emoji.webp as a sticker."
+      ].join("\n");
+      copyText(guide, "Copied installation instructions");
+    }
+
+    document.querySelectorAll("[data-stage]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-stage]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        stage.dataset.bg = btn.dataset.stage;
+        previewImg.src = btn.dataset.src;
+      });
+    });
+  </script>
+</body>
+</html>
