@@ -96,6 +96,10 @@ function multiPageRootsPlugin() {
             req.url = `/admin/index.html${query}`;
           } else if (pathname === '/support-staff' || pathname.startsWith('/support-staff') || pathname === '/support/staff' || pathname.startsWith('/support/staff')) {
             req.url = `/support/index.html${query}`;
+          } else if (pathname === '/brand-symbol' || pathname === '/brand-symbol/') {
+            req.url = `/brand-symbol/index.html${query}`;
+          } else if (pathname === '/fonts' || pathname === '/fonts/') {
+            req.url = `/fonts/index.html${query}`;
           }
         }
         next();

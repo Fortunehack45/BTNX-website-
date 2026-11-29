@@ -128,6 +128,22 @@
       "destination": "/admin/index.html"
     },
     {
+      "source": "/brand-symbol",
+      "destination": "/brand-symbol/index.html"
+    },
+    {
+      "source": "/brand-symbol/",
+      "destination": "/brand-symbol/index.html"
+    },
+    {
+      "source": "/fonts",
+      "destination": "/fonts/index.html"
+    },
+    {
+      "source": "/fonts/",
+      "destination": "/fonts/index.html"
+    },
+    {
       "source": "/support-staff",
       "destination": "/support/index.html"
     },
