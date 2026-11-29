@@ -973,7 +973,7 @@ export default function Header({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-[#0B0B0C]/62"
+              className="fixed inset-0 bg-[#0B0B0C]/40 backdrop-blur-[6px]"
             />
 
             <motion.aside

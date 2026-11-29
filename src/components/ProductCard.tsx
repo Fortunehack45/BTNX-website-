@@ -5,6 +5,7 @@ import { formatNaira } from "../utils/currency";
 import { getDiscountPercent } from "../utils/invoice";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { useScrollReveal } from "../utils/scrollReveal";
+import { getSwatchHex, getColorImage } from "../utils/colors";
 import GalleryImage from "./GalleryImage";
 
 interface ProductCardProps {
@@ -41,6 +42,7 @@ function ProductCard({
   revealDelayMs = 0,
 }: ProductCardProps) {
   const [hasHovered, setHasHovered] = useState(false);
+  const [selectedColor, setSelectedColor] = useState<string>(product.colors?.[0] || "Default");
   const { ref: revealRef, isIn } = useScrollReveal<HTMLElement>();
 
   const secondaryImage =
@@ -49,7 +51,8 @@ function ProductCard({
       : null;
 
   const defaultSize = product.sizes?.[0] || "M";
-  const defaultColor = product.colors?.[0] || "Default";
+  const defaultColor = selectedColor || product.colors?.[0] || "Default";
+  const displayImage = getColorImage(product, selectedColor);
   const discountPct = getDiscountPercent(product.price, product.originalPrice);
   const isSoldOut = product.stock === 0;
 
@@ -71,7 +74,7 @@ function ProductCard({
       {/* Exact ZTTW 1:1 Square Stone Media Frame */}
       <div className="relative aspect-square w-full bg-[#EFEBE3] dark:bg-[#1A1A1D] rounded-[4px] overflow-hidden">
         <GalleryImage
-          src={product.image}
+          src={displayImage}
           fallbackSrc={LOCAL_PRODUCT_IMAGES[product.id]}
           alt={product.name}
           className="w-full h-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.03]"
@@ -175,6 +178,41 @@ function ProductCard({
             </span>
           )}
         </div>
+
+        {/* ZTTW Product Card Circular Color Swatches */}
+        {product.colors && product.colors.length > 0 && (
+          <ul
+            className="cc-card-swatches"
+            role="list"
+            aria-label={`Available colors for ${product.name}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {product.colors.map((color) => {
+              const isSelected = selectedColor === color;
+              return (
+                <li key={color}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedColor(color);
+                    }}
+                    title={color}
+                    aria-label={`${product.name}, ${color}`}
+                    aria-current={isSelected ? "true" : undefined}
+                    className={`cc-card-swatch ${isSelected ? "is-selected" : ""}`}
+                  >
+                    <span
+                      className="cc-card-swatch-dot"
+                      style={{ backgroundColor: getSwatchHex(color) }}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </article>
   );

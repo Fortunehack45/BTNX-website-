@@ -31,6 +31,7 @@ export interface Product {
   images?: string[];
   sizes?: string[];
   colors?: string[];
+  colorImages?: Record<string, string>;
   collectionId?: string;
   stock?: number;
   cartCount?: number;

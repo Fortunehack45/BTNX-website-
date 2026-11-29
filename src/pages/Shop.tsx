@@ -6,6 +6,7 @@ import { formatNaira } from "../utils/currency";
 import { SlidersHorizontal, X, Check, Columns2, LayoutGrid } from "lucide-react";
 import ProductCard from "../components/ProductCard";
 import CustomSelect from "../components/CustomSelect";
+import { getSwatchHex } from "../utils/colors";
 import { galleryContainerVariants } from "../utils/motion";
 
 interface ShopProps {
@@ -87,6 +88,15 @@ export default function Shop({
     }
   });
 
+  const [colorFilter, setColorFilter] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("btnx_shop_filters");
+      return saved ? JSON.parse(saved).colorFilter || "" : "";
+    } catch {
+      return "";
+    }
+  });
+
   const [minPrice, setMinPrice] = useState<number>(() => {
     try {
       const saved = sessionStorage.getItem("btnx_shop_filters");
@@ -126,15 +136,16 @@ export default function Shop({
     try {
       sessionStorage.setItem(
         "btnx_shop_filters",
-        JSON.stringify({ categoryFilter, badgeFilter, minPrice, maxPrice, sortBy })
+        JSON.stringify({ categoryFilter, badgeFilter, colorFilter, minPrice, maxPrice, sortBy })
       );
     } catch {}
-  }, [categoryFilter, badgeFilter, minPrice, maxPrice, sortBy]);
+  }, [categoryFilter, badgeFilter, colorFilter, minPrice, maxPrice, sortBy]);
 
   const handleResetFilters = () => {
     setSearchQuery("");
     setCategoryFilter("All Pieces");
     setBadgeFilter("");
+    setColorFilter("");
     setAvailabilityFilter("all");
     setMinPrice(0);
     setMaxPrice(500000);
@@ -185,6 +196,12 @@ export default function Shop({
   const inStockCount = storeProducts.filter((p) => p.stock !== 0).length;
   const outOfStockCount = storeProducts.filter((p) => p.stock === 0).length;
 
+  const availableColors = Array.from(
+    new Set(
+      storeProducts.flatMap((p) => p.colors || []).map((c) => c.trim()).filter(Boolean)
+    )
+  );
+
   const filteredProducts = storeProducts.filter((product) => {
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch =
@@ -198,6 +215,12 @@ export default function Shop({
     if (availabilityFilter === "out_of_stock" && product.stock !== 0) return false;
     if (product.price < minPrice || product.price > maxPrice) return false;
     if (badgeFilter && product.badge !== badgeFilter) return false;
+    if (
+      colorFilter &&
+      !(product.colors || []).some((c) => c.trim().toLowerCase() === colorFilter.toLowerCase())
+    ) {
+      return false;
+    }
 
     return matchesCategoryName(product, categoryFilter);
   });
@@ -213,6 +236,7 @@ export default function Shop({
   const activeFilterCount =
     (categoryFilter !== "All Pieces" ? 1 : 0) +
     (badgeFilter !== "" ? 1 : 0) +
+    (colorFilter !== "" ? 1 : 0) +
     (availabilityFilter !== "all" ? 1 : 0) +
     (minPrice > 0 || maxPrice < 500000 ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0);
@@ -561,6 +585,38 @@ export default function Shop({
                     })}
                   </div>
                 </div>
+
+                {/* Color Filter */}
+                {availableColors.length > 0 && (
+                  <div className="pt-5 space-y-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/70">
+                      COLOR
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {availableColors.map((color) => {
+                        const active = colorFilter.toLowerCase() === color.toLowerCase();
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => setColorFilter(active ? "" : color)}
+                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-[10.5px] uppercase tracking-[0.06em] border transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[#F3F2EE] text-[#0B0B0C] border-[#F3F2EE] font-semibold"
+                                : "border-white/25 text-white/80 hover:border-white"
+                            }`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full border border-white/30 shrink-0"
+                              style={{ backgroundColor: getSwatchHex(color) }}
+                            />
+                            <span>{color}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Sticky Footer */}

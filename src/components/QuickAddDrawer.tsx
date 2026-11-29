@@ -4,7 +4,7 @@ import { X, ShoppingBag } from "lucide-react";
 import { Product } from "../types";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
-import { getSwatchHex } from "../utils/colors";
+import { getSwatchHex, getColorImage } from "../utils/colors";
 import GalleryImage from "./GalleryImage";
 
 interface QuickAddDrawerProps {
@@ -100,7 +100,7 @@ export default function QuickAddDrawer({
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
               <div className="aspect-[4/3] sm:aspect-square max-h-[300px] w-full bg-[#EFEBE3] rounded-2xl overflow-hidden mx-auto">
                 <GalleryImage
-                  src={activeProduct.image}
+                  src={getColorImage(activeProduct, selectedColor)}
                   fallbackSrc={LOCAL_PRODUCT_IMAGES[activeProduct.id]}
                   alt={activeProduct.name}
                   className="w-full h-full object-cover object-center"

@@ -22,7 +22,7 @@ import ShareProductModal from "./ShareProductModal";
 import ProductCard from "./ProductCard";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
-import { getSwatchHex } from "../utils/colors";
+import { getSwatchHex, getColorImage } from "../utils/colors";
 import { getDiscountPercent } from "../utils/invoice";
 import { useAuth } from "../context/AuthContext";
 import { db, handleFirestoreError, OperationType } from "../lib/firebase";
@@ -520,7 +520,14 @@ export default function ProductModal({
                       <button
                         key={color}
                         type="button"
-                        onClick={() => setSelectedColor(color)}
+                        onClick={() => {
+                          setSelectedColor(color);
+                          const colorImg = getColorImage(product, color);
+                          if (colorImg && colorImg !== product.image) {
+                            const idx = images.indexOf(colorImg);
+                            if (idx >= 0) setActiveImageIndex(idx);
+                          }
+                        }}
                         title={color}
                         aria-label={`Select color ${color}`}
                         className={`w-9 h-9 rounded-full p-0.5 transition-all cursor-pointer ${
