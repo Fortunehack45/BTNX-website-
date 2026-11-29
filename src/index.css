@@ -402,10 +402,16 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    border-radius: 0;
     transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
     transform-origin: center 42%;
     backface-visibility: hidden;
     will-change: transform;
+    transition: border-radius 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .cc-hero.is-inset .cc-hero__frame {
+    border-radius: 24px;
   }
 
   .cc-hero__media {
@@ -478,15 +484,17 @@
   /* ZTTW Scroll-Reveal Cards & Section Blocks (GPU compositor only) */
   .cc-reveal {
     opacity: 0;
-    transform: translate3d(0, 24px, 0);
+    transform: translate3d(0, 16px, 0);
     transition:
-      transform 0.62s cubic-bezier(0.16, 1, 0.3, 1) var(--cc-delay, 0ms),
-      opacity 0.52s ease-out var(--cc-delay, 0ms);
+      transform 0.48s cubic-bezier(0.16, 1, 0.3, 1) var(--cc-delay, 0ms),
+      opacity 0.4s ease-out var(--cc-delay, 0ms);
+    will-change: transform, opacity;
   }
 
   .cc-reveal.is-in {
     opacity: 1;
     transform: translate3d(0, 0, 0);
+    will-change: auto;
   }
 
   @media (max-width: 749px) {

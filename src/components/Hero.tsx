@@ -156,6 +156,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
         navRef.current.style.opacity = navOpacity.toFixed(3);
       }
 
+      heroEl.classList.toggle("is-inset", p > 0.004);
       heroEl.classList.toggle("is-covered", p >= 0.999);
     };
 
