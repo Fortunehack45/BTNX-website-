@@ -654,15 +654,15 @@ export default function Support({
         id="customer-service-chat-page"
         className="w-full max-w-[1680px] mx-auto px-0 sm:px-4 lg:px-6 flex-1 flex flex-col py-0 sm:py-3 h-dvh max-h-dvh overflow-hidden"
       >
-        <div className="w-full flex-1 flex flex-col bg-white dark:bg-[#141416] border-0 sm:border border-[#D8D5CD] dark:border-[#262629] h-full max-h-full overflow-hidden">
+        <div className="w-full flex-1 flex flex-col bg-white dark:bg-[#141417] border-0 sm:border border-[#D8D5CD] dark:border-white/12 sm:rounded-[24px] h-full max-h-full overflow-hidden shadow-sm">
           {/* Clean Single-Row Editorial Chat Header */}
-          <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-[#D8D5CD] dark:border-white/12 flex items-center justify-between gap-3 shrink-0 bg-[#F3F2EE]/75 dark:bg-[#0B0B0C]/75">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={closeChatPageToHub}
                 aria-label="Back to all threads"
-                className="h-8 px-2.5 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.14em] text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className="h-8 px-3 rounded-full border border-[#0B0B0C]/25 dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-mono text-[10px] uppercase tracking-[0.1em] text-[#0B0B0C] dark:text-[#F3F2EE] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Threads</span>
@@ -730,7 +730,7 @@ export default function Support({
                   type="button"
                   onClick={() => handleEscalateToHuman()}
                   id="escalate-human-btn"
-                  className="h-8 px-3 bg-[#0B0B0C] dark:bg-[#FFCF00] text-white dark:text-[#0B0B0C] hover:opacity-90 text-[10px] font-medium uppercase tracking-[0.14em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
+                  className="h-8 px-3.5 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] hover:opacity-90 font-display text-[10.5px] font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-opacity cursor-pointer whitespace-nowrap"
                 >
                   <Headphones className="w-3 h-3 shrink-0" />
                   <span className="sm:hidden">Human</span>
@@ -741,7 +741,7 @@ export default function Support({
                   <button
                     type="button"
                     onClick={handleSwitchBackToBot}
-                    className="h-8 px-2.5 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="h-8 px-3 rounded-full border border-[#0B0B0C]/25 dark:border-white/20 hover:border-[#0B0B0C] dark:hover:border-white font-mono text-[10px] uppercase tracking-[0.1em] text-[#62605B] dark:text-white/70 hover:text-[#0B0B0C] dark:hover:text-white inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Bot className="w-3 h-3" />
                     <span>Bot</span>
@@ -750,7 +750,7 @@ export default function Support({
                     <button
                       type="button"
                       onClick={handleMarkResolved}
-                      className="h-8 px-2.5 border border-[#0B0B0C] dark:border-[#F3F1EC] text-[10px] font-medium uppercase tracking-[0.12em] text-[#0B0B0C] dark:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="h-8 px-3 rounded-full border border-[#0B0B0C] dark:border-[#F3F2EE] font-mono text-[10px] uppercase tracking-[0.1em] text-[#0B0B0C] dark:text-[#F3F2EE] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <CheckCircle2 className="w-3 h-3" />
                       <span>Resolve</span>
@@ -1627,7 +1627,7 @@ export default function Support({
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="flex items-center border border-[#D8D5CD] dark:border-[#262629] focus-within:border-[#0B0B0C] dark:focus-within:border-[#F3F1EC] bg-[#F3F2EE] dark:bg-[#0B0B0C] transition-colors"
+              className="flex items-center rounded-full border border-[#D8D5CD] dark:border-white/16 focus-within:border-[#0B0B0C] dark:focus-within:border-white bg-[#F3F2EE] dark:bg-[#0B0B0C] p-1 transition-colors"
             >
               <input
                 type="text"
@@ -1638,12 +1638,12 @@ export default function Support({
                     ? "Message Adaobi N. (BTNX Support)..."
                     : "Send a message or type 'human'..."
                 }
-                className="flex-1 h-10 sm:h-11 px-3.5 bg-transparent text-[16px] sm:text-sm text-[#0B0B0C] dark:text-[#F3F1EC] placeholder-[#66625B] dark:placeholder-[#A7A299] outline-none min-w-0"
+                className="flex-1 h-9 sm:h-10 px-4 bg-transparent text-[16px] sm:text-sm text-[#0B0B0C] dark:text-[#F3F2EE] placeholder-[#62605B] dark:placeholder-white/45 outline-none min-w-0"
               />
               <button
                 type="submit"
                 aria-label="Send message"
-                className="h-10 sm:h-11 px-4 sm:px-6 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                className="h-9 sm:h-10 px-4 sm:px-5 rounded-full bg-[#0B0B0C] dark:bg-[#F3F2EE] text-[#F3F2EE] dark:text-[#0B0B0C] font-display text-[11px] font-bold uppercase tracking-[0.08em] inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Send</span>
@@ -1736,7 +1736,7 @@ export default function Support({
 
         {/* Optional New Thread Drawer */}
         {activePicker === "new_ticket" && (
-          <div className="p-4 sm:p-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] space-y-4">
+          <div className="p-5 sm:p-6 bg-white dark:bg-[#141417] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] space-y-4">
             <div className="flex items-center justify-between border-b border-[#D8D5CD] dark:border-[#262629] pb-2.5">
               <h2 className="font-display text-lg sm:text-xl font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
                 Start a New Support Thread
@@ -1786,7 +1786,7 @@ export default function Support({
         )}
 
         {/* Standalone Support Hub Container */}
-        <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col overflow-hidden">
+        <div className="bg-white dark:bg-[#141417] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] flex flex-col overflow-hidden">
           <div className="grid grid-cols-3 border-b border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C]">
             {(
               [

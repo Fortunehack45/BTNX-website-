@@ -685,6 +685,26 @@ export default function AdminPortal() {
     showToast("Unlocked BTNX Admin Studio.");
   };
 
+  const handleAdminLogout = async () => {
+    try {
+      localStorage.removeItem("btnx_admin_unlocked");
+    } catch {
+      // ignore
+    }
+    setStudioUnlocked(false);
+    setLoginEmail("");
+    setLoginPassword("");
+    setLoginError("");
+    if (auth.currentUser) {
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore signOut errors when clearing local session
+      }
+    }
+    showToast("Signed out of BTNX Admin Studio.");
+  };
+
   const handleAdminEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = loginEmail.trim().toLowerCase();
@@ -1509,9 +1529,9 @@ export default function AdminPortal() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-6">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#0B0B0C] dark:text-[#FFCF00] mb-3" />
-        <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#66625B] dark:text-[#A7A299]">
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] flex flex-col items-center justify-center p-6">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#0B0B0C] dark:text-[#F3F2EE] mb-3" />
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#62605B] dark:text-white/60">
           Loading BTNX Admin Studio...
         </p>
       </div>
@@ -1520,31 +1540,39 @@ export default function AdminPortal() {
 
   if (firebaseUser && currentUserRole === "support") {
     return (
-      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-7 sm:p-9 space-y-6 text-center shadow-[0_24px_60px_-15px_rgba(20,20,19,0.18)]">
-          <div className="w-12 h-12 mx-auto rounded-full bg-[#F3F2EE] dark:bg-[#201F1D] border border-[#D8D5CD] dark:border-[#262629] flex items-center justify-center text-[#0B0B0C]">
-            <Shield className="w-6 h-6" />
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-[28px] cc-glass-drawer p-7 sm:p-9 space-y-6 text-center">
+          <div className="w-12 h-12 mx-auto rounded-full bg-white/10 border border-white/16 flex items-center justify-center text-[#F3F2EE]">
+            <Shield className="w-5 h-5" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-medium">Access Restricted</h1>
-            <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-              Signed in as <strong>{firebaseUser.email}</strong> (Support Staff). Customer service specialists do not have access to the Admin Portal, inventory controls, or financial records.
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFCF00]">
+              BTNX · ACCESS RESTRICTED
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
+              SUPPORT ACCOUNT
+            </h1>
+            <p className="text-xs text-white/70 leading-relaxed">
+              Signed in as <strong className="text-[#F3F2EE]">{firebaseUser.email}</strong> (Support Staff). Customer service specialists use the Support Team Desk rather than Admin Studio.
             </p>
           </div>
           <div className="pt-2 space-y-3">
-            <a
-              href="/support-staff"
-              className="w-full h-10 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-xs font-medium uppercase tracking-[0.14em] flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Headphones className="w-4 h-4" />
-              <span>Go to Support Team Desk</span>
+            <a href="/support-staff" className="cc-btn-light w-full justify-between">
+              <span className="inline-flex items-center gap-2">
+                <Headphones className="w-4 h-4" />
+                <span>GO TO SUPPORT DESK</span>
+              </span>
+              <span className="cc-coin">
+                <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+              </span>
             </a>
             <button
               type="button"
-              onClick={() => signOut(auth)}
-              className="w-full h-10 border border-[#D8D5CD] dark:border-[#262629] text-xs font-medium uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] cursor-pointer"
+              onClick={handleAdminLogout}
+              className="w-full h-11 rounded-full border border-white/20 hover:border-white/50 font-mono text-[11px] uppercase tracking-[0.1em] text-white/75 hover:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              Sign Out
+              <LogOut className="w-3.5 h-3.5" />
+              <span>SIGN OUT</span>
             </button>
           </div>
         </div>
@@ -1554,67 +1582,46 @@ export default function AdminPortal() {
 
   if (!hasAccess) {
     return (
-      <div 
-        style={{ backgroundColor: '#111110', color: '#F3F1EC' }}
-        className="min-h-screen bg-[#111110] text-[#F3F1EC] flex flex-col items-center justify-center p-4"
-      >
-        <div 
-          style={{ backgroundColor: '#141416', color: '#F3F1EC', borderColor: '#262629' }}
-          className="w-full max-w-md bg-[#141416] border-[#262629] text-[#F3F1EC] border p-7 sm:p-9 space-y-6 shadow-2xl"
-        >
-          <div 
-            style={{ borderColor: '#262629' }}
-            className="space-y-2 text-center border-b border-[#262629] pb-5"
-          >
-            <div className="flex justify-center text-[#F3F1EC]">
-              <BrandLogo className="h-8 w-auto text-[#F3F1EC]" />
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(11,11,12,0.08),transparent_55%)] dark:bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_55%)]"
+        />
+        <div className="relative z-10 w-full max-w-md rounded-[28px] cc-glass-drawer p-7 sm:p-9 space-y-6">
+          <div className="space-y-2.5 text-center border-b border-white/12 pb-5">
+            <div className="flex justify-center text-[#F3F2EE]">
+              <BrandLogo className="h-7 w-auto text-[#F3F2EE]" />
             </div>
-            <p 
-              style={{ color: '#FFCF00' }}
-              className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#FFCF00]"
-            >
-              BTNX Store · Admin
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FFCF00]">
+              BTNX STORE · ADMIN STUDIO
             </p>
-            <h1 
-              style={{ color: '#F3F1EC' }}
-              className="font-display text-3xl font-medium text-[#F3F1EC]"
-            >
-              Admin Studio Access
+            <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
+              ADMIN SIGN IN
             </h1>
           </div>
 
           {loginError && (
-            <div 
-              style={{ backgroundColor: '#0B0B0C', borderColor: '#FFCF00', color: '#F3F1EC' }}
-              className="p-3.5 border border-[#FFCF00] bg-[#0B0B0C] text-[#F3F1EC] text-xs font-mono"
-            >
+            <div className="p-3.5 rounded-2xl border border-[#FFCF00]/60 bg-[#0B0B0C]/70 text-[#F3F2EE] text-xs font-mono">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleAdminEmailLogin} className="space-y-4">
             <div>
-              <label 
-                style={{ color: '#A7A299' }}
-                className="block text-[10px] uppercase tracking-[0.14em] text-[#A7A299] mb-1.5 font-medium"
-              >
+              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                 Admin Email or Studio ID
               </label>
               <input
                 type="text"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="e.g. btnx or admin@btnx.store"
-                style={{ backgroundColor: '#0B0B0C', borderColor: '#262629', color: '#F3F1EC' }}
-                className="w-full h-10 px-3 bg-[#0B0B0C] border-[#262629] text-[#F3F1EC] border text-xs font-mono outline-none focus:border-[#FFCF00]"
+                placeholder="e.g. bellomarvelous523@gmail.com"
+                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-[#F3F2EE] placeholder-white/40 text-xs font-mono outline-none focus:border-white/55 transition-colors"
               />
             </div>
 
             <div>
-              <label 
-                style={{ color: '#A7A299' }}
-                className="block text-[10px] uppercase tracking-[0.14em] text-[#A7A299] mb-1.5 font-medium"
-              >
+              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                 Passcode
               </label>
               <input
@@ -1622,52 +1629,48 @@ export default function AdminPortal() {
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
-                style={{ backgroundColor: '#0B0B0C', borderColor: '#262629', color: '#F3F1EC' }}
-                className="w-full h-10 px-3 bg-[#0B0B0C] border-[#262629] text-[#F3F1EC] border text-xs font-mono outline-none focus:border-[#FFCF00]"
+                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-[#F3F2EE] placeholder-white/40 text-xs font-mono outline-none focus:border-white/55 transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmittingAuth}
-              style={{ backgroundColor: '#FFCF00', color: '#111110' }}
-              className="w-full h-10 bg-[#FFCF00] text-[#111110] font-semibold text-[11px] uppercase tracking-[0.14em] cursor-pointer transition-colors hover:brightness-110"
+              className="cc-btn-light w-full justify-between"
             >
-              Sign In to Admin Studio
+              <span>{isSubmittingAuth ? "VERIFYING..." : "SIGN IN TO ADMIN STUDIO"}</span>
+              <span className="cc-coin">
+                <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+              </span>
             </button>
           </form>
 
-          <div 
-            style={{ borderColor: '#262629' }}
-            className="space-y-2.5 pt-2 border-t border-[#262629]"
-          >
-            <button
-              type="button"
-              onClick={handleUnlockStudio}
-              style={{ borderColor: '#FFCF00', color: '#FFCF00', backgroundColor: 'transparent' }}
-              className="w-full h-10 border border-[#FFCF00] text-[#FFCF00] text-[11px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer hover:bg-[#FFCF00] hover:text-[#111110]"
-            >
-              Quick Unlock Studio (Store Owner Mode)
-            </button>
-
+          <div className="space-y-2.5 pt-3 border-t border-white/12">
             <button
               type="button"
               onClick={handleGoogleAdminLogin}
-              style={{ borderColor: '#262629', color: '#F3F1EC', backgroundColor: 'transparent' }}
-              className="w-full h-10 border border-[#262629] text-[#F3F1EC] text-xs transition-colors cursor-pointer hover:border-[#F3F1EC]"
+              disabled={isSubmittingAuth}
+              className="w-full h-11 rounded-full bg-white/10 hover:bg-white/18 border border-white/18 text-[#F3F2EE] font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer"
             >
-              Continue with Google
+              CONTINUE WITH GOOGLE
+            </button>
+
+            <button
+              type="button"
+              onClick={handleUnlockStudio}
+              className="w-full h-10 rounded-full border border-[#FFCF00]/45 hover:border-[#FFCF00] text-[#FFCF00] font-mono text-[10.5px] uppercase tracking-[0.12em] transition-colors cursor-pointer"
+            >
+              QUICK UNLOCK STUDIO (LOCAL PREVIEW)
             </button>
           </div>
 
-          <div className="text-center pt-2">
+          <div className="text-center pt-1">
             <a
               href="/"
-              style={{ color: '#A7A299' }}
-              className="inline-flex items-center gap-1.5 text-xs text-[#A7A299] hover:text-[#F3F1EC] transition-colors"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-white/65 hover:text-[#F3F2EE] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Return to BTNX Storefront</span>
+              <span>RETURN TO STOREFRONT</span>
             </a>
           </div>
         </div>
@@ -1758,14 +1761,39 @@ export default function AdminPortal() {
               </span>
             </div>
 
-            <a
-              href="/"
-              className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/70 hover:text-white inline-flex items-center gap-1"
-              title="Back to Storefront"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline lg:hidden xl:inline">STORE</span>
-            </a>
+            <div className="flex items-center gap-2">
+              {!firebaseUser && (
+                <button
+                  type="button"
+                  onClick={handleGoogleAdminLogin}
+                  disabled={isSubmittingAuth}
+                  className="lg:hidden h-8 px-3 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 font-mono text-[10px] uppercase tracking-[0.08em] text-[#FFCF00] inline-flex items-center gap-1.5 cursor-pointer"
+                  title="Sign in with Google"
+                >
+                  <Shield className="w-3 h-3" />
+                  <span>{isSubmittingAuth ? "..." : "LOGIN"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="lg:hidden h-8 px-3 rounded-full border border-white/18 hover:border-white/45 font-mono text-[10px] uppercase tracking-[0.08em] text-white/80 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                title="Sign Out of Admin Studio"
+              >
+                <LogOut className="w-3 h-3" />
+                <span>LOGOUT</span>
+              </button>
+
+              <a
+                href="/"
+                className="h-8 px-3 rounded-full border border-white/15 hover:border-white/40 font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/80 hover:text-white inline-flex items-center gap-1 transition-colors"
+                title="Back to Storefront"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline lg:hidden xl:inline">STORE</span>
+              </a>
+            </div>
           </div>
 
           {/* Navigation Links */}
@@ -1836,33 +1864,44 @@ export default function AdminPortal() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-[#D8D5CD] dark:border-[#262629]">
-            <a
-              href="/support"
-              className="text-[11px] font-mono text-[#0B0B0C] dark:text-[#FFCF00] hover:underline"
-            >
-              Client Support Page →
-            </a>
+          <div className="space-y-2.5 pt-3 border-t border-white/12">
             {firebaseUser ? (
-              <button
-                type="button"
-                onClick={() => signOut(auth)}
-                className="text-[11px] text-[#66625B] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] inline-flex items-center gap-1 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
-              </button>
+              <div className="px-3 py-2 rounded-2xl bg-white/6 border border-white/10">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/50">
+                  SIGNED IN ADMIN
+                </p>
+                <p className="text-[11px] font-medium text-[#F3F2EE] truncate mt-0.5">
+                  {firebaseUser.email}
+                </p>
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={handleGoogleAdminLogin}
                 disabled={isSubmittingAuth}
-                className="text-[11px] text-white/75 hover:text-[#FFCF00] inline-flex items-center gap-1 cursor-pointer"
+                className="w-full h-9 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-[#FFCF00] font-mono text-[10.5px] uppercase tracking-[0.1em] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Shield className="w-3.5 h-3.5" />
-                <span>{isSubmittingAuth ? "Connecting..." : "Sync Google"}</span>
+                <span>{isSubmittingAuth ? "CONNECTING..." : "SIGN IN WITH GOOGLE"}</span>
               </button>
             )}
+
+            <div className="flex items-center justify-between gap-2 text-xs pt-1">
+              <a
+                href="/support"
+                className="text-[11px] font-mono text-white/75 hover:text-[#FFCF00] transition-colors"
+              >
+                Support Desk →
+              </a>
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="h-8 px-3 rounded-full border border-white/18 hover:border-white/50 text-[10.5px] font-mono uppercase tracking-[0.08em] text-white/80 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>SIGN OUT</span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>

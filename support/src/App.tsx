@@ -659,9 +659,9 @@ export default function SupportStaffPortal() {
   // Loading Screen
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-6">
-        <RefreshCw className="w-5 h-5 animate-spin text-[#0B0B0C] dark:text-[#FFCF00] mb-3" />
-        <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#66625B] dark:text-[#A7A299]">
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] flex flex-col items-center justify-center p-6">
+        <RefreshCw className="w-5 h-5 animate-spin text-[#0B0B0C] dark:text-[#F3F2EE] mb-3" />
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#62605B] dark:text-white/60">
           Verifying Support Staff Credentials...
         </p>
       </div>
@@ -671,25 +671,29 @@ export default function SupportStaffPortal() {
   // Support Staff Authentication Gate
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-7 sm:p-9 space-y-6 shadow-[0_24px_60px_-15px_rgba(20,20,19,0.18)]">
-          <div className="space-y-2 text-center border-b border-[#D8D5CD] dark:border-[#262629] pb-5">
-            <div className="flex justify-center text-[#0B0B0C] dark:text-[#F3F1EC]">
-              <BrandLogo className="h-8 w-auto" />
+      <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(11,11,12,0.08),transparent_55%)] dark:bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_55%)]"
+        />
+        <div className="relative z-10 w-full max-w-md rounded-[28px] cc-glass-drawer p-7 sm:p-9 space-y-6">
+          <div className="space-y-2.5 text-center border-b border-white/12 pb-5">
+            <div className="flex justify-center text-[#F3F2EE]">
+              <BrandLogo className="h-7 w-auto" />
             </div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#0B0B0C] dark:text-[#FFCF00]">
-              BTNX Desk · Client Care Console
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#FFCF00]">
+              BTNX DESK · CLIENT CARE CONSOLE
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-medium">
-              {authMode === "login" ? "Support Staff Sign In" : "Register Support Staff"}
+            <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
+              {authMode === "login" ? "SUPPORT SIGN IN" : "REGISTER STAFF"}
             </h1>
-            <p className="text-xs text-[#66625B] dark:text-[#A7A299] leading-relaxed">
-              Authorized access for BTNX Customer Service Specialists to triage live shopper threads, process order updates, and manage customer tickets.
+            <p className="text-xs text-white/70 leading-relaxed">
+              Authorized access for BTNX Customer Care specialists to manage live threads, order updates, and client tickets.
             </p>
           </div>
 
           {authError && (
-            <div className="p-3.5 border border-[#E5484D] bg-[#FDF2F2] dark:bg-[#2A1616] text-[#E5484D] text-xs">
+            <div className="p-3.5 rounded-2xl border border-[#E5484D]/60 bg-[#2A1616]/80 text-[#FCA5A5] text-xs font-mono">
               {authError}
             </div>
           )}
@@ -697,7 +701,7 @@ export default function SupportStaffPortal() {
           <form onSubmit={handleSupportAuth} className="space-y-4">
             {authMode === "register" && (
               <div>
-                <label className="block text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                   Full Name / Agent Alias
                 </label>
                 <input
@@ -706,13 +710,13 @@ export default function SupportStaffPortal() {
                   value={authName}
                   onChange={(e) => setAuthName(e.target.value)}
                   placeholder="e.g. Adaobi N."
-                  className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
+                  className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-xs text-[#F3F2EE] placeholder-white/40 outline-none focus:border-white/55 transition-colors"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                 Staff Email Address
               </label>
               <input
@@ -721,12 +725,12 @@ export default function SupportStaffPortal() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="support@btnx.store"
-                className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
+                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-xs font-mono text-[#F3F2EE] placeholder-white/40 outline-none focus:border-white/55 transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] uppercase tracking-[0.14em] text-[#66625B] dark:text-[#A7A299] mb-1.5">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                 Password
               </label>
               <input
@@ -735,38 +739,45 @@ export default function SupportStaffPortal() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-10 px-3 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-xs font-mono text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
+                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-xs font-mono text-[#F3F2EE] placeholder-white/40 outline-none focus:border-white/55 transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmittingAuth}
-              className="w-full h-10 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.14em] cursor-pointer hover:opacity-90 transition-opacity"
+              className="cc-btn-light w-full justify-between"
             >
-              {isSubmittingAuth
-                ? "Verifying..."
-                : authMode === "login"
-                ? "Sign In to Support Console"
-                : "Create Staff Account"}
+              <span>
+                {isSubmittingAuth
+                  ? "VERIFYING..."
+                  : authMode === "login"
+                  ? "SIGN IN TO SUPPORT DESK"
+                  : "CREATE STAFF ACCOUNT"}
+              </span>
+              <span className="cc-coin">
+                <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+              </span>
             </button>
           </form>
 
-          <div className="pt-2 border-t border-[#D8D5CD] dark:border-[#262629] flex items-center justify-between text-xs">
+          <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
             <button
               type="button"
               onClick={() => {
                 setAuthMode(authMode === "login" ? "register" : "login");
                 setAuthError("");
               }}
-              className="text-[#0B0B0C] dark:text-[#FFCF00] underline cursor-pointer text-[11px]"
+              className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#FFCF00] hover:underline cursor-pointer"
             >
-              {authMode === "login"
-                ? "New support specialist? Register here"
-                : "Already registered? Sign in"}
+              {authMode === "login" ? "Register Staff →" : "Sign In Instead"}
             </button>
-            <a href="/" className="text-[#66625B] dark:text-[#A7A299] hover:underline text-[11px]">
-              Back to Storefront
+            <a
+              href="/"
+              className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-white/65 hover:text-[#F3F2EE] inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>STOREFRONT</span>
             </a>
           </div>
         </div>
@@ -776,61 +787,59 @@ export default function SupportStaffPortal() {
 
   // Main Support Staff Desk Console
   return (
-    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#111110] text-[#0B0B0C] dark:text-[#F3F1EC] font-sans antialiased flex flex-col">
+    <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] font-sans antialiased flex flex-col">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="fixed top-4 right-4 z-50 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] px-4 py-2 text-xs font-mono rounded shadow-lg animate-fade-in">
-          {toastMsg}
+        <div className="fixed bottom-5 right-5 z-50 cc-glass-drawer px-4 py-3 rounded-2xl text-xs font-mono flex items-center gap-2">
+          <Check className="w-4 h-4 text-[#FFCF00]" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Top Staff Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white dark:bg-[#141416] border-b border-[#D8D5CD] dark:border-[#262629] px-4 lg:px-6 h-14 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <a href="/" className="hover:opacity-75 transition-opacity" title="Storefront">
-            <BrandLogo className="h-6 w-auto" />
-          </a>
-          <span className="h-4 w-[1px] bg-[#D8D5CD] dark:bg-[#262629]" />
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em]">
-            <Headphones className="w-4 h-4 text-[#0B0B0C] dark:text-[#FFCF00]" />
-            <span className="font-semibold">Support Team Desk</span>
-            <span className="px-2 py-0.5 text-[9px] font-mono tracking-wider bg-[#F4EFE6] dark:bg-[#2A241A] text-[#0B0B0C] dark:text-[#FFCF00] rounded-xs font-normal">
-              Staff Portal
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-xs">
-            <span className="text-[#66625B] dark:text-[#A7A299] text-[11px]">Specialist:</span>
-            <span className="font-mono text-xs font-medium bg-[#F3F2EE] dark:bg-[#0B0B0C] px-2 py-1 border border-[#D8D5CD] dark:border-[#262629]">
-              {agentName} {userRole ? `(${userRole.toUpperCase()})` : ""}
-            </span>
+      {/* Floating Frosted-Glass Capsule Staff Header (Matches Main Site Header) */}
+      <div className="sticky top-0 z-40 w-full px-2.5 sm:px-4 lg:px-6 pt-2.5 sm:pt-3 pb-1">
+        <header className="w-full max-w-[1720px] mx-auto h-14 sm:h-[60px] rounded-full cc-capsule-dark px-3.5 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <a href="/" className="text-[#F3F2EE] hover:opacity-80 transition-opacity shrink-0" title="Storefront">
+              <BrandLogo className="h-6 w-auto" />
+            </a>
+            <span className="h-4 w-[1px] bg-white/18 shrink-0" />
+            <div className="flex items-center gap-2 min-w-0">
+              <Headphones className="w-4 h-4 text-[#FFCF00] shrink-0" />
+              <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[-0.02em] truncate">
+                SUPPORT DESK
+              </span>
+              <span className="hidden md:inline-flex px-2.5 py-0.5 rounded-full bg-white/10 font-mono text-[9.5px] uppercase tracking-[0.1em] text-[#FFCF00]">
+                {agentName} {userRole ? `· ${userRole.toUpperCase()}` : ""}
+              </span>
+            </div>
           </div>
 
-          <a
-            href="/"
-            className="h-8 px-3 border border-[#D8D5CD] dark:border-[#262629] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Storefront</span>
-          </a>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="/"
+              className="h-8 sm:h-9 px-3.5 rounded-full border border-white/18 hover:border-white/45 font-mono text-[10.5px] uppercase tracking-[0.08em] text-white/85 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">STORE</span>
+            </a>
 
-          <button
-            type="button"
-            onClick={() => signOut(auth)}
-            className="h-8 px-3 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-[11px] font-medium uppercase tracking-[0.12em] inline-flex items-center gap-1.5 transition-opacity whitespace-nowrap cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => signOut(auth)}
+              className="h-8 sm:h-9 px-3.5 rounded-full bg-[#F3F2EE] text-[#0B0B0C] hover:opacity-90 font-mono text-[10.5px] font-bold uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-opacity whitespace-nowrap cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>SIGN OUT</span>
+            </button>
+          </div>
+        </header>
+      </div>
 
       {/* Main Workspace: 3-Column Support Console */}
       <div className="flex-1 max-w-[1720px] w-full mx-auto p-3 sm:p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* COLUMN 1: TICKET QUEUE & ORDERS EXPLORER (4 Cols) */}
-        <div className="lg:col-span-4 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
+        <div className="lg:col-span-4 bg-white dark:bg-[#141417] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] flex flex-col h-[calc(100vh-108px)] overflow-hidden">
           {/* View Mode Switcher: Inquiries vs All Orders */}
           <div className="grid grid-cols-2 border-b border-[#D8D5CD] dark:border-[#262629] bg-[#F3F2EE] dark:bg-[#0B0B0C]">
             <button
@@ -1139,7 +1148,7 @@ export default function SupportStaffPortal() {
         </div>
 
         {/* COLUMN 2: LIVE CHAT & CONVERSATION THREAD (5 Cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex flex-col h-[calc(100vh-100px)] overflow-hidden">
+        <div className="lg:col-span-5 bg-white dark:bg-[#141417] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] flex flex-col h-[calc(100vh-108px)] overflow-hidden">
           {selectedTicket ? (
             <>
               {/* Active Ticket Header */}
@@ -1413,7 +1422,7 @@ export default function SupportStaffPortal() {
         </div>
 
         {/* COLUMN 3: CUSTOMER & ORDER DOSSIER (3 Cols) */}
-        <div className="lg:col-span-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] p-4 h-[calc(100vh-100px)] overflow-y-auto space-y-5">
+        <div className="lg:col-span-3 bg-white dark:bg-[#141417] border border-[#D8D5CD] dark:border-white/12 rounded-[20px] p-4 h-[calc(100vh-108px)] overflow-y-auto space-y-5">
           {selectedTicket ? (
             <>
               {/* Client Profile Card */}
