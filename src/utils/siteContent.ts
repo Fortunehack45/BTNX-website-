@@ -161,7 +161,7 @@ function cacheSiteContent(content: StorefrontSiteContent): void {
 
 const SITE_CONTENT_API_ENDPOINTS = [
   "/api/site-content",
-  "https://btnx-website-mcp.vercel.app/api/site-content",
+  "https://mcp.btnx.store/api/site-content",
 ];
 
 export function subscribeSiteContent(

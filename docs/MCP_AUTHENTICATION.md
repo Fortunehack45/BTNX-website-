@@ -5,7 +5,7 @@
 The BTNX Remote MCP Server exposes tools, resources, and luxury visual UI cards to external AI clients such as **Claude AI** (Anthropic), **ChatGPT** (OpenAI), and **Cursor IDE**.
 
 ### Server Locations
-- **Remote Production Server:** `https://btnx-website-mcp.vercel.app/mcp`
+- **Remote Production Server:** `https://mcp.btnx.store/mcp`
 - **Local Development Server:** `http://localhost:4000/sse` (Dashboard: `http://localhost:4000/mcp`)
 
 ### Protocol Endpoints
@@ -31,8 +31,8 @@ The BTNX Remote MCP Server exposes tools, resources, and luxury visual UI cards 
 - **Resolution:** Added explicit `GET`, `HEAD`, and `OPTIONS` handlers on `/mcp` returning HTTP 200 with standard discovery headers:
   ```http
   HTTP/1.1 200 OK
-  Link: <https://btnx-website-mcp.vercel.app/.well-known/oauth-protected-resource>; rel="oauth-protected-resource"
-  WWW-Authenticate: Bearer resource_metadata="https://btnx-website-mcp.vercel.app/.well-known/oauth-protected-resource"
+  Link: <https://mcp.btnx.store/.well-known/oauth-protected-resource>; rel="oauth-protected-resource"
+  WWW-Authenticate: Bearer resource_metadata="https://mcp.btnx.store/.well-known/oauth-protected-resource"
   Content-Type: application/json
   ```
 
@@ -51,7 +51,7 @@ The BTNX Remote MCP Server exposes tools, resources, and luxury visual UI cards 
 - Ideal for Claude Custom Connectors and Cursor:
 - Generate token on the BTNX user dashboard (`btnx_pat_[hex]`).
 - Configure Custom Connector in Claude:
-  - **Server URL:** `https://btnx-website-mcp.vercel.app/mcp`
+  - **Server URL:** `https://mcp.btnx.store/mcp`
   - **Authentication:** `Bearer token`
   - **Value:** `Bearer btnx_pat_...`
 

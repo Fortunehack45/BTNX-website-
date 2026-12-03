@@ -69,7 +69,7 @@ export function getPublicStoreOrigin(): string {
   }
   return (
     (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PUBLIC_URL) ||
-    "https://btnx-website-k3he.vercel.app"
+    "https://btnx.store"
   );
 }
 

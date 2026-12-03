@@ -7,4 +7,4 @@ Disallow: /bag
 Disallow: /saved
 Disallow: /notifications
 
-Sitemap: /sitemap.xml
+Sitemap: https://btnx.store/sitemap.xml

@@ -62,10 +62,10 @@ function resolveSafeTemplateImageUrl(product: any, storeOrigin: string): string 
 }
 
 // 1. PRODUCT CARD RENDERER
-export function renderProductCardHtml(product: any, storeOrigin = "https://btnx-website-mcp.vercel.app"): string {
+export function renderProductCardHtml(product: any, storeOrigin = "https://mcp.btnx.store"): string {
   const p = product || { id: "not-found", name: "Product Not Found", price: 0, category: "Atelier" };
   const imgUrl = resolveSafeTemplateImageUrl(p, storeOrigin);
-  const checkoutUrl = `https://btnx-website-k3he.vercel.app/?product=${encodeURIComponent(p.id)}`;
+  const checkoutUrl = `https://btnx.store/?product=${encodeURIComponent(p.id)}`;
 
   return `<!DOCTYPE html>
 <html lang="en">

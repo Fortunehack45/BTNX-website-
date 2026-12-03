@@ -117,13 +117,13 @@ export async function processWhatsAppMessage(payload: WhatsAppMessagePayload): P
     return {
       replyText:
         "BTNX Automated WhatsApp Bot is temporarily paused for development. For direct orders and payment assistance, please message our WhatsApp Concierge at +234 902 006 0736.",
-      suggestedActions: ["Visit https://btnx-website-k3he.vercel.app"],
+      suggestedActions: ["Visit https://btnx.store"],
     };
   }
   const customerPhone = cleanPhoneNumber(payload.from);
   const rawText = payload.text.trim();
   const lowerText = rawText.toLowerCase();
-  const host = payload.reqOrigin || process.env.API_BASE_URL || "https://website-k3he.vercel.app";
+  const host = payload.reqOrigin || process.env.API_BASE_URL || "https://btnx.store";
 
   let session = customerSessions.get(customerPhone);
   if (!session) {

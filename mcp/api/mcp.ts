@@ -412,7 +412,7 @@ async function resolveProductInlineImageAsync(product: any, host: string): Promi
 function renderProductCardHtml(product: any, host: string, preloadedInlineImg?: string): string {
   const { publicImageUrl, inlineImageSrc } = resolveProductMediaSync(product, host);
   const cardImgSrc = preloadedInlineImg || inlineImageSrc;
-  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
   const productShareLink = `${storefrontOrigin}/product/${encodeURIComponent(product.id)}`;
   const storefrontUrl = `${storefrontOrigin}/?product=${encodeURIComponent(product.id)}`;
   const waText = [
@@ -884,7 +884,7 @@ function renderTrackingStepperHtml(order: any, _host: string): string {
 }
 
 function renderBagCardHtml(bagData: any, host: string, preloadedItemImages?: Record<number, string>): string {
-  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+  const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
   const items = Array.isArray(bagData?.items) ? bagData.items : [];
   const totalQty = items.reduce((s: number, i: any) => s + (Number(i.quantity) || 1), 0);
   const subtotal = Number(bagData?.subtotal || 0);
@@ -1110,7 +1110,7 @@ function renderAccessDeniedHtml(type: string, id: string): string {
     <div class="logo-wrap">${BTNX_LOGO_SVG}</div>
     <h1>PRIVATE ACCOUNT RECORD</h1>
     <p>Viewing this ${escapeHtml(type)} (#${escapeHtml(id)}) requires an active verified BTNX session or signed authorization link.</p>
-    <a href="https://btnx-website-k3he.vercel.app">Return to BTNX Store &rarr;</a>
+    <a href="https://btnx.store">Return to BTNX Store &rarr;</a>
   </div>
 </body>
 </html>`;
@@ -2147,7 +2147,7 @@ function resolveShouldRenderCard(
 }
 
 // 6. Tool Execution Handler
-async function executeTool(name: string, args: any, sessionId: string, reqUser: any | null, reqHost = "https://btnx-website-mcp.vercel.app") {
+async function executeTool(name: string, args: any, sessionId: string, reqUser: any | null, reqHost = "https://mcp.btnx.store") {
 
   switch (name) {
     case "btnx_set_display_preference": {
@@ -2843,7 +2843,7 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
       const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
       const size = args?.size || "M";
       const chosenColor = args?.color || "Standard";
-      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
       const productShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(prod.id)}`;
 
       const waOrderLines = [
@@ -3111,7 +3111,7 @@ ${tableRows}
         });
       }
 
-      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
       const catalogTable = products.map((p: any) => {
         const media = resolveProductMediaSync(p, reqHost);
         const shareLink = `${storefrontOrigin}/product/${encodeURIComponent(p.id)}`;
@@ -3172,7 +3172,7 @@ ${catalogTable}
       const inlineImg = await resolveProductInlineImageAsync(product, reqHost);
       const media = resolveProductMediaSync(product, reqHost);
       const cardHtml = renderProductCardHtml(product, reqHost, inlineImg);
-      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
       const productShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(product.id)}`;
 
       const displayMarkdown = `### 🧥 ${product.name.toUpperCase()} (\`${product.id}\`)
@@ -3741,7 +3741,7 @@ ${product.description || "Heavyweight streetwear silhouette engineered by BTNX."
       const bagHtml = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
       const { token: sigBag, expiresAt: expBag } = generateSignedResourceToken("bag", bagView.cartId);
       const liveBagUrl = `${reqHost}/render/bag/${encodeURIComponent(bagView.cartId)}?sig=${sigBag}&exp=${expBag}`;
-      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
 
       const itemLines = bagView.items.length === 0
         ? "_Your BTNX Shopping Bag is currently empty._"
@@ -4032,7 +4032,7 @@ ${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatN
 
       const randomRef = "BX-" + Math.floor(100000 + Math.random() * 900000);
       const dateStr = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+      const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
 
       const waItemLines = bagView.items
         .map(
@@ -4354,10 +4354,10 @@ const HTML_DASHBOARD = `<!DOCTYPE html>
     </div>
 
     <div class="section-title">MCP Connection URL</div>
-    <div class="endpoint-box">https://btnx-website-mcp.vercel.app/mcp</div>
+    <div class="endpoint-box">https://mcp.btnx.store/mcp</div>
 
     <div class="section-title">OAuth 2.0 Discovery Endpoint</div>
-    <div class="endpoint-box">https://btnx-website-mcp.vercel.app/.well-known/oauth-authorization-server</div>
+    <div class="endpoint-box">https://mcp.btnx.store/.well-known/oauth-authorization-server</div>
 
     <div class="section-title">Available Database-Driven Tools</div>
     <div class="tool-list">
@@ -4407,7 +4407,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
 
   try {
     const url = req.url || "/";
-  const reqHost = `https://${req.headers["host"] || "btnx-website-mcp.vercel.app"}`;
+  const reqHost = `https://${req.headers["host"] || "mcp.btnx.store"}`;
 
   // Parse Body for POST Requests early
   let body = req.body;
@@ -5436,7 +5436,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       return;
     }
     const absoluteImageUrl = `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`;
-    const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx-website-k3he.vercel.app";
+    const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
     const pageUrl = `${storefrontOrigin}/?product=${encodeURIComponent(prod.id)}`;
     const canonicalShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(prod.id)}`;
     const title = `${prod.name} — BTNX Store`;

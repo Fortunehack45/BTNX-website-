@@ -112,7 +112,7 @@ export default function UserProfileModal({
       const idToken = await currentUser.getIdToken();
       const endpoints = [
         "/api/user/mcp-token/list",
-        "https://btnx-website-mcp.vercel.app/api/user/mcp-token/list",
+        "https://mcp.btnx.store/api/user/mcp-token/list",
       ];
       for (const endpoint of endpoints) {
         try {
@@ -188,7 +188,7 @@ export default function UserProfileModal({
       const idToken = await currentUser.getIdToken(true);
       const endpoints = [
         "/api/user/mcp-token/create",
-        "https://btnx-website-mcp.vercel.app/api/user/mcp-token/create",
+        "https://mcp.btnx.store/api/user/mcp-token/create",
       ];
 
       let tokenData: any = null;
@@ -345,7 +345,7 @@ export default function UserProfileModal({
       const idToken = await currentUser.getIdToken();
       const endpoints = [
         "/api/user/mcp-token/revoke",
-        "https://btnx-website-mcp.vercel.app/api/user/mcp-token/revoke",
+        "https://mcp.btnx.store/api/user/mcp-token/revoke",
       ];
       let revokedOnServer = false;
       for (const endpoint of endpoints) {
@@ -436,7 +436,7 @@ export default function UserProfileModal({
         const idToken = await currentUser.getIdToken(true);
         const endpoints = [
           "/api/user/profile",
-          "https://btnx-website-mcp.vercel.app/api/user/profile",
+          "https://mcp.btnx.store/api/user/profile",
         ];
         for (const ep of endpoints) {
           try {
@@ -842,12 +842,12 @@ export default function UserProfileModal({
                         2. SERVER URL (REMOTE MCP)
                       </span>
                       <p className="font-mono text-xs font-bold truncate">
-                        https://btnx-website-mcp.vercel.app/mcp
+                        https://mcp.btnx.store/mcp
                       </p>
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard.writeText("https://btnx-website-mcp.vercel.app/mcp");
+                          navigator.clipboard.writeText("https://mcp.btnx.store/mcp");
                           onAddToast("Copied MCP URL!", "info");
                         }}
                         className="text-[10px] font-mono uppercase underline underline-offset-4 cursor-pointer"

@@ -46,7 +46,7 @@ const BASE_STYLES = `
   }
 `;
 
-export function renderProductCardHtml(product: any, storeOrigin = "https://btnx-website-k3he.vercel.app"): string {
+export function renderProductCardHtml(product: any, storeOrigin = "https://btnx.store"): string {
   const p = product;
   const imgUrl = p.image?.startsWith("http") ? p.image : `${storeOrigin}/${p.image?.replace(/^\//, "")}`;
   const checkoutUrl = `${storeOrigin}/product/${encodeURIComponent(p.id)}`;
@@ -315,7 +315,7 @@ export function renderAccessDeniedHtml(reason = "Access to this private BTNX rec
     <div class="logo-ink" style="height: 24px; color: #0B0B0C; margin-bottom: 18px;">${BTNX_LOGO_SVG}</div>
     <h1 class="zttw-display" style="font-size: 22px; margin-bottom: 10px;">ACCESS RESTRICTED</h1>
     <p style="font-size: 13px; opacity: 0.72; line-height: 1.55; margin-bottom: 24px;">${escapeHtml(reason)}</p>
-    <a href="https://btnx-website-k3he.vercel.app" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
+    <a href="https://btnx.store" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
   </div>
 </body>
 </html>`;
@@ -335,7 +335,7 @@ export function renderNotFoundHtml(resourceType = "Record", id = ""): string {
     <div class="logo-ink" style="height: 24px; color: #0B0B0C; margin-bottom: 18px;">${BTNX_LOGO_SVG}</div>
     <h1 class="zttw-display" style="font-size: 22px; margin-bottom: 10px;">${escapeHtml(resourceType)} NOT FOUND</h1>
     <p style="font-size: 13px; opacity: 0.72; line-height: 1.55; margin-bottom: 24px;">No verified record exists with reference <span class="font-mono">${escapeHtml(id)}</span>.</p>
-    <a href="https://btnx-website-k3he.vercel.app" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
+    <a href="https://btnx.store" class="btnx-dark" style="display:inline-block;padding:12px 24px;text-decoration:none;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">RETURN TO BTNX STORE</a>
   </div>
 </body>
 </html>`;

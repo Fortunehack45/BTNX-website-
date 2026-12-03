@@ -45,59 +45,59 @@
     },
     {
       "source": "/product/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/product/:path*"
+      "destination": "https://mcp.btnx.store/product/:path*"
     },
     {
       "source": "/p/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/p/:path*"
+      "destination": "https://mcp.btnx.store/p/:path*"
     },
     {
       "source": "/share/product/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/share/product/:path*"
+      "destination": "https://mcp.btnx.store/share/product/:path*"
     },
     {
       "source": "/share/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/share/:path*"
+      "destination": "https://mcp.btnx.store/share/:path*"
     },
     {
       "source": "/og/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/og/:path*"
+      "destination": "https://mcp.btnx.store/og/:path*"
     },
     {
       "source": "/api/user/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/api/user/:path*"
+      "destination": "https://mcp.btnx.store/api/user/:path*"
     },
     {
       "source": "/api/health",
-      "destination": "https://btnx-website-mcp.vercel.app/api/health"
+      "destination": "https://mcp.btnx.store/api/health"
     },
     {
       "source": "/api/oauth/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/oauth/:path*"
+      "destination": "https://mcp.btnx.store/oauth/:path*"
     },
     {
       "source": "/oauth/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/oauth/:path*"
+      "destination": "https://mcp.btnx.store/oauth/:path*"
     },
     {
       "source": "/.well-known/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/.well-known/:path*"
+      "destination": "https://mcp.btnx.store/.well-known/:path*"
     },
     {
       "source": "/mcp",
-      "destination": "https://btnx-website-mcp.vercel.app/mcp"
+      "destination": "https://mcp.btnx.store/mcp"
     },
     {
       "source": "/mcp/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/mcp/:path*"
+      "destination": "https://mcp.btnx.store/mcp/:path*"
     },
     {
       "source": "/render/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/render/:path*"
+      "destination": "https://mcp.btnx.store/render/:path*"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://btnx-website-mcp.vercel.app/api/:path*"
+      "destination": "https://mcp.btnx.store/api/:path*"
     },
     {
       "source": "/(.*)",

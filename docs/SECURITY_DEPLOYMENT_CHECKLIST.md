@@ -58,12 +58,12 @@ The following legacy credentials were historically present in commits and must b
 
 - [ ] **3. Test Claude Connector:**
   - In Claude AI: Settings -> Add Custom Connector.
-  - URL: `https://btnx-website-mcp.vercel.app/mcp`
+  - URL: `https://mcp.btnx.store/mcp`
   - Ensure status shows green/connected with no 405 error.
 
 - [ ] **4. Test ChatGPT OAuth Discovery:**
   - In ChatGPT: Explore GPTs / Custom Actions.
-  - URL: `https://btnx-website-mcp.vercel.app/mcp`
+  - URL: `https://mcp.btnx.store/mcp`
   - Ensure OAuth discovery completes without "Couldn't discover OAuth settings".
 
 - [ ] **5. Run Automated Security Suite:**

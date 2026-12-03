@@ -37,7 +37,7 @@ export default function ShareProductModal({
       ? window.location.origin
       : "http://localhost:3000"
     : (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PUBLIC_URL) ||
-      (typeof window !== "undefined" ? window.location.origin : "https://btnx-website-k3he.vercel.app");
+      (typeof window !== "undefined" ? window.location.origin : "https://btnx.store");
 
   const shareUrl = activeProduct
     ? `${shareBaseUrl}/product/${encodeURIComponent(activeProduct.id)}`

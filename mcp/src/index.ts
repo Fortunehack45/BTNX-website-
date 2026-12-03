@@ -33,7 +33,7 @@ const server = new Server(
   }
 );
 
-const BASE_URL = process.env.BTNX_APP_URL || "https://btnx-website-k3he.vercel.app";
+const BASE_URL = process.env.BTNX_APP_URL || "https://btnx.store";
 
 // Register Tools List
 server.setRequestHandler(ListToolsRequestSchema, async () => {

@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const DEFAULT_PUBLIC_ORIGIN =
-  'https://ais-pre-kjkltssvs2fz6l45o4su2z-18937950727.europe-west2.run.app';
+  'https://btnx.store';
 
 function resolveDeploymentOrigin(): string {
   const raw =
