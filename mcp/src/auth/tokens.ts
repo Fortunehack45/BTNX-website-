@@ -86,7 +86,7 @@ export function generateSignedResourceToken(
   options?: SignedResourceOptions | number,
   fallbackSecret?: string
 ): { token: string; expiresAt: number; sig: string; exp: number } {
-  let ttlSeconds = 86400;
+  let ttlSeconds = 604800;
   let customSecret = fallbackSecret;
   let purpose = "access";
 

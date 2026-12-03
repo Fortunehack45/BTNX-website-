@@ -1580,6 +1580,330 @@ const MCP_TOOLS = [
   }
 ];
 
+// 4B. Official MCP Apps (SEP-1865 / io.modelcontextprotocol/ui) Inline Card Embedding
+const BTNX_MCP_APP_URI = "ui://btnx/card-viewer.html";
+const BTNX_MCP_APP_MIME = "text/html;profile=mcp-app";
+const BTNX_MCP_APP_META = {
+  ui: {
+    prefersBorder: true,
+    domain: "https://mcp.btnx.store",
+    csp: {
+      resourceDomains: [
+        "https://mcp.btnx.store",
+        "https://btnx.store",
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://images.unsplash.com",
+        "https://firebasestorage.googleapis.com",
+        "https://storage.googleapis.com",
+      ],
+      connectDomains: ["https://mcp.btnx.store", "https://btnx.store"],
+    },
+  },
+};
+
+const CARD_UI_TOOL_NAMES = new Set([
+  "btnx_list_my_orders",
+  "btnx_get_invoice",
+  "btnx_track_parcel",
+  "btnx_track_order",
+  "btnx_get_product_details",
+  "btnx_create_customer_order",
+  "btnx_create_order",
+  "btnx_render_ui_widget",
+  "btnx_get_cart",
+  "btnx_add_to_cart",
+  "btnx_update_cart",
+  "btnx_clear_cart",
+  "btnx_checkout_cart",
+]);
+
+function getMcpToolsWithUiMeta() {
+  return MCP_TOOLS.map((tool: any) =>
+    CARD_UI_TOOL_NAMES.has(tool.name)
+      ? {
+          ...tool,
+          _meta: {
+            ui: { resourceUri: BTNX_MCP_APP_URI },
+            "ui/resourceUri": BTNX_MCP_APP_URI,
+          },
+        }
+      : tool
+  );
+}
+
+function renderMcpAppCardViewerHtml(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTNX Luxury Card</title>
+  <style id="btnx-mcp-app-base">
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      min-height: 0 !important;
+      height: auto !important;
+      background: transparent !important;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #btnx-app-root {
+      width: 100%;
+      padding: 4px 0;
+      display: flex;
+      justify-content: center;
+    }
+    #btnx-app-root > * {
+      max-width: 100%;
+    }
+    .btnx-skeleton {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 20px;
+      padding: 20px;
+      background: #141416;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #F3F2EE;
+    }
+    .btnx-skel-bar {
+      height: 12px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.1);
+      margin-bottom: 10px;
+      animation: btnxPulse 1.4s ease-in-out infinite;
+    }
+    .btnx-skel-bar.short { width: 42%; }
+    .btnx-skel-bar.mid { width: 72%; }
+    .btnx-skel-bar.tall { height: 76px; border-radius: 14px; }
+    @keyframes btnxPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
+    .btnx-notice-card {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 16px;
+      padding: 16px 18px;
+      background: #141416;
+      border: 1px solid rgba(255,207,0,0.3);
+      color: #F3F2EE;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .btnx-notice-eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #FFCF00;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="btnx-app-root">
+    <div class="btnx-skeleton">
+      <div class="btnx-skel-bar short"></div>
+      <div class="btnx-skel-bar tall"></div>
+      <div class="btnx-skel-bar mid"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var root = document.getElementById("btnx-app-root");
+      var rpcId = 1;
+      var initRpcId = null;
+
+      function postToHost(msg) {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(msg, "*");
+          }
+        } catch (e) {}
+      }
+
+      function notifySize() {
+        try {
+          var rect = root.getBoundingClientRect();
+          var h = Math.max(60, Math.ceil(Math.max(rect.height, document.body.scrollHeight, root.scrollHeight) + 8));
+          var w = Math.ceil(Math.max(rect.width, document.documentElement.clientWidth || 540));
+          postToHost({
+            jsonrpc: "2.0",
+            method: "ui/notifications/size-changed",
+            params: { width: w, height: h }
+          });
+        } catch (e) {}
+      }
+
+      if (typeof ResizeObserver !== "undefined") {
+        try {
+          var ro = new ResizeObserver(function () { notifySize(); });
+          ro.observe(root);
+        } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function extractPayload(params) {
+        if (!params) return null;
+        if (params.structuredContent && typeof params.structuredContent === "object") {
+          return params.structuredContent;
+        }
+        var content = params.content;
+        if (Array.isArray(content)) {
+          for (var i = 0; i < content.length; i++) {
+            var item = content[i];
+            if (item && item.type === "text" && typeof item.text === "string") {
+              try {
+                var parsed = JSON.parse(item.text);
+                if (parsed && typeof parsed === "object") return parsed;
+              } catch (e) {}
+            }
+          }
+        }
+        if (typeof params === "object" && (params.htmlSnippet || params.displayMarkdown || params.message)) {
+          return params;
+        }
+        return null;
+      }
+
+      function renderCardHtml(htmlString) {
+        var oldStyles = document.querySelectorAll("style[data-btnx-dynamic], link[data-btnx-dynamic]");
+        for (var i = 0; i < oldStyles.length; i++) oldStyles[i].remove();
+
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(htmlString, "text/html");
+
+        var headNodes = doc.head ? doc.head.querySelectorAll("style, link[rel='stylesheet']") : [];
+        for (var j = 0; j < headNodes.length; j++) {
+          var clone = document.importNode(headNodes[j], true);
+          clone.setAttribute("data-btnx-dynamic", "1");
+          document.head.appendChild(clone);
+        }
+
+        // Neutralize full-viewport centering rules from standalone pages so inline card fits cleanly
+        var overrideStyle = document.createElement("style");
+        overrideStyle.setAttribute("data-btnx-dynamic", "1");
+        overrideStyle.textContent = "html, body { margin: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; display: block !important; background: transparent !important; }";
+        document.head.appendChild(overrideStyle);
+
+        root.innerHTML = "";
+        if (doc.body) {
+          var children = Array.prototype.slice.call(doc.body.childNodes);
+          for (var k = 0; k < children.length; k++) {
+            var node = children[k];
+            if (node.nodeName === "SCRIPT") continue;
+            root.appendChild(document.importNode(node, true));
+          }
+        }
+
+        // Route external links through MCP Apps ui/open-link so links work inside sandboxed chat iframes
+        var anchors = root.querySelectorAll("a[href]");
+        for (var a = 0; a < anchors.length; a++) {
+          (function (el) {
+            var href = el.getAttribute("href");
+            if (href && /^https?:\\/\\//i.test(href)) {
+              el.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                postToHost({
+                  jsonrpc: "2.0",
+                  id: ++rpcId,
+                  method: "ui/open-link",
+                  params: { url: href }
+                });
+              });
+            }
+          })(anchors[a]);
+        }
+
+        var imgs = root.querySelectorAll("img");
+        for (var m = 0; m < imgs.length; m++) {
+          imgs[m].addEventListener("load", notifySize);
+          imgs[m].addEventListener("error", notifySize);
+        }
+
+        setTimeout(notifySize, 30);
+        setTimeout(notifySize, 250);
+        setTimeout(notifySize, 700);
+      }
+
+      function renderPayload(payload) {
+        if (!payload) return;
+        if (payload.htmlSnippet && typeof payload.htmlSnippet === "string") {
+          renderCardHtml(payload.htmlSnippet);
+          return;
+        }
+        var title = payload.requiresAuth
+          ? "BTNX SIGN IN REQUIRED"
+          : payload.error
+          ? "BTNX NOTICE"
+          : "BTNX STORE";
+        var bodyText = payload.message || payload.error || "Details displayed in chat above.";
+        root.innerHTML =
+          '<div class="btnx-notice-card">' +
+          '<div class="btnx-notice-eyebrow">' + escapeHtml(title) + "</div>" +
+          "<div>" + escapeHtml(bodyText) + "</div>" +
+          "</div>";
+        setTimeout(notifySize, 30);
+      }
+
+      window.addEventListener("message", function (event) {
+        var msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+        // Reply to host ping
+        if (msg.method === "ping" && msg.id !== undefined) {
+          postToHost({ jsonrpc: "2.0", id: msg.id, result: {} });
+          return;
+        }
+
+        // Complete ui/initialize handshake
+        if (msg.id !== undefined && msg.id === initRpcId && msg.result) {
+          postToHost({
+            jsonrpc: "2.0",
+            method: "ui/notifications/initialized",
+            params: {}
+          });
+          notifySize();
+          return;
+        }
+
+        // Receive tool result inline
+        if (msg.method === "ui/notifications/tool-result") {
+          var payload = extractPayload(msg.params);
+          if (payload) renderPayload(payload);
+          return;
+        }
+      });
+
+      // Initiate official MCP Apps handshake immediately on mount
+      initRpcId = ++rpcId;
+      postToHost({
+        jsonrpc: "2.0",
+        id: initRpcId,
+        method: "ui/initialize",
+        params: {
+          protocolVersion: "2026-01-26",
+          appInfo: { name: "BTNX Luxury Card Viewer", version: "1.0.0" },
+          appCapabilities: {}
+        }
+      });
+      setTimeout(notifySize, 60);
+    })();
+  </script>
+</body>
+</html>`;
+}
+
 // 5. Complete Store Catalog Baseline & Safe Firestore Query Helpers
 const STORE_BASELINE_PRODUCTS: any[] = [
   {
@@ -5690,8 +6014,8 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       const initUser = await resolveSessionUser(req, explicitToken);
       let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
 
-MANDATORY DEFAULT UI CARD RULE:
-Whenever a user asks about their order invoice, order receipt, order history, what is in their shopping bag/cart, parcel tracking, or garment details, ALWAYS render the returned 'htmlSnippet' verbatim as an interactive HTML Artifact / visual BTNX Luxury Card by default in your response WITHOUT asking permission first ("want me to render this as a card?"). ONLY skip rendering the visual card and use plain text if the user explicitly states they do not want the card or only want plain text (pass plainTextOnly: true in that case).`;
+INLINE VISUAL CARDS (MCP APPS — AUTOMATIC BY DEFAULT):
+BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.`;
       if (initUser) {
         initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }
@@ -5710,10 +6034,15 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
             resources: { subscribe: false, listChanged: false },
             prompts: { listChanged: false },
             logging: {},
+            extensions: {
+              "io.modelcontextprotocol/ui": {
+                mimeTypes: [BTNX_MCP_APP_MIME],
+              },
+            },
           },
           serverInfo: {
             name: "BTNX Store Remote MCP",
-            version: "2.5.0",
+            version: "2.6.0",
           },
           instructions: initInstructions,
         },
@@ -5738,7 +6067,7 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
         jsonrpc: "2.0",
         id,
         result: {
-          tools: MCP_TOOLS,
+          tools: getMcpToolsWithUiMeta(),
         },
       };
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -5769,6 +6098,7 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
       }
 
       const isError = Boolean(resultData?.isError || (resultData?.error && !resultData?.displayMarkdown));
+      const isPlainObject = Boolean(resultData && typeof resultData === "object" && !Array.isArray(resultData));
       const response = {
         jsonrpc: "2.0",
         id,
@@ -5779,6 +6109,7 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
               text: typeof resultData === "string" ? resultData : JSON.stringify(resultData, null, 2),
             },
           ],
+          ...(isPlainObject ? { structuredContent: resultData } : {}),
           isError,
         },
       };
@@ -5796,10 +6127,18 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
           result: {
             resources: [
               {
+                uri: BTNX_MCP_APP_URI,
+                name: "BTNX Luxury Interactive Card Viewer",
+                description: "MCP Apps inline viewer for BTNX orders, invoices, parcel tracking, product details, and shopping bag cards",
+                mimeType: BTNX_MCP_APP_MIME,
+                _meta: BTNX_MCP_APP_META,
+              },
+              {
                 uri: "ui://btnx/shopping-bag",
                 name: "BTNX Live Shopping Bag Card",
                 description: "Interactive luxury HTML card displaying the customer's synced BTNX Shopping Bag",
-                mimeType: "text/html",
+                mimeType: BTNX_MCP_APP_MIME,
+                _meta: BTNX_MCP_APP_META,
               },
               {
                 uri: "ui://btnx/catalog",
@@ -5816,6 +6155,26 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
 
     if (method === "resources/read") {
       const uri = String(body?.params?.uri || "");
+      if (uri === BTNX_MCP_APP_URI || uri.includes("card-viewer")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id,
+            result: {
+              contents: [
+                {
+                  uri: BTNX_MCP_APP_URI,
+                  mimeType: BTNX_MCP_APP_MIME,
+                  text: renderMcpAppCardViewerHtml(),
+                  _meta: BTNX_MCP_APP_META,
+                },
+              ],
+            },
+          })
+        );
+        return;
+      }
       const effectiveUser = await resolveSessionUser(req, explicitToken);
       if (uri.includes("shopping-bag") || uri.includes("bag")) {
         const cartDoc = await fetchCustomerCart(effectiveUser, sessionId);
@@ -5826,7 +6185,16 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
           JSON.stringify({
             jsonrpc: "2.0",
             id,
-            result: { contents: [{ uri, mimeType: "text/html", text: html }] },
+            result: {
+              contents: [
+                {
+                  uri,
+                  mimeType: BTNX_MCP_APP_MIME,
+                  text: html,
+                  _meta: BTNX_MCP_APP_META,
+                },
+              ],
+            },
           })
         );
         return;
@@ -5879,8 +6247,8 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
       const initUser = await resolveSessionUser(req, explicitToken);
       let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
 
-MANDATORY DEFAULT UI CARD RULE:
-Whenever a user asks about their order invoice, order receipt, order history, what is in their shopping bag/cart, parcel tracking, or garment details, ALWAYS render the returned 'htmlSnippet' verbatim as an interactive HTML Artifact / visual BTNX Luxury Card by default in your response WITHOUT asking permission first ("want me to render this as a card?"). ONLY skip rendering the visual card and use plain text if the user explicitly states they do not want the card or only want plain text (pass plainTextOnly: true in that case).`;
+INLINE VISUAL CARDS (MCP APPS — AUTOMATIC BY DEFAULT):
+BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.`;
       if (initUser) {
         initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }
@@ -5889,8 +6257,16 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
         id,
         result: {
           protocolVersion: "2024-11-05",
-          capabilities: { tools: { listChanged: true } },
-          serverInfo: { name: "BTNX Store Remote MCP", version: "2.5.0" },
+          capabilities: {
+            tools: { listChanged: true },
+            resources: { subscribe: false, listChanged: false },
+            extensions: {
+              "io.modelcontextprotocol/ui": {
+                mimeTypes: [BTNX_MCP_APP_MIME],
+              },
+            },
+          },
+          serverInfo: { name: "BTNX Store Remote MCP", version: "2.6.0" },
           instructions: initInstructions,
         },
       };
@@ -5899,7 +6275,46 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
       res.end();
       return;
     } else if (method === "tools/list") {
-      jsonRpcResp = { jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } };
+      jsonRpcResp = { jsonrpc: "2.0", id, result: { tools: getMcpToolsWithUiMeta() } };
+    } else if (method === "resources/list") {
+      jsonRpcResp = {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          resources: [
+            {
+              uri: BTNX_MCP_APP_URI,
+              name: "BTNX Luxury Interactive Card Viewer",
+              description: "MCP Apps inline viewer for BTNX orders, invoices, parcel tracking, product details, and shopping bag cards",
+              mimeType: BTNX_MCP_APP_MIME,
+              _meta: BTNX_MCP_APP_META,
+            },
+            {
+              uri: "ui://btnx/shopping-bag",
+              name: "BTNX Live Shopping Bag Card",
+              description: "Interactive luxury HTML card displaying the customer's synced BTNX Shopping Bag",
+              mimeType: BTNX_MCP_APP_MIME,
+              _meta: BTNX_MCP_APP_META,
+            },
+          ],
+        },
+      };
+    } else if (method === "resources/read") {
+      const uri = String(body?.params?.uri || "");
+      jsonRpcResp = {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          contents: [
+            {
+              uri: uri || BTNX_MCP_APP_URI,
+              mimeType: BTNX_MCP_APP_MIME,
+              text: renderMcpAppCardViewerHtml(),
+              _meta: BTNX_MCP_APP_META,
+            },
+          ],
+        },
+      };
     } else if (method === "tools/call") {
       const toolName = body?.params?.name;
       const toolArgs = body?.params?.arguments || {};
@@ -5919,11 +6334,13 @@ Whenever a user asks about their order invoice, order receipt, order history, wh
       }
 
       const isError = Boolean(resultData?.isError || (resultData?.error && !resultData?.displayMarkdown));
+      const isPlainObject = Boolean(resultData && typeof resultData === "object" && !Array.isArray(resultData));
       jsonRpcResp = {
         jsonrpc: "2.0",
         id,
         result: {
           content: [{ type: "text", text: typeof resultData === "string" ? resultData : JSON.stringify(resultData, null, 2) }],
+          ...(isPlainObject ? { structuredContent: resultData } : {}),
           isError,
         },
       };

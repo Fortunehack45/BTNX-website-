@@ -427,4 +427,77 @@ describe("BTNX MCP Streamable HTTP & Protocol Compliance Suite", () => {
     assert.ok(typeof showCardPayload.htmlSnippet === "string" && showCardPayload.htmlSnippet.length > 100);
   });
 
+  test("MCP Apps (io.modelcontextprotocol/ui) enables inline card embedding in chat", async () => {
+    // 1. Initialize advertises io.modelcontextprotocol/ui capability
+    const initCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: {
+        jsonrpc: "2.0",
+        id: 301,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-11-25",
+          capabilities: {
+            extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } },
+          },
+          clientInfo: { name: "claude-desktop", version: "1.0.0" },
+        },
+      },
+    });
+    await mcpHandler(initCall.req, initCall.res);
+    const initJson = initCall.res.getJson();
+    assert.deepStrictEqual(
+      initJson.result.capabilities.extensions["io.modelcontextprotocol/ui"].mimeTypes,
+      ["text/html;profile=mcp-app"]
+    );
+
+    // 2. tools/list links card-capable tools to ui://btnx/card-viewer.html
+    const listCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: { jsonrpc: "2.0", id: 302, method: "tools/list", params: {} },
+    });
+    await mcpHandler(listCall.req, listCall.res);
+    const tools = listCall.res.getJson().result.tools;
+    for (const name of ["btnx_list_my_orders", "btnx_get_invoice", "btnx_get_product_details", "btnx_get_cart"]) {
+      const tool = tools.find((t: any) => t.name === name);
+      assert.ok(tool, `Expected tool ${name}`);
+      assert.strictEqual(tool._meta?.ui?.resourceUri, "ui://btnx/card-viewer.html");
+      assert.strictEqual(tool._meta?.["ui/resourceUri"], "ui://btnx/card-viewer.html");
+    }
+
+    // 3. resources/read returns MCP App HTML viewer with ui/initialize + tool-result bridge
+    const readCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: { jsonrpc: "2.0", id: 303, method: "resources/read", params: { uri: "ui://btnx/card-viewer.html" } },
+    });
+    await mcpHandler(readCall.req, readCall.res);
+    const readContent = readCall.res.getJson().result.contents[0];
+    assert.strictEqual(readContent.mimeType, "text/html;profile=mcp-app");
+    assert.ok(readContent.text.includes("ui/initialize"));
+    assert.ok(readContent.text.includes("ui/notifications/initialized"));
+    assert.ok(readContent.text.includes("ui/notifications/tool-result"));
+    assert.ok(readContent.text.includes("ui/open-link"));
+    assert.ok(readContent.text.includes("ui/notifications/size-changed"));
+
+    // 4. tools/call includes structuredContent alongside text content for inline rendering
+    const prodCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      headers: { "mcp-session-id": "mcp-apps-inline-test" },
+      body: {
+        jsonrpc: "2.0",
+        id: 304,
+        method: "tools/call",
+        params: { name: "btnx_get_product_details", arguments: { productId: "ny-1" } },
+      },
+    });
+    await mcpHandler(prodCall.req, prodCall.res);
+    const prodResult = prodCall.res.getJson().result;
+    assert.ok(prodResult.structuredContent, "Expected structuredContent for MCP Apps host");
+    assert.ok(typeof prodResult.structuredContent.htmlSnippet === "string" && prodResult.structuredContent.htmlSnippet.length > 100);
+  });
+
 });
