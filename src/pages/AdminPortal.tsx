@@ -724,46 +724,52 @@ export default function AdminPortal() {
 
   const handleAdminEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanEmail = loginEmail.trim().toLowerCase();
-    const cleanPassword = loginPassword.trim();
-    const isStudioPasscode =
-      cleanPassword === "BTNX" ||
-      cleanPassword.toLowerCase() === "btnx" ||
-      cleanPassword === "admin123";
-    if (
-      cleanEmail === "btnx" ||
-      cleanEmail === "admin" ||
-      (cleanEmail === "bellomarvelous523@gmail.com" && isStudioPasscode) ||
-      isStudioPasscode
-    ) {
-      try {
-        if (cleanEmail.includes("@")) {
-          localStorage.setItem("btnx_admin_email", cleanEmail);
-        }
-      } catch {
-        // ignore
-      }
-      setLoginError("");
-      setLoginNotice("");
-      handleUnlockStudio();
+    const cleanEmail = loginEmail.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setLoginError("Enter your authorized admin email address (e.g. bellomarvelous523@gmail.com).");
+      return;
+    }
+    if (!loginPassword) {
+      setLoginError("Enter the password you set when creating your BTNX account.");
       return;
     }
     setIsSubmittingAuth(true);
     setLoginError("");
+    setLoginNotice("");
     try {
-      const cred = await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPassword);
-      const snap = await getDoc(doc(db, "users", cred.user.uid));
-      const role = snap.exists() ? snap.data()?.role : null;
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, loginPassword);
+      const emailLower = (cred.user.email || cleanEmail).toLowerCase();
+      const isBootstrap =
+        emailLower === "fortunedomination@gmail.com" ||
+        emailLower === "btnx@btnx.com" ||
+        emailLower === "bellomarvelous523@gmail.com";
+      const snap = await getDoc(doc(db, "users", cred.user.uid)).catch(() => null);
+      const role = snap && snap.exists() ? snap.data()?.role : null;
       if (role === "support") {
         setLoginError("Access Denied: Support Staff accounts cannot access the Admin Panel. Please use the Support Team Desk at /support-staff.");
         await signOut(auth);
         return;
       }
+      if (role !== "admin" && !isBootstrap) {
+        setLoginError("Access Denied: This account does not have Admin Panel permissions.");
+        await signOut(auth);
+        return;
+      }
+      setIsFirebaseAdmin(true);
       handleUnlockStudio();
     } catch (err: any) {
-      setLoginError(
-        err.message || "Invalid credentials. Use bellomarvelous523@gmail.com with password BTNX."
-      );
+      const code = String(err?.code || "");
+      if (
+        code === "auth/invalid-credential" ||
+        code === "auth/user-not-found" ||
+        code === "auth/wrong-password"
+      ) {
+        setLoginError(
+          "Invalid email or password. If you haven't created your account yet, sign up on btnx.store first, then log in here with that same email and password."
+        );
+      } else {
+        setLoginError(err?.message || "Unable to sign in. Please check your credentials and try again.");
+      }
     } finally {
       setIsSubmittingAuth(false);
     }
@@ -1570,7 +1576,7 @@ export default function AdminPortal() {
     showToast("Broadcast notification dispatched to all client accounts.");
   };
 
-  const hasAccess = (isFirebaseAdmin || studioUnlocked) && currentUserRole !== "support";
+  const hasAccess = Boolean(firebaseUser) && isFirebaseAdmin && currentUserRole !== "support";
 
   if (authChecking) {
     return (
@@ -1687,10 +1693,10 @@ export default function AdminPortal() {
           >
             <div>
               <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
-                Admin Email or Studio ID
+                Admin Email
               </label>
               <input
-                type={isForgotPassword ? "email" : "text"}
+                type="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="e.g. bellomarvelous523@gmail.com"
@@ -1701,7 +1707,7 @@ export default function AdminPortal() {
             {!isForgotPassword && (
               <div className="space-y-1.5">
                 <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
-                  Passcode
+                  Password
                 </label>
                 <div className="relative">
                   <input
@@ -1773,19 +1779,22 @@ export default function AdminPortal() {
             )}
           </form>
 
-          <div className="space-y-2.5 pt-3 border-t border-white/12">
-            <button
-              type="button"
-              onClick={handleUnlockStudio}
-              className="w-full h-10 rounded-full border border-[#FFCF00]/45 hover:border-[#FFCF00] text-[#FFCF00] font-mono text-[10.5px] uppercase tracking-[0.12em] transition-colors cursor-pointer"
-            >
-              QUICK UNLOCK STUDIO (LOCAL PREVIEW)
-            </button>
+          <div className="pt-3 border-t border-white/12 text-center space-y-2">
+            <p className="font-mono text-[10.5px] text-white/60 leading-relaxed">
+              First time signing in? Create your account on{" "}
+              <a
+                href="https://btnx.store"
+                className="text-[#FFCF00] underline underline-offset-4 hover:text-white transition-colors"
+              >
+                btnx.store
+              </a>{" "}
+              and use that same email and password here.
+            </p>
           </div>
 
           <div className="text-center pt-1">
             <a
-              href="/"
+              href="https://btnx.store"
               className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-white/65 hover:text-[#F3F2EE] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
