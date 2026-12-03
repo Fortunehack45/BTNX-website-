@@ -5634,6 +5634,8 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
           prodData.image ||
             (Array.isArray(prodData.images) && prodData.images[0]) ||
             prodData.imageUrl ||
+            prodData.fullImage ||
+            prodData.heroImage ||
             ""
         ).trim();
 
@@ -5643,7 +5645,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
             const rawMime = parts[0].replace(/^data:/i, "").toLowerCase();
             const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
             const buf = Buffer.from(parts[1], "base64");
-            if (buf.byteLength > 0 && buf.byteLength <= 2000000) {
+            if (buf.byteLength > 0 && buf.byteLength <= 5000000) {
               res.writeHead(200, {
                 "Content-Type": mime,
                 "X-Content-Type-Options": "nosniff",
@@ -5669,19 +5671,30 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
           return;
         }
 
-        // External HTTP image URL: proxy safe raster binary bytes directly (200 OK) so WhatsApp/social crawlers never fail on 302
-        if ((img.startsWith("http://") || img.startsWith("https://")) && !img.includes(`/og/${rawId}`)) {
+        // Resolve both external HTTPS URLs and relative storefront paths (e.g. /assets/... or /images/...)
+        const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
+        const fetchTargetUrl =
+          img.startsWith("http://") || img.startsWith("https://")
+            ? img
+            : img.startsWith("/") && !img.startsWith("/og/")
+            ? `${storefrontOrigin}${img}`
+            : "";
+
+        if (fetchTargetUrl && !fetchTargetUrl.includes(`/og/${rawId}`)) {
           try {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 4000);
-            const extRes = await fetch(img, { signal: controller.signal });
+            const timer = setTimeout(() => controller.abort(), 8000);
+            const extRes = await fetch(fetchTargetUrl, {
+              signal: controller.signal,
+              headers: { "User-Agent": "Mozilla/5.0 (compatible; BTNX-OG-Proxy/1.0)" },
+            });
             clearTimeout(timer);
             if (extRes.ok) {
               const rawCType = (extRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
               const allowedRaster = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
               if (allowedRaster.includes(rawCType)) {
                 const arrBuf = await extRes.arrayBuffer();
-                if (arrBuf.byteLength > 0 && arrBuf.byteLength <= 2500000) {
+                if (arrBuf.byteLength > 0 && arrBuf.byteLength <= 5000000) {
                   res.writeHead(200, {
                     "Content-Type": rawCType === "image/jpg" ? "image/jpeg" : rawCType,
                     "X-Content-Type-Options": "nosniff",
@@ -5694,7 +5707,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
               }
             }
           } catch {}
-          res.writeHead(302, { Location: img });
+          res.writeHead(302, { Location: fetchTargetUrl });
           res.end();
           return;
         }
@@ -5773,8 +5786,16 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       res.end("Product not found in BTNX database");
       return;
     }
-    const absoluteImageUrl = `${reqHost}/og/${encodeURIComponent(prod.id)}.jpg`;
     const storefrontOrigin = process.env.STOREFRONT_URL || "https://btnx.store";
+    const imgFingerprintSource = String(
+      prod.image || (Array.isArray(prod.images) && prod.images[0]) || prod.imageUrl || prod.id
+    ).slice(0, 512);
+    const imgVersion = crypto
+      .createHash("sha256")
+      .update(`${prod.id}:${imgFingerprintSource}`)
+      .digest("hex")
+      .slice(0, 8);
+    const absoluteImageUrl = `${storefrontOrigin}/og/${encodeURIComponent(prod.id)}.jpg?v=${imgVersion}`;
     const pageUrl = `${storefrontOrigin}/?product=${encodeURIComponent(prod.id)}`;
     const canonicalShareUrl = `${storefrontOrigin}/product/${encodeURIComponent(prod.id)}`;
     const title = `${prod.name} — BTNX Store`;
@@ -5788,6 +5809,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalShareUrl)}" />
   <meta property="og:site_name" content="BTNX Store" />
   <meta property="og:type" content="product" />
   <meta property="og:title" content="${escapeHtml(title)}" />
@@ -5800,11 +5822,14 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   <meta property="og:image:width" content="800" />
   <meta property="og:image:height" content="800" />
   <meta property="og:image:alt" content="${escapeHtml(prod.name)}" />
+  <meta property="product:price:amount" content="${escapeHtml(String(prod.price || 0))}" />
+  <meta property="product:price:currency" content="NGN" />
   <link rel="image_src" href="${escapeHtml(absoluteImageUrl)}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escapeHtml(title)}" />
   <meta name="twitter:description" content="${escapeHtml(description)}" />
   <meta name="twitter:image" content="${escapeHtml(absoluteImageUrl)}" />
+  <meta name="twitter:image:alt" content="${escapeHtml(prod.name)}" />
   <script>
     var isBot = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Pinterest|Googlebot|bingbot|Applebot|Discordbot/i.test(navigator.userAgent);
     if (!isBot && !window.location.search.includes('noredirect=1')) {
@@ -5822,7 +5847,10 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   </div>
 </body>
 </html>`;
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+    });
     res.end(html);
     return;
   }

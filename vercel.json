@@ -44,6 +44,22 @@
       "destination": "/images/:path*"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "product",
+          "value": "(?<productId>.+)"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Pinterest|Googlebot|bingbot|Applebot|Discordbot|MetaInspector|Embedly|SkypeUriPreview|Viber).*"
+        }
+      ],
+      "destination": "https://mcp.btnx.store/product/:productId"
+    },
+    {
       "source": "/product/:path*",
       "destination": "https://mcp.btnx.store/product/:path*"
     },
