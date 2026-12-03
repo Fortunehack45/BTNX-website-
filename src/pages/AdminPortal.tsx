@@ -1776,15 +1776,6 @@ export default function AdminPortal() {
           <div className="space-y-2.5 pt-3 border-t border-white/12">
             <button
               type="button"
-              onClick={handleGoogleAdminLogin}
-              disabled={isSubmittingAuth}
-              className="w-full h-11 rounded-full bg-white/10 hover:bg-white/18 border border-white/18 text-[#F3F2EE] font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer"
-            >
-              CONTINUE WITH GOOGLE
-            </button>
-
-            <button
-              type="button"
               onClick={handleUnlockStudio}
               className="w-full h-10 rounded-full border border-[#FFCF00]/45 hover:border-[#FFCF00] text-[#FFCF00] font-mono text-[10.5px] uppercase tracking-[0.12em] transition-colors cursor-pointer"
             >
@@ -2027,26 +2018,16 @@ export default function AdminPortal() {
           </div>
 
           <div className="space-y-2.5 pt-3 border-t border-white/12">
-            {firebaseUser ? (
-              <div className="px-3 py-2 rounded-2xl bg-white/6 border border-white/10">
-                <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/50">
-                  SIGNED IN ADMIN
-                </p>
-                <p className="text-[11px] font-medium text-[#F3F2EE] truncate mt-0.5">
-                  {firebaseUser.email}
-                </p>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleGoogleAdminLogin}
-                disabled={isSubmittingAuth}
-                className="w-full h-9 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 text-[#FFCF00] font-mono text-[10.5px] uppercase tracking-[0.1em] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>{isSubmittingAuth ? "CONNECTING..." : "SIGN IN WITH GOOGLE"}</span>
-              </button>
-            )}
+            <div className="px-3 py-2 rounded-2xl bg-white/6 border border-white/10">
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/50">
+                SIGNED IN ADMIN
+              </p>
+              <p className="text-[11px] font-medium text-[#F3F2EE] truncate mt-0.5">
+                {firebaseUser?.email ||
+                  (typeof window !== "undefined" && localStorage.getItem("btnx_admin_email")) ||
+                  "BTNX Admin Studio"}
+              </p>
+            </div>
 
             <div className="flex items-center justify-between gap-2 text-xs pt-1">
               <a
