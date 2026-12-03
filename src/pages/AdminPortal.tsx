@@ -30,6 +30,8 @@ import {
   Upload,
   MessageCircle,
   ExternalLink,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Product, Order, StoreShippingSettings } from "../types";
 import CustomDropdown from "../components/CustomDropdown";
@@ -41,6 +43,7 @@ import {
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -62,6 +65,7 @@ import {
 import BrandLogo from "../components/BrandLogo";
 import GalleryImage from "../components/GalleryImage";
 import CustomSelect from "../components/CustomSelect";
+import AdminStorefrontEditor from "../components/AdminStorefrontEditor";
 import { useTheme, ThemePreference } from "../context/ThemeContext";
 import { formatNaira, toNaira } from "../utils/currency";
 import { NEW_YEAR_PRODUCTS } from "../data";
@@ -192,7 +196,10 @@ export default function AdminPortal() {
   const [authChecking, setAuthChecking] = useState(true);
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
+  const [loginNotice, setLoginNotice] = useState("");
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
 
   // Store Data States
@@ -1606,13 +1613,46 @@ export default function AdminPortal() {
             </div>
           )}
 
-          <form onSubmit={handleAdminEmailLogin} className="space-y-4">
+          {loginNotice && (
+            <div className="p-3.5 rounded-2xl border border-emerald-400/50 bg-emerald-950/70 text-emerald-100 text-xs font-mono">
+              {loginNotice}
+            </div>
+          )}
+
+          <form
+            onSubmit={async (e) => {
+              if (!isForgotPassword) {
+                await handleAdminEmailLogin(e);
+                return;
+              }
+              e.preventDefault();
+              setLoginError("");
+              setLoginNotice("");
+              const target = loginEmail.trim();
+              if (!target || !target.includes("@")) {
+                setLoginError("Enter your admin email address to receive a password reset link.");
+                return;
+              }
+              setIsSubmittingAuth(true);
+              try {
+                await sendPasswordResetEmail(auth, target);
+                setLoginNotice(
+                  `Password reset link sent to ${target}. Check your inbox or spam folder.`
+                );
+              } catch (err: any) {
+                setLoginError(err?.message || "Could not send password reset email.");
+              } finally {
+                setIsSubmittingAuth(false);
+              }
+            }}
+            className="space-y-4"
+          >
             <div>
               <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
                 Admin Email or Studio ID
               </label>
               <input
-                type="text"
+                type={isForgotPassword ? "email" : "text"}
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="e.g. bellomarvelous523@gmail.com"
@@ -1620,29 +1660,79 @@ export default function AdminPortal() {
               />
             </div>
 
-            <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
-                Passcode
-              </label>
-              <input
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-[#F3F2EE] placeholder-white/40 text-xs font-mono outline-none focus:border-white/55 transition-colors"
-              />
-            </div>
+            {!isForgotPassword && (
+              <div className="space-y-1.5">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
+                  Passcode
+                </label>
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? "text" : "password"}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-11 pl-4 pr-11 rounded-2xl bg-white/8 border border-white/16 text-[#F3F2EE] placeholder-white/40 text-xs font-mono outline-none focus:border-white/55 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((p) => !p)}
+                    aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(true);
+                      setLoginError("");
+                      setLoginNotice("");
+                    }}
+                    className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-white/70 hover:text-[#F3F2EE] underline underline-offset-4 cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={isSubmittingAuth}
               className="cc-btn-light w-full justify-between"
             >
-              <span>{isSubmittingAuth ? "VERIFYING..." : "SIGN IN TO ADMIN STUDIO"}</span>
+              <span>
+                {isSubmittingAuth
+                  ? isForgotPassword
+                    ? "SENDING RESET LINK..."
+                    : "VERIFYING..."
+                  : isForgotPassword
+                  ? "SEND RESET LINK"
+                  : "SIGN IN TO ADMIN STUDIO"}
+              </span>
               <span className="cc-coin">
                 <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
               </span>
             </button>
+
+            {isForgotPassword && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotPassword(false);
+                    setLoginError("");
+                    setLoginNotice("");
+                  }}
+                  className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-white/75 hover:text-[#F3F2EE] underline underline-offset-4 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3 h-3" />
+                  <span>BACK TO SIGN IN</span>
+                </button>
+              </div>
+            )}
           </form>
 
           <div className="space-y-2.5 pt-3 border-t border-white/12">
@@ -4154,17 +4244,19 @@ export default function AdminPortal() {
           </div>
         )}
 
-        {/* MODULE 6: CAMPAIGNS & STOREFRONT ANNOUNCEMENTS */}
+        {/* MODULE 6: CAMPAIGNS & STOREFRONT SECTIONS CMS */}
         {activeTab === "campaigns" && (
           <div className="space-y-8">
             <div className="border-b border-[#D8D5CD] dark:border-[#262629] pb-5">
               <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#0B0B0C] dark:text-[#FFCF00] block mb-1">
-                Storefront Top Bar &amp; Client Alerts
+                Storefront Visual CMS &amp; Client Alerts
               </span>
               <h1 className="font-display text-3xl sm:text-4xl font-medium">
-                Campaigns &amp; Broadcasts
+                Storefront Sections &amp; Campaigns
               </h1>
             </div>
+
+            <AdminStorefrontEditor onToast={showToast} />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Announcement Bar Editor (6 cols) */}

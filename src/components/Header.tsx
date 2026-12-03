@@ -23,13 +23,12 @@ import { CartItem, Product } from "../types";
 import { LOCAL_PRODUCT_IMAGES } from "../data";
 import { formatNaira } from "../utils/currency";
 import { motion, AnimatePresence } from "motion/react";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
 import { useAuth } from "../context/AuthContext";
 import { AppNotification } from "../hooks/useNotifications";
 import GalleryImage from "./GalleryImage";
 import BrandLogo from "./BrandLogo";
 import { useSearchHistory } from "../hooks/useSearchHistory";
+import { loadCachedSiteContent, subscribeSiteContent } from "../utils/siteContent";
 
 interface HeaderProps {
   cart: CartItem[];
@@ -95,7 +94,7 @@ export default function Header({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileShopExpanded, setIsMobileShopExpanded] = useState(true);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [announcements, setAnnouncements] = useState<string[]>([]);
+  const [announcements, setAnnouncements] = useState<string[]>(() => loadCachedSiteContent().announcements);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
 
@@ -113,31 +112,9 @@ export default function Header({
   const isDarkPage = location.pathname === "/about";
 
   useEffect(() => {
-    const fetchAnnouncements = async () => {
-      try {
-        const docRef = doc(db, "siteContent", "hero");
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          const list = docSnap.data().announcements;
-          if (Array.isArray(list) && list.length > 0) {
-            setAnnouncements(
-              list
-                .map((s: string) =>
-                  String(s)
-                    .trim()
-                    .replace(/OSUN TO THE WORLD/gi, "BTNX TO THE WORLD")
-                    .replace(/\bOSUN STORE\b/gi, "BTNX STORE")
-                    .replace(/\bOSUN\b/gi, "BTNX")
-                )
-                .filter(Boolean)
-            );
-          }
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.GET, "siteContent/hero");
-      }
-    };
-    fetchAnnouncements();
+    return subscribeSiteContent((content) => {
+      setAnnouncements(content.announcements);
+    });
   }, []);
 
   const isScrolledRef = useRef(false);

@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ShoppingBag,
   Eye,
+  EyeOff,
   FileText,
   Check,
   MapPin,
@@ -36,6 +37,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   User as FirebaseUser,
 } from "firebase/auth";
@@ -85,11 +87,13 @@ export default function SupportStaffPortal() {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authName, setAuthName] = useState("");
   const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
 
   // Tickets & Chat State
@@ -383,12 +387,19 @@ export default function SupportStaffPortal() {
   // Staff Authentication Handlers
   const handleSupportAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authEmail.trim() || !authPassword) return;
+    if (!authEmail.trim()) return;
+    if (authMode !== "forgot" && !authPassword) return;
     setIsSubmittingAuth(true);
     setAuthError("");
+    setAuthNotice("");
 
     try {
-      if (authMode === "register") {
+      if (authMode === "forgot") {
+        await sendPasswordResetEmail(auth, authEmail.trim());
+        setAuthNotice(
+          `Password reset link sent to ${authEmail.trim()}. Check your inbox or spam folder.`
+        );
+      } else if (authMode === "register") {
         const cred = await createUserWithEmailAndPassword(auth, authEmail.trim(), authPassword);
         const nameToUse = authName.trim() || authEmail.split("@")[0];
         await setDoc(doc(db, "users", cred.user.uid), {
@@ -685,16 +696,28 @@ export default function SupportStaffPortal() {
               BTNX DESK · CLIENT CARE CONSOLE
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
-              {authMode === "login" ? "SUPPORT SIGN IN" : "REGISTER STAFF"}
+              {authMode === "login"
+                ? "SUPPORT SIGN IN"
+                : authMode === "register"
+                ? "REGISTER STAFF"
+                : "RESET PASSWORD"}
             </h1>
             <p className="text-xs text-white/70 leading-relaxed">
-              Authorized access for BTNX Customer Care specialists to manage live threads, order updates, and client tickets.
+              {authMode === "forgot"
+                ? "Enter your staff email address and we'll send a password reset link."
+                : "Authorized access for BTNX Customer Care specialists to manage live threads, order updates, and client tickets."}
             </p>
           </div>
 
           {authError && (
             <div className="p-3.5 rounded-2xl border border-[#E5484D]/60 bg-[#2A1616]/80 text-[#FCA5A5] text-xs font-mono">
               {authError}
+            </div>
+          )}
+
+          {authNotice && (
+            <div className="p-3.5 rounded-2xl border border-emerald-400/50 bg-emerald-950/70 text-emerald-100 text-xs font-mono">
+              {authNotice}
             </div>
           )}
 
@@ -729,19 +752,46 @@ export default function SupportStaffPortal() {
               />
             </div>
 
-            <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-11 px-4 rounded-2xl bg-white/8 border border-white/16 text-xs font-mono text-[#F3F2EE] placeholder-white/40 outline-none focus:border-white/55 transition-colors"
-              />
-            </div>
+            {authMode !== "forgot" && (
+              <div className="space-y-1.5">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAuthPassword ? "text" : "password"}
+                    required
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-11 pl-4 pr-11 rounded-2xl bg-white/8 border border-white/16 text-xs font-mono text-[#F3F2EE] placeholder-white/40 outline-none focus:border-white/55 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAuthPassword((p) => !p)}
+                    aria-label={showAuthPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    {showAuthPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {authMode === "login" && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setAuthError("");
+                        setAuthNotice("");
+                      }}
+                      className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-white/70 hover:text-[#F3F2EE] underline underline-offset-4 cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"
@@ -750,10 +800,14 @@ export default function SupportStaffPortal() {
             >
               <span>
                 {isSubmittingAuth
-                  ? "VERIFYING..."
+                  ? authMode === "forgot"
+                    ? "SENDING RESET LINK..."
+                    : "VERIFYING..."
                   : authMode === "login"
                   ? "SIGN IN TO SUPPORT DESK"
-                  : "CREATE STAFF ACCOUNT"}
+                  : authMode === "register"
+                  ? "CREATE STAFF ACCOUNT"
+                  : "SEND RESET LINK"}
               </span>
               <span className="cc-coin">
                 <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
@@ -767,6 +821,7 @@ export default function SupportStaffPortal() {
               onClick={() => {
                 setAuthMode(authMode === "login" ? "register" : "login");
                 setAuthError("");
+                setAuthNotice("");
               }}
               className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#FFCF00] hover:underline cursor-pointer"
             >

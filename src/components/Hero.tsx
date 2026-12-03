@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { HERO_SLIDES, HeroSlide, LOCAL_PRODUCT_IMAGES, HERO_MEDIA } from "../data";
 import { Product } from "../types";
 import GalleryImage from "./GalleryImage";
+import { loadCachedSiteContent, subscribeSiteContent } from "../utils/siteContent";
 
 interface HeroProps {
   onOpenProduct?: (product: Product) => void;
@@ -75,6 +76,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
   const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [heroTape, setHeroTape] = useState<string[]>(() => loadCachedSiteContent().heroTape);
   const touchStartX = useRef<number | null>(null);
   const stickyRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -82,6 +84,21 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
   const mediaRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return subscribeSiteContent((content) => {
+      setHeroTape(content.heroTape);
+    });
+  }, []);
+
+  const repeatedTapePhrases = useMemo(() => {
+    const base = heroTape.length > 0 ? heroTape : TAPE_PHRASES;
+    const out: string[] = [];
+    while (out.length < 8) {
+      out.push(...base);
+    }
+    return out;
+  }, [heroTape]);
 
   const { slides, map: pinnedProductsMap } = useMemo(() => computeSlides(products), [products]);
 
@@ -329,7 +346,7 @@ export default function Hero({ onOpenProduct, products }: HeroProps) {
           <div className="cc-marquee-track items-center" style={{ ["--marquee-dur" as any]: "28s" }}>
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center shrink-0" aria-hidden={dup === 1}>
-                {TAPE_PHRASES.map((phrase, i) => (
+                {repeatedTapePhrases.map((phrase, i) => (
                   <span
                     key={`${dup}-${i}`}
                     className="inline-flex items-center font-display text-sm sm:text-base font-bold uppercase tracking-[-0.01em] text-[#F3F2EE] whitespace-nowrap"

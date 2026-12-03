@@ -1165,48 +1165,52 @@ const MCP_TOOLS = [
   },
   {
     name: "btnx_list_my_orders",
-    description: "List all verified orders placed under the currently authenticated BTNX customer account and render the BTNX Luxury Orders & Receipts Card by default (unless plainTextOnly is true).",
+    description: "List all verified orders placed under the currently authenticated BTNX customer account and render the BTNX Luxury Orders & Receipts Card by default (unless plainTextOnly is true or user switched default to text via btnx_set_display_preference).",
     inputSchema: {
       type: "object",
       properties: {
         statusFilter: { type: "string", description: "Optional filter by order status: 'Pending', 'Awaiting Payment', 'Confirmed', 'Processing', 'In Transit', 'Delivered', 'Cancelled', or 'All'" },
         plainTextOnly: { type: "boolean", description: "Default false. Leave false to show the visual BTNX Orders & Receipts Card by default. Set true ONLY if the user explicitly says they do not want the card or only want plain text." },
+        showCard: { type: "boolean", description: "Set true to explicitly render the visual BTNX Card even when the user's default preference is text-based." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_get_invoice",
-    description: "Retrieve the official digital invoice / order receipt and render the interactive BTNX Luxury Invoice Card by default (unless plainTextOnly is true). Defaults to the customer's latest order if orderId is omitted.",
+    description: "Retrieve the official digital invoice / order receipt and render the interactive BTNX Luxury Invoice Card by default (unless plainTextOnly is true or user switched default to text via btnx_set_display_preference). Defaults to the customer's latest order if orderId is omitted.",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "Specific BTNX order reference number" },
         plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Invoice/Receipt Card by default. Set true ONLY if the user explicitly asks for plain text only / no card." },
+        showCard: { type: "boolean", description: "Set true to explicitly render the visual BTNX Invoice Card even when the user's default preference is text-based." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_track_parcel",
-    description: "Track real-time shipment progress, courier status, and render the interactive BTNX Tracking Card by default (unless plainTextOnly is true).",
+    description: "Track real-time shipment progress, courier status, and render the interactive BTNX Tracking Card by default (unless plainTextOnly is true or user switched default to text).",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "BTNX order reference number" },
         plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Tracking Card by default. Set true ONLY if the user explicitly asks for plain text only." },
+        showCard: { type: "boolean", description: "Set true to explicitly render the visual BTNX Tracking Card even when the user's default preference is text-based." },
         sessionToken: { type: "string", description: "BTNX session token obtained from btnx_sign_in or your Personal Access Token (PAT). Pass this to carry over your verified BTNX session across requests." }
       }
     }
   },
   {
     name: "btnx_track_order",
-    description: "Retrieve live fulfillment status, tracking updates, and render the BTNX Tracking Card by default (unless plainTextOnly is true). Defaults to customer's latest order if ID is omitted.",
+    description: "Retrieve live fulfillment status, tracking updates, and render the BTNX Tracking Card by default (unless plainTextOnly is true or user switched default to text). Defaults to customer's latest order if ID is omitted.",
     inputSchema: {
       type: "object",
       properties: {
         orderId: { type: "string", description: "BTNX order reference number" },
         plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Tracking Card by default. Set true ONLY if the user explicitly asks for plain text only." },
+        showCard: { type: "boolean", description: "Set true to explicitly render the visual BTNX Tracking Card even when the user's default preference is text-based." },
         sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
       }
     }
@@ -1550,9 +1554,26 @@ const MCP_TOOLS = [
         shippingAddress: { type: "string", description: "Full Nigerian delivery address (optional if signed in)" },
         deliveryNotes: { type: "string", description: "Optional courier delivery notes" },
         promoCode: { type: "string", description: "Optional promo voucher code override" },
-        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Order Receipt Card by default." },
+        plainTextOnly: { type: "boolean", description: "Default false. Leave false to render the visual BTNX Order Receipt Card by default. Set true to return text only." },
+        showCard: { type: "boolean", description: "Set true to explicitly render the visual BTNX Card even when the session default is text-based." },
         sessionToken: { type: "string", description: "BTNX session token or Personal Access Token (PAT)" }
       }
+    }
+  },
+  {
+    name: "btnx_set_display_preference",
+    description: "Set the user's default response format for BTNX cards (invoices, orders, tracking, product cards, shopping bag). By default BTNX automatically renders visual luxury cards ('card'). Call this with mode='text' when the user asks to make responses text-based by default, or mode='card' to restore automatic cards. Even in 'text' mode, passing showCard=true on any tool will show the card whenever the user asks for it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["card", "text"],
+          description: "'card' (default) automatically replies with visual BTNX cards; 'text' replies with clean plain text by default unless showCard=true is requested."
+        },
+        sessionToken: { type: "string", description: "Optional BTNX session token or Personal Access Token (PAT)" }
+      },
+      required: ["mode"]
     }
   }
 ];
@@ -2090,10 +2111,62 @@ async function fetchUserProfile(uid?: string, email?: string): Promise<any | nul
   return null;
 }
 
+// 5b. Per-Session / Per-User Card vs Text Display Preference (default: "card")
+const displayPreferenceByKey = new Map<string, "card" | "text">();
+
+function getSessionDisplayMode(sessionId: string, reqUser: any | null): "card" | "text" {
+  if (reqUser?.uid && displayPreferenceByKey.has(`uid:${reqUser.uid}`)) {
+    return displayPreferenceByKey.get(`uid:${reqUser.uid}`)!;
+  }
+  if (sessionId && displayPreferenceByKey.has(`sess:${sessionId}`)) {
+    return displayPreferenceByKey.get(`sess:${sessionId}`)!;
+  }
+  return "card";
+}
+
+function setSessionDisplayMode(mode: "card" | "text", sessionId: string, reqUser: any | null): void {
+  if (sessionId) displayPreferenceByKey.set(`sess:${sessionId}`, mode);
+  if (reqUser?.uid) displayPreferenceByKey.set(`uid:${reqUser.uid}`, mode);
+}
+
+function resolveShouldRenderCard(
+  args: any,
+  sessionId: string,
+  reqUser: any | null
+): { shouldRenderCard: boolean; effectiveMode: "card" | "text" } {
+  const effectiveMode = getSessionDisplayMode(sessionId, reqUser);
+  if (args?.showCard === true) {
+    return { shouldRenderCard: true, effectiveMode };
+  }
+  if (args?.plainTextOnly === true || args?.showCard === false) {
+    return { shouldRenderCard: false, effectiveMode };
+  }
+  return { shouldRenderCard: effectiveMode === "card", effectiveMode };
+}
+
 // 6. Tool Execution Handler
 async function executeTool(name: string, args: any, sessionId: string, reqUser: any | null, reqHost = "https://btnx-website-mcp.vercel.app") {
 
   switch (name) {
+    case "btnx_set_display_preference": {
+      const rawMode = String(args?.mode || "card").toLowerCase().trim();
+      const mode: "card" | "text" = rawMode === "text" || rawMode === "plain" || rawMode === "plaintext" ? "text" : "card";
+      setSessionDisplayMode(mode, sessionId, reqUser);
+      return {
+        success: true,
+        defaultDisplayMode: mode,
+        renderCardByDefault: mode === "card",
+        message:
+          mode === "text"
+            ? "Default BTNX display format set to text-based. Invoices, tracking, products, and bag will reply in clean text unless you ask to show a card."
+            : "Default BTNX display format set to visual cards. Invoices, tracking, products, and bag will automatically render interactive BTNX luxury cards.",
+        instructionsForAssistant:
+          mode === "text"
+            ? "The user switched their default preference to TEXT-BASED. Reply in clean plain text for future tool calls unless the user explicitly asks to see a card (in which case pass showCard: true)."
+            : "The user's default preference is CARD. Automatically render htmlSnippet visual BTNX cards for invoices, orders, tracking, products, and shopping bag without asking permission first."
+      };
+    }
+
     case "btnx_sign_in": {
       const inputEmail = String(args?.email || "").toLowerCase().trim();
       const inputPassword = String(args?.password || "").trim();
@@ -2424,7 +2497,7 @@ Use \`btnx_sign_in\` with your email and password.`,
         };
       }
 
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const preloadedOrderThumbs: Record<string, string> = {};
       await Promise.all(
         orders.slice(0, 12).map(async (o) => {
@@ -2544,7 +2617,7 @@ For security and privacy, you must sign in with the BTNX account that owns order
         };
       }
 
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const items = Array.isArray(order.items) ? order.items : [];
       const preloadedMap: Record<number, string> = {};
       await Promise.all(
@@ -2658,7 +2731,7 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
         };
       }
 
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const stepperHtml = renderTrackingStepperHtml(order, reqHost);
 
       const { token: sig, expiresAt: exp } = generateSignedResourceToken("track", order.id);
@@ -2911,7 +2984,7 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
 👉 **[✨ CLICK HERE TO VIEW OFFICIAL LIVE INVOICE](${signedInvoiceUrl})**  
 👉 **[✨ CLICK HERE TO TRACK PARCEL DISPATCH](${signedTrackingUrl})**`;
 
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       return {
         success: true,
         orderReference: randomRef,
@@ -3112,7 +3185,7 @@ ${product.description || "Heavyweight streetwear silhouette engineered by BTNX."
 
 👉 **[✨ CLICK HERE TO VIEW FULL INTERACTIVE LUXURY PRODUCT CARD](${reqHost}/render/product/${encodeURIComponent(product.id)})**`;
 
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       return {
         productId: product.id,
         name: product.name,
@@ -3657,7 +3730,7 @@ ${product.description || "Heavyweight streetwear silhouette engineered by BTNX."
     case "btnx_get_cart":
     case "btnx_view_bag":
     case "btnx_get_bag": {
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const cartDoc = await fetchCustomerCart(reqUser, sessionId);
       const bagView = await buildPricedBagView(cartDoc, reqHost);
       const bagHtml = renderBagCardHtml(bagView, reqHost, bagView.preloadedImages);
@@ -3730,7 +3803,7 @@ ${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatN
       const addQty = Math.min(50, Math.floor(rawQty));
       const chosenSize = String(args?.size || prod.sizes?.[0] || "M").trim();
       const chosenColor = String(args?.color || prod.colors?.[0] || "Default").trim();
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
 
       const cartDoc = await fetchCustomerCart(reqUser, sessionId);
       const cartId = resolveCartDocId(reqUser, sessionId);
@@ -3813,7 +3886,7 @@ ${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatN
 
     case "btnx_update_cart":
     case "btnx_remove_from_cart": {
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const cartDoc = await fetchCustomerCart(reqUser, sessionId);
       const cartId = resolveCartDocId(reqUser, sessionId);
       let existingItems = Array.isArray(cartDoc?.items) ? [...cartDoc.items] : [];
@@ -3906,7 +3979,7 @@ ${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatN
     }
 
     case "btnx_checkout_cart": {
-      const plainTextOnly = Boolean(args?.plainTextOnly);
+      const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const cartDoc = await fetchCustomerCart(reqUser, sessionId);
       if (args?.promoCode) {
         const promoOverride = await lookupPromoPercentage(args.promoCode);

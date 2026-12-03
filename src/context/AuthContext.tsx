@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { User as FirebaseUser, onAuthStateChanged, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { User as FirebaseUser, onAuthStateChanged, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth, googleProvider, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc } from "firebase/firestore";
 import { User } from "../types";
@@ -11,6 +11,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   signUpWithEmail: (email: string, password: string, name: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -175,12 +176,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, actualEmail, password);
   };
 
+  const resetPassword = async (email: string) => {
+    let actualEmail = email.trim();
+    if (
+      actualEmail.toLowerCase() === "btnx" ||
+      actualEmail.toLowerCase() === "btnx@klamby.com" ||
+      actualEmail.toLowerCase() === "btnx@btnx.com"
+    ) {
+      actualEmail = "btnx@btnx.com";
+    }
+    await sendPasswordResetEmail(auth, actualEmail);
+  };
+
   const logout = async () => {
     await signOut(auth);
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, userData, loading, signInWithGoogle, signUpWithEmail, signInWithEmail, logout }}>
+    <AuthContext.Provider value={{ currentUser, userData, loading, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword, logout }}>
       {children}
     </AuthContext.Provider>
   );

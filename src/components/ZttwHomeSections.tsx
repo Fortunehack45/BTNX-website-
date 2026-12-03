@@ -15,6 +15,11 @@ import {
 import ProductCard from "./ProductCard";
 import GalleryImage from "./GalleryImage";
 import RunwaySection, { RunwayLook } from "./RunwaySection";
+import {
+  loadCachedSiteContent,
+  subscribeSiteContent,
+  StorefrontSiteContent,
+} from "../utils/siteContent";
 
 interface ZttwHomeSectionsProps {
   products: Product[];
@@ -62,10 +67,19 @@ export default function ZttwHomeSections({
   const storeProducts = Array.isArray(products) ? products : [];
 
   const [activeSplitIdx, setActiveSplitIdx] = useState(0);
+  const [siteContent, setSiteContent] = useState<StorefrontSiteContent>(() =>
+    loadCachedSiteContent()
+  );
   const lookbookScrollRef = useRef<HTMLDivElement>(null);
   const featureSectionRef = useRef<HTMLElement>(null);
   const featureFrameRef = useRef<HTMLDivElement>(null);
   const featureMediaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return subscribeSiteContent((next) => {
+      setSiteContent(next);
+    });
+  }, []);
 
   // 1. Best Sellers (top 4 discounted / signature pieces)
   const bestSellers = [...storeProducts]
@@ -107,7 +121,7 @@ export default function ZttwHomeSections({
     return matchesCategory(product);
   });
 
-  // 3. ZTTW Orbital Blur-Slide "TRY THE LOOK" Runway Looks
+  // 3. ZTTW Orbital Blur-Slide "TRY THE LOOK" Runway Looks (4 looks -> 8-slot 3D ring)
   const runwayLooks: RunwayLook[] = [
     {
       id: "look-1",
@@ -143,17 +157,28 @@ export default function ZttwHomeSections({
         { top: "66%", left: "44%" },
       ],
     },
+    {
+      id: "look-4",
+      title: "THE MODERN CLASSIC",
+      image: END_YEAR_SALES[0]?.image || HERO_SLIDES[0].image,
+      pieces: [storeProducts[4] || storeProducts[0], storeProducts[5] || storeProducts[1]].filter(
+        Boolean
+      ),
+      hotspots: [
+        { top: "34%", left: "48%" },
+        { top: "62%", left: "56%" },
+      ],
+    },
   ];
 
-  // 4. Lookbook Carousel Frames
-  const lookbookFrames = [
-    { id: "lb-1", image: HERO_SLIDES[0]?.image, caption: "LOOK 01 · BTNX DROP" },
-    { id: "lb-2", image: NEW_ARRIVALS[1]?.image, caption: "LOOK 02 · MENSWEAR" },
-    { id: "lb-3", image: NEW_ARRIVALS[2]?.image, caption: "LOOK 03 · WOMENSWEAR EDIT" },
-    { id: "lb-4", image: END_YEAR_SALES[0]?.image, caption: "LOOK 04 · MODERN CLASSIC" },
-    { id: "lb-5", image: END_YEAR_SALES[1]?.image, caption: "LOOK 05 · HERITAGE UTILITY" },
-    { id: "lb-6", image: ATELIER_BACKDROP.image, caption: "LOOK 06 · STUDIO ARCHIVE" },
-  ].filter((f) => Boolean(f.image));
+  // 4. Lookbook Carousel Frames & Split Edits (live from Admin CMS)
+  const splitEdits =
+    siteContent.splitEdits && siteContent.splitEdits.length > 0
+      ? siteContent.splitEdits
+      : END_YEAR_SALES;
+  const safeSplitIdx = activeSplitIdx % Math.max(1, splitEdits.length);
+  const activeSplitEdit = splitEdits[safeSplitIdx] || splitEdits[0];
+  const lookbookFrames = siteContent.lookbookFrames.filter((f) => Boolean(f.image));
 
   const scrollLookbook = (dir: -1 | 1) => {
     if (!lookbookScrollRef.current) return;
@@ -361,20 +386,32 @@ export default function ZttwHomeSections({
         )}
       </section>
 
-      {/* SECTION 5: PLAIN FULL-BLEED EDITORIAL FEATURE (ZTTW Video Section Placeholder with Enter Scrub) */}
+      {/* SECTION 5: PLAIN FULL-BLEED EDITORIAL FEATURE (Editable Image or Video from Admin) */}
       <section
         id="end-year-sale"
         ref={featureSectionRef}
         className="cc-video-feature"
-        aria-label="BTNX Campaign Visual"
+        aria-label={siteContent.featureMedia.alt || "BTNX Campaign Visual"}
       >
         <div ref={featureFrameRef} className="cc-video-feature__frame">
           <div ref={featureMediaRef} className="cc-video-feature__media">
-            <GalleryImage
-              src={ATELIER_BACKDROP.image}
-              alt="BTNX Campaign Visual"
-              className="w-full h-full object-cover object-center"
-            />
+            {siteContent.featureMedia.type === "video" ? (
+              <video
+                src={siteContent.featureMedia.url}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <GalleryImage
+                src={siteContent.featureMedia.url || ATELIER_BACKDROP.image}
+                fallbackSrc={ATELIER_BACKDROP.image}
+                alt={siteContent.featureMedia.alt || "BTNX Campaign Visual"}
+                className="w-full h-full object-cover object-center"
+              />
+            )}
           </div>
         </div>
       </section>
@@ -382,6 +419,7 @@ export default function ZttwHomeSections({
       {/* SECTION 6: ZTTW ORBITAL BLUR-SLIDE "TRY THE LOOK" RUNWAY */}
       <RunwaySection
         looks={runwayLooks}
+        cart={cart}
         onOpenProduct={onOpenProduct}
         onAddToBag={onAddToBag}
         onOpenCart={onOpenCart}
@@ -392,20 +430,21 @@ export default function ZttwHomeSections({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           <div className="lg:col-span-6 relative min-h-[420px] sm:min-h-[540px] rounded-[6px] overflow-hidden bg-[#0B0B0C] group">
             <GalleryImage
-              src={END_YEAR_SALES[activeSplitIdx]?.image || END_YEAR_SALES[0].image}
-              alt={END_YEAR_SALES[activeSplitIdx]?.title || "BTNX Edit"}
+              src={activeSplitEdit?.image || END_YEAR_SALES[0].image}
+              fallbackSrc={END_YEAR_SALES[0].image}
+              alt={activeSplitEdit?.title || "BTNX Edit"}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0C]/85 via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 space-y-3">
-              <div className="flex items-center gap-2">
-                {END_YEAR_SALES.map((ed, i) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {splitEdits.map((ed, i) => (
                   <button
                     key={ed.id}
                     type="button"
                     onClick={() => setActiveSplitIdx(i)}
                     className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] cursor-pointer ${
-                      activeSplitIdx === i
+                      safeSplitIdx === i
                         ? "bg-[#F3F2EE] text-[#0B0B0C] font-bold"
                         : "bg-black/55 text-white/80 border border-white/20"
                     }`}
@@ -415,17 +454,23 @@ export default function ZttwHomeSections({
                 ))}
               </div>
               <h3 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[-0.03em] text-[#F3F2EE]">
-                {END_YEAR_SALES[activeSplitIdx]?.title}
+                {activeSplitEdit?.title}
               </h3>
               <p className="text-xs sm:text-sm text-white/80 max-w-md">
-                {END_YEAR_SALES[activeSplitIdx]?.description}
+                {activeSplitEdit?.description}
               </p>
               <button
                 type="button"
-                onClick={() => navigate("/shop")}
+                onClick={() =>
+                  navigate(
+                    activeSplitEdit?.href && activeSplitEdit.href.startsWith("/")
+                      ? activeSplitEdit.href
+                      : "/shop"
+                  )
+                }
                 className="cc-btn-light mt-1"
               >
-                <span>EXPLORE EDIT</span>
+                <span>{(activeSplitEdit?.buttonText || "EXPLORE EDIT").toUpperCase()}</span>
                 <span className="cc-coin">
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>

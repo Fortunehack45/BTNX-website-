@@ -352,4 +352,79 @@ describe("BTNX MCP Streamable HTTP & Protocol Compliance Suite", () => {
     assert.ok(json.result.resources.some((r: any) => r.uri === "ui://btnx/shopping-bag"));
   });
 
+  test("MCP display preference defaults to automatic cards, switches to text mode, and honors showCard on demand", async () => {
+    const sessHeaders = {
+      "content-type": "application/json",
+      "mcp-session-id": "mcp_sess_display_pref_test_001",
+    };
+
+    // 1. Default mode automatically renders product card
+    const defaultCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      headers: sessHeaders,
+      body: {
+        jsonrpc: "2.0",
+        id: 201,
+        method: "tools/call",
+        params: { name: "btnx_get_product_details", arguments: { productId: "ny-1" } },
+      },
+    });
+    await mcpHandler(defaultCall.req, defaultCall.res);
+    const defaultPayload = JSON.parse(defaultCall.res.getJson().result.content[0].text);
+    assert.strictEqual(defaultPayload.renderCardByDefault, true);
+    assert.ok(typeof defaultPayload.htmlSnippet === "string" && defaultPayload.htmlSnippet.length > 100);
+
+    // 2. Switch session default to text-based
+    const setTextCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      headers: sessHeaders,
+      body: {
+        jsonrpc: "2.0",
+        id: 202,
+        method: "tools/call",
+        params: { name: "btnx_set_display_preference", arguments: { mode: "text" } },
+      },
+    });
+    await mcpHandler(setTextCall.req, setTextCall.res);
+    const setTextPayload = JSON.parse(setTextCall.res.getJson().result.content[0].text);
+    assert.strictEqual(setTextPayload.success, true);
+    assert.strictEqual(setTextPayload.defaultDisplayMode, "text");
+
+    // 3. Subsequent call returns plain text without card
+    const textDefaultCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      headers: sessHeaders,
+      body: {
+        jsonrpc: "2.0",
+        id: 203,
+        method: "tools/call",
+        params: { name: "btnx_get_product_details", arguments: { productId: "ny-1" } },
+      },
+    });
+    await mcpHandler(textDefaultCall.req, textDefaultCall.res);
+    const textDefaultPayload = JSON.parse(textDefaultCall.res.getJson().result.content[0].text);
+    assert.strictEqual(textDefaultPayload.renderCardByDefault, false);
+    assert.strictEqual(textDefaultPayload.htmlSnippet, undefined);
+
+    // 4. Explicit showCard: true renders card on demand even while in text mode
+    const showCardCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      headers: sessHeaders,
+      body: {
+        jsonrpc: "2.0",
+        id: 204,
+        method: "tools/call",
+        params: { name: "btnx_get_product_details", arguments: { productId: "ny-1", showCard: true } },
+      },
+    });
+    await mcpHandler(showCardCall.req, showCardCall.res);
+    const showCardPayload = JSON.parse(showCardCall.res.getJson().result.content[0].text);
+    assert.strictEqual(showCardPayload.renderCardByDefault, true);
+    assert.ok(typeof showCardPayload.htmlSnippet === "string" && showCardPayload.htmlSnippet.length > 100);
+  });
+
 });
