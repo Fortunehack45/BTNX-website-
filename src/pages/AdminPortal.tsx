@@ -338,6 +338,7 @@ export default function AdminPortal() {
 
   // Clients Subtab
   const [clientSubTab, setClientSubTab] = useState<"users" | "newsletters">("users");
+  const [clientSearch, setClientSearch] = useState("");
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -573,7 +574,27 @@ export default function AdminPortal() {
         onSnapshot(
           query(collection(db, "users")),
           (snap) => {
-            setUsersList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+            const EXCLUDED_CLIENT_EMAILS = new Set([
+              "mcp-service@btnx.store",
+              "switchk326@gmail.com",
+            ]);
+            const cleaned = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() } as any))
+              .filter((u) => {
+                const emailLower = String(u.email || "").trim().toLowerCase();
+                const nameLower = String(u.name || "").trim().toLowerCase();
+                if (!emailLower) return false;
+                if (EXCLUDED_CLIENT_EMAILS.has(emailLower)) return false;
+                if (u.role === "service" || u.isServiceAccount === true) return false;
+                if (nameLower.includes("mcp service worker") || nameLower.includes("(switch)")) return false;
+                return true;
+              })
+              .sort((a, b) => {
+                const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                return tB - tA;
+              });
+            setUsersList(cleaned);
           },
           () => {}
         )
@@ -4667,77 +4688,232 @@ export default function AdminPortal() {
             </div>
 
             {clientSubTab === "users" ? (
-              <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] overflow-x-auto">
-                <table className="w-full text-left text-xs whitespace-nowrap">
-                  <thead className="bg-[#F3F2EE] dark:bg-[#0B0B0C] border-b border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase tracking-[0.14em] text-[#66625B]">
-                    <tr>
-                      <th className="px-5 py-3.5">Client Name</th>
-                      <th className="px-5 py-3.5">Email</th>
-                      <th className="px-5 py-3.5">Shipping City</th>
-                      <th className="px-5 py-3.5">Role</th>
-                      <th className="px-5 py-3.5 text-right">Role Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#D8D5CD] dark:divide-[#262629]">
-                    {usersList.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={5}
-                          className="px-5 py-8 text-center text-[#66625B]"
-                        >
-                          Registered accounts will appear here when clients sign in.
-                        </td>
-                      </tr>
+              (() => {
+                const q = clientSearch.trim().toLowerCase();
+                const filteredClients = usersList.filter((u) => {
+                  if (!q) return true;
+                  return (
+                    String(u.name || "").toLowerCase().includes(q) ||
+                    String(u.email || "").toLowerCase().includes(q) ||
+                    String(u.shippingCity || "").toLowerCase().includes(q) ||
+                    String(u.role || "").toLowerCase().includes(q)
+                  );
+                });
+
+                const getClientOrderCount = (u: any) => {
+                  const emailLower = String(u.email || "").trim().toLowerCase();
+                  return orders.filter(
+                    (o: any) =>
+                      (o.userId && o.userId === u.id) ||
+                      (emailLower &&
+                        String(o.userEmail || o.customerEmail || "")
+                          .trim()
+                          .toLowerCase() === emailLower)
+                  ).length;
+                };
+
+                const handleToggleClientRole = async (u: any) => {
+                  const nextRole = u.role === "admin" ? "customer" : "admin";
+                  const prevRole = u.role || "customer";
+                  setUsersList((prev) =>
+                    prev.map((item) =>
+                      item.id === u.id ? { ...item, role: nextRole } : item
+                    )
+                  );
+                  try {
+                    await updateDoc(doc(db, "users", u.id), { role: nextRole });
+                    showToast(`Updated ${u.email} role to ${nextRole}.`);
+                  } catch (err: any) {
+                    setUsersList((prev) =>
+                      prev.map((item) =>
+                        item.id === u.id ? { ...item, role: prevRole } : item
+                      )
+                    );
+                    showToast(
+                      err?.message || "Could not update role in Firestore."
+                    );
+                  }
+                };
+
+                const handleDeleteClient = async (u: any) => {
+                  if (firebaseUser && u.id === firebaseUser.uid) {
+                    showToast("You cannot remove your own currently signed-in admin account.");
+                    return;
+                  }
+                  if (!window.confirm(`Remove ${u.name || u.email} from Registered Clients?`)) {
+                    return;
+                  }
+                  const snapshot = usersList;
+                  setUsersList((prev) => prev.filter((item) => item.id !== u.id));
+                  try {
+                    await deleteDoc(doc(db, "users", u.id));
+                    showToast(`Removed ${u.email} from Registered Clients.`);
+                  } catch (err: any) {
+                    setUsersList(snapshot);
+                    showToast(
+                      err?.message || "Could not remove client from Firestore."
+                    );
+                  }
+                };
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="relative w-full sm:max-w-sm">
+                        <Search className="w-3.5 h-3.5 text-[#66625B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={clientSearch}
+                          onChange={(e) => setClientSearch(e.target.value)}
+                          placeholder="Search by name, email, or city..."
+                          className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-xs font-mono outline-none focus:border-[#0B0B0C] dark:focus:border-[#FFCF00]"
+                        />
+                      </div>
+                      <p className="text-[11px] font-mono text-[#66625B] dark:text-white/55">
+                        Showing {filteredClients.length} of {usersList.length} registered client{usersList.length === 1 ? "" : "s"}
+                      </p>
+                    </div>
+
+                    {filteredClients.length === 0 ? (
+                      <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-2xl px-5 py-10 text-center text-xs text-[#66625B]">
+                        {clientSearch.trim()
+                          ? "No registered clients match your search."
+                          : "Registered client accounts will appear here automatically when customers sign up on btnx.store."}
+                      </div>
                     ) : (
-                      usersList.map((u) => (
-                        <tr key={u.id}>
-                          <td className="px-5 py-3.5 font-medium">
-                            {u.name || "BTNX Client"}
-                          </td>
-                          <td className="px-5 py-3.5 font-mono">{u.email}</td>
-                          <td className="px-5 py-3.5 text-[#66625B]">
-                            {u.shippingCity || "Nationwide"}
-                          </td>
-                          <td className="px-5 py-3.5 font-mono uppercase">
-                            {u.role || "customer"}
-                          </td>
-                          <td className="px-5 py-3.5 text-right">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const nextRole =
-                                  u.role === "admin" ? "customer" : "admin";
-                                setUsersList((prev) =>
-                                  prev.map((item) =>
-                                    item.id === u.id
-                                      ? { ...item, role: nextRole }
-                                      : item
-                                  )
+                      <>
+                        {/* Mobile stacked cards */}
+                        <div className="md:hidden space-y-3">
+                          {filteredClients.map((u) => {
+                            const orderCount = getClientOrderCount(u);
+                            const isSelf = Boolean(firebaseUser && u.id === firebaseUser.uid);
+                            return (
+                              <div
+                                key={u.id}
+                                className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-2xl p-4 space-y-3"
+                              >
+                                <div className="flex items-start justify-between gap-2 min-w-0">
+                                  <div className="min-w-0">
+                                    <p className="font-medium text-sm text-[#0B0B0C] dark:text-[#F3F2EE] truncate">
+                                      {u.name || "BTNX Client"}
+                                    </p>
+                                    <p className="font-mono text-[11px] text-[#66625B] dark:text-white/65 break-all mt-0.5">
+                                      {u.email}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[9.5px] uppercase tracking-[0.1em] ${
+                                      u.role === "admin"
+                                        ? "bg-[#0B0B0C] text-[#FFCF00] dark:bg-[#FFCF00] dark:text-[#0B0B0C]"
+                                        : "bg-[#F3F2EE] text-[#0B0B0C] dark:bg-white/10 dark:text-white/80"
+                                    }`}
+                                  >
+                                    {u.role || "customer"}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#66625B] dark:text-white/55">
+                                  <span>City: {u.shippingCity || "Nationwide"}</span>
+                                  <span>Orders: {orderCount}</span>
+                                  {u.createdAt && (
+                                    <span>Joined: {String(u.createdAt).split("T")[0]}</span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 pt-2 border-t border-[#D8D5CD]/70 dark:border-white/10">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleClientRole(u)}
+                                    className="flex-1 h-8 px-3 rounded-lg border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase tracking-[0.06em] cursor-pointer hover:bg-[#F3F2EE] dark:hover:bg-white/10 transition-colors"
+                                  >
+                                    {u.role === "admin" ? "Set as Customer" : "Promote to Admin"}
+                                  </button>
+                                  {!isSelf && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteClient(u)}
+                                      className="h-8 px-3 rounded-lg border border-red-300 dark:border-red-500/40 text-red-600 dark:text-red-400 text-[10px] font-mono uppercase tracking-[0.06em] cursor-pointer hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Desktop table */}
+                        <div className="hidden md:block bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] rounded-2xl overflow-x-auto">
+                          <table className="w-full text-left text-xs whitespace-nowrap">
+                            <thead className="bg-[#F3F2EE] dark:bg-[#0B0B0C] border-b border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase tracking-[0.14em] text-[#66625B]">
+                              <tr>
+                                <th className="px-5 py-3.5">Client Name</th>
+                                <th className="px-5 py-3.5">Email</th>
+                                <th className="px-5 py-3.5">City</th>
+                                <th className="px-5 py-3.5">Orders</th>
+                                <th className="px-5 py-3.5">Role</th>
+                                <th className="px-5 py-3.5 text-right">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#D8D5CD] dark:divide-[#262629]">
+                              {filteredClients.map((u) => {
+                                const orderCount = getClientOrderCount(u);
+                                const isSelf = Boolean(firebaseUser && u.id === firebaseUser.uid);
+                                return (
+                                  <tr key={u.id}>
+                                    <td className="px-5 py-3.5 font-medium">
+                                      {u.name || "BTNX Client"}
+                                    </td>
+                                    <td className="px-5 py-3.5 font-mono">{u.email}</td>
+                                    <td className="px-5 py-3.5 text-[#66625B]">
+                                      {u.shippingCity || "Nationwide"}
+                                    </td>
+                                    <td className="px-5 py-3.5 font-mono">{orderCount}</td>
+                                    <td className="px-5 py-3.5">
+                                      <span
+                                        className={`inline-block px-2 py-0.5 rounded-full font-mono text-[10px] uppercase ${
+                                          u.role === "admin"
+                                            ? "bg-[#0B0B0C] text-[#FFCF00] dark:bg-[#FFCF00] dark:text-[#0B0B0C]"
+                                            : "bg-[#F3F2EE] text-[#0B0B0C] dark:bg-white/10 dark:text-white/80"
+                                        }`}
+                                      >
+                                        {u.role || "customer"}
+                                      </span>
+                                    </td>
+                                    <td className="px-5 py-3.5 text-right">
+                                      <div className="inline-flex items-center gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleClientRole(u)}
+                                          className="px-3 py-1 rounded-lg border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase cursor-pointer hover:bg-[#F3F2EE] dark:hover:bg-white/10 transition-colors"
+                                        >
+                                          {u.role === "admin"
+                                            ? "Set as Customer"
+                                            : "Promote to Admin"}
+                                        </button>
+                                        {!isSelf && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteClient(u)}
+                                            className="px-3 py-1 rounded-lg border border-red-300 dark:border-red-500/40 text-red-600 dark:text-red-400 text-[10px] font-mono uppercase cursor-pointer hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                          >
+                                            Remove
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+                                  </tr>
                                 );
-                                try {
-                                  await updateDoc(doc(db, "users", u.id), {
-                                    role: nextRole,
-                                  });
-                                } catch {
-                                  // ignore
-                                }
-                                showToast(
-                                  `Updated ${u.email} role to ${nextRole}.`
-                                );
-                              }}
-                              className="px-3 py-1 border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase cursor-pointer"
-                            >
-                              {u.role === "admin"
-                                ? "Set as Customer"
-                                : "Promote to Admin"}
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
                     )}
-                  </tbody>
-                </table>
-              </div>
+                  </div>
+                );
+              })()
             ) : (
               <div className="bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] overflow-x-auto">
                 <table className="w-full text-left text-xs whitespace-nowrap">
