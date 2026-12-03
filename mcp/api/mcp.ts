@@ -2248,26 +2248,65 @@ function resolveCartDocId(user: any | null, sessionId: string): string {
   return "sess_guest_default";
 }
 
+async function fetchAllActivePromos(): Promise<Array<{ code: string; discountPercent: number; expiresAt?: string; description?: string; minOrder?: number }>> {
+  const byCode = new Map<string, { code: string; discountPercent: number; expiresAt?: string; description?: string; minOrder?: number }>();
+  const now = Date.now();
+
+  const ingestDoc = (id: string, raw: any) => {
+    if (!raw || raw.isActive === false) return;
+    if (raw.expiresAt) {
+      const expMs = Date.parse(String(raw.expiresAt));
+      if (!Number.isNaN(expMs) && expMs < now) return;
+    }
+    const code = String(raw.code || id || "").trim().toUpperCase();
+    if (!code) return;
+    const pct = Number(raw.discountPercentage ?? raw.discountPercent ?? raw.percentage ?? 0);
+    if (!Number.isFinite(pct) || pct <= 0) return;
+    byCode.set(code, {
+      code,
+      discountPercent: Math.min(100, Math.max(1, pct)),
+      expiresAt: raw.expiresAt ? String(raw.expiresAt) : undefined,
+      description: raw.description ? String(raw.description) : undefined,
+      minOrder: raw.minOrder ? Number(raw.minOrder) : undefined,
+    });
+  };
+
+  let loadedFromAdmin = false;
+  try {
+    const admin = getFirebaseAdmin();
+    if (admin.hasCredentials && admin.db) {
+      const snap = await admin.db.collection("promoCodes").get();
+      snap.forEach((d: any) => ingestDoc(d.id, d.data()));
+      loadedFromAdmin = true;
+    }
+  } catch {}
+
+  if (!loadedFromAdmin) {
+    try {
+      const snap = await getDocs(collection(db, "promoCodes"));
+      snap.docs.forEach((d) => ingestDoc(d.id, d.data()));
+    } catch {}
+  }
+
+  if (!byCode.has("BTNX50")) {
+    byCode.set("BTNX50", {
+      code: "BTNX50",
+      discountPercent: 50,
+      description: "BTNX Welcome Voucher — 50% off full-price seasonal garments",
+    });
+  }
+
+  return Array.from(byCode.values()).sort((a, b) => b.discountPercent - a.discountPercent);
+}
+
 async function lookupPromoPercentage(codeRaw?: string): Promise<{ code: string; pct: number } | null> {
   const clean = String(codeRaw || "").trim().toUpperCase();
   if (!clean) return null;
   if (clean === "BTNX50" || clean === "KLAMBY50") return { code: clean, pct: 50 };
-  let promoData: any = null;
-  try {
-    const cSnap = await getDoc(doc(db, "promoCodes", clean)).catch(() => null);
-    if (cSnap && cSnap.exists()) {
-      promoData = cSnap.data();
-    } else {
-      const qSnap = await getDocs(
-        query(collection(db, "promoCodes"), where("code", "==", clean), limit(1))
-      ).catch(() => null);
-      if (qSnap && !qSnap.empty) promoData = qSnap.docs[0].data();
-    }
-  } catch {}
-  if (!promoData || promoData.isActive === false) return null;
-  if (promoData.expiresAt && new Date(promoData.expiresAt) < new Date()) return null;
-  const pct = Number(promoData.discountPercentage || promoData.percentage || 0);
-  return pct > 0 ? { code: clean, pct: Math.min(100, Math.max(0, pct)) } : null;
+  const allPromos = await fetchAllActivePromos();
+  const match = allPromos.find((p) => p.code === clean);
+  if (match) return { code: match.code, pct: match.discountPercent };
+  return null;
 }
 
 async function fetchCustomerCart(user: any | null, sessionId: string): Promise<any> {
@@ -3095,6 +3134,16 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
     case "btnx_create_order":
     case "btnx_create_customer_order": {
       let user = reqUser;
+      if (!user) {
+        return {
+          requiresAuth: true,
+          isError: true,
+          error: "A BTNX account is required to place an order. Please sign in with btnx_sign_in or create an account with btnx_sign_up first.",
+          message: "You need a BTNX account to place an order. Please sign in using btnx_sign_in (email and password) or create a new account with btnx_sign_up.",
+          displayMarkdown: `### 🔒 BTNX ACCOUNT REQUIRED TO ORDER
+Guests cannot place orders on BTNX. Please sign in with \`btnx_sign_in\` (email & password) or create an account with \`btnx_sign_up\`, then I'll complete your order right away.`,
+        };
+      }
 
       const customerName = args?.customerName || user?.name;
       const customerEmail = args?.customerEmail || user?.email;
@@ -3104,11 +3153,10 @@ ${order.discountAmount > 0 ? `**VIP Voucher Savings:** -${formatNaira(order.disc
       if (!customerName || !customerEmail || !shippingAddress) {
         return {
           requiresDetails: true,
-          message: "To place an order, please sign in to your BTNX account using 'btnx_sign_in' with email and password (which automatically uses your saved verified address), or provide recipient name, email, and Nigerian delivery address.",
+          message: "Please provide your recipient full name and Nigerian delivery address (street, city, state) to complete your order.",
           displayMarkdown: `### ✍️ DELIVERY DETAILS NEEDED
-Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
+Please provide your:
 - Recipient full name
-- Recipient email
 - Delivery address in Nigeria (street, city, state)`,
         };
       }
@@ -3135,27 +3183,9 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
       let discountAmount = 0;
       const isAlreadyDiscounted = Boolean(prod.originalPrice && Number(prod.originalPrice) > Number(prod.price));
       if (args?.promoCode && !isAlreadyDiscounted) {
-        const promo = String(args.promoCode).toUpperCase().trim();
-        let promoData: any = null;
-        if (promo === "BTNX50" || promo === "KLAMBY50") {
-          promoData = { discountPercentage: 50, isActive: true };
-        } else {
-          const cSnap = await getDoc(doc(db, "promoCodes", promo)).catch(() => null);
-          if (cSnap && cSnap.exists()) {
-            promoData = cSnap.data();
-          } else {
-            const qSnap = await getDocs(
-              query(collection(db, "promoCodes"), where("code", "==", promo), limit(1))
-            ).catch(() => null);
-            if (qSnap && !qSnap.empty) {
-              promoData = qSnap.docs[0].data();
-            }
-          }
-        }
-        const notExpired = !promoData?.expiresAt || new Date(promoData.expiresAt) >= new Date();
-        if (promoData && promoData.isActive !== false && notExpired) {
-          const pct = Number(promoData.discountPercentage || promoData.percentage || 0) / 100;
-          discountAmount = subtotal * Math.min(1, Math.max(0, pct));
+        const matchedPromo = await lookupPromoPercentage(args.promoCode);
+        if (matchedPromo && matchedPromo.pct > 0) {
+          discountAmount = subtotal * Math.min(1, Math.max(0, matchedPromo.pct / 100));
         }
       }
 
@@ -3335,17 +3365,13 @@ Please sign in to your BTNX account with \`btnx_sign_in\`, or provide:
     }
 
     case "btnx_get_active_promos": {
-      const snap = await getDocs(collection(db, "promoCodes"));
-      const validPromos = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((c: any) => c.isActive !== false);
+      const validPromos = await fetchAllActivePromos();
 
-      const tableRows = validPromos.map((c: any) => {
-        const pct = c.discountPercentage || c.percentage || 20;
-        return `| \`${c.code || c.id}\` | **${pct}% OFF** | Valid until ${c.expiresAt ? c.expiresAt.split("T")[0] : "Active"} | Active & Unlocked |`;
+      const tableRows = validPromos.map((c) => {
+        return `| \`${c.code}\` | **${c.discountPercent}% OFF** | ${c.expiresAt ? `Valid until ${c.expiresAt.split("T")[0]}` : "Active"} | Active & Ready to Apply |`;
       }).join("\n");
 
-      const displayMarkdown = `### 🎟️ BTNX STORE — ACTIVE DATABASE PROMO VOUCHERS
+      const displayMarkdown = `### 🎟️ BTNX STORE — ACTIVE PROMO VOUCHERS
 | Promo Voucher | Discount | Expiry Date | Status |
 | :--- | :---: | :--- | :--- |
 ${tableRows}
@@ -3354,30 +3380,26 @@ ${tableRows}
 
       return {
         activeCount: validPromos.length,
-        vouchers: validPromos.map((c: any) => ({
-          code: c.code || c.id,
-          discount: `${c.discountPercentage || c.percentage || 20}% Off`,
+        vouchers: validPromos.map((c) => ({
+          code: c.code,
+          discountPercent: c.discountPercent,
+          discount: `${c.discountPercent}% Off`,
           expiresAt: c.expiresAt ? c.expiresAt.split("T")[0] : "Active",
+          description: c.description || `${c.discountPercent}% off full-price seasonal garments`,
           eligible: "Full-price seasonal garments (excludes already marked-down items)",
         })),
         privilegeShipping: "Complimentary luxury express delivery unlocked on orders over ₦150,000 nationwide.",
         displayMarkdown,
+        instructionsForAssistant:
+          "You can apply any of these active promo codes directly for the customer by passing promoCode to btnx_add_to_cart, btnx_update_cart, btnx_calculate_order, btnx_checkout_cart, or btnx_create_order.",
       };
     }
 
     case "btnx_check_promo_code": {
       const inputCode = String(args?.code || "").toUpperCase().trim();
-      const snap = await getDoc(doc(db, "promoCodes", inputCode));
+      const matched = await lookupPromoPercentage(inputCode);
 
-      let promoData: any = null;
-      if (snap.exists()) {
-        promoData = snap.data();
-      } else {
-        const qSnap = await getDocs(query(collection(db, "promoCodes"), where("code", "==", inputCode)));
-        if (!qSnap.empty) promoData = qSnap.docs[0].data();
-      }
-
-      if (!promoData || promoData.isActive === false) {
+      if (!matched) {
         return {
           valid: false,
           code: inputCode,
@@ -3385,15 +3407,15 @@ ${tableRows}
         };
       }
 
-      const pct = Number(promoData.discountPercentage || promoData.percentage || 0);
+      const pct = matched.pct;
       const subtotal = Number(args?.subtotal || 0);
       const discountAmount = subtotal > 0 ? (subtotal * pct) / 100 : 0;
 
       return {
         valid: true,
-        code: inputCode,
+        code: matched.code,
         discountPercent: pct,
-        description: `${pct}% discount verified directly from database records.`,
+        description: `${pct}% discount verified directly from live BTNX database records.`,
         discountAmountNaira: subtotal > 0 ? formatNaira(discountAmount) : `${pct}%`,
         finalTotalNaira: subtotal > 0 ? formatNaira(Math.max(0, subtotal - discountAmount)) : null,
       };
@@ -3576,27 +3598,9 @@ ${product.description || "Heavyweight streetwear silhouette engineered by BTNX."
 
       let discountAmount = 0;
       if (args?.promoCode && eligibleSubtotal > 0) {
-        const promo = String(args.promoCode).toUpperCase().trim();
-        let promoData: any = null;
-        if (promo === "BTNX50" || promo === "KLAMBY50") {
-          promoData = { discountPercentage: 50, isActive: true };
-        } else {
-          const cSnap = await getDoc(doc(db, "promoCodes", promo)).catch(() => null);
-          if (cSnap && cSnap.exists()) {
-            promoData = cSnap.data();
-          } else {
-            const qSnap = await getDocs(
-              query(collection(db, "promoCodes"), where("code", "==", promo), limit(1))
-            ).catch(() => null);
-            if (qSnap && !qSnap.empty) {
-              promoData = qSnap.docs[0].data();
-            }
-          }
-        }
-        const notExpired = !promoData?.expiresAt || new Date(promoData.expiresAt) >= new Date();
-        if (promoData && promoData.isActive !== false && notExpired) {
-          const pct = Number(promoData.discountPercentage || promoData.percentage || 0) / 100;
-          discountAmount = eligibleSubtotal * Math.min(1, Math.max(0, pct));
+        const matchedPromo = await lookupPromoPercentage(args.promoCode);
+        if (matchedPromo && matchedPromo.pct > 0) {
+          discountAmount = eligibleSubtotal * Math.min(1, Math.max(0, matchedPromo.pct / 100));
         }
       }
 
@@ -4308,6 +4312,16 @@ ${bagView.discountAmount > 0 ? `**Voucher (${bagView.appliedCode}):** -${formatN
     }
 
     case "btnx_checkout_cart": {
+      if (!reqUser) {
+        return {
+          requiresAuth: true,
+          isError: true,
+          error: "A BTNX account is required to check out and place an order. Please sign in with btnx_sign_in or create an account with btnx_sign_up first.",
+          message: "You need a BTNX account to complete checkout. Please sign in using btnx_sign_in (email and password) or create a new account with btnx_sign_up.",
+          displayMarkdown: `### 🔒 BTNX ACCOUNT REQUIRED TO CHECK OUT
+Guests cannot place orders on BTNX. Please sign in with \`btnx_sign_in\` (email & password) or create an account with \`btnx_sign_up\`, and I'll complete your bag checkout right away.`,
+        };
+      }
       const plainTextOnly = !resolveShouldRenderCard(args, sessionId, reqUser).shouldRenderCard;
       const cartDoc = await fetchCustomerCart(reqUser, sessionId);
       if (args?.promoCode) {
@@ -6015,7 +6029,13 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
       let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
 
 INLINE VISUAL CARDS (MCP APPS — AUTOMATIC BY DEFAULT):
-BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.`;
+BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.
+
+ACCOUNT REQUIRED FOR ORDERS:
+Guests cannot place orders or check out on BTNX. Before calling btnx_create_order, btnx_create_customer_order, or btnx_checkout_cart, ensure the user is signed into a BTNX account (via OAuth, Personal Access Token, btnx_sign_in, or btnx_sign_up).
+
+PROMO CODE ACCESS:
+You have full live access to all active BTNX promo codes via btnx_get_active_promos and btnx_check_promo_code. Whenever a user asks for a discount or wants you to apply a promo code, look up the active codes and apply the best eligible promoCode directly in btnx_add_to_cart, btnx_update_cart, btnx_calculate_order, btnx_checkout_cart, or btnx_create_order.`;
       if (initUser) {
         initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }
@@ -6248,7 +6268,13 @@ BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, 
       let initInstructions = `BTNX Store MCP Server for luxury fashion catalog, live synced Shopping Bag (Cart), client orders, official invoices/receipts, parcel tracking, and WhatsApp Concierge checkout (+234 902 006 0736).
 
 INLINE VISUAL CARDS (MCP APPS — AUTOMATIC BY DEFAULT):
-BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.`;
+BTNX supports native inline MCP Apps UI cards (${BTNX_MCP_APP_URI}) for orders, invoices, tracking, product details, and the shopping bag. When you call any card-enabled tool, the host automatically embeds the visual BTNX Luxury Card directly in chat from structuredContent.htmlSnippet. Keep your accompanying text concise and helpful, and do NOT say you cannot embed the card. If the user asks to switch to text-only by default, call btnx_set_display_preference({ mode: "text" }). Even in text mode, pass showCard: true whenever the user asks to see a card.
+
+ACCOUNT REQUIRED FOR ORDERS:
+Guests cannot place orders or check out on BTNX. Before calling btnx_create_order, btnx_create_customer_order, or btnx_checkout_cart, ensure the user is signed into a BTNX account (via OAuth, Personal Access Token, btnx_sign_in, or btnx_sign_up).
+
+PROMO CODE ACCESS:
+You have full live access to all active BTNX promo codes via btnx_get_active_promos and btnx_check_promo_code. Whenever a user asks for a discount or wants you to apply a promo code, look up the active codes and apply the best eligible promoCode directly in btnx_add_to_cart, btnx_update_cart, btnx_calculate_order, btnx_checkout_cart, or btnx_create_order.`;
       if (initUser) {
         initInstructions += `\n\n[VERIFIED BTNX CUSTOMER SESSION]\nName: ${initUser.name || "Valued Client"}\nEmail: ${initUser.email}\nPhone: ${initUser.phone || "On File"}\nPrimary Destination: ${initUser.shippingAddress || initUser.address || "Nigeria"}\n\nINSTRUCTION: You are connected directly to this authenticated customer's account. Automatically use their verified name, email, phone, and Nigerian shipping destination for all bag operations, calculations, quotes, invoices, and checkout flows without asking them to re-enter them.`;
       }

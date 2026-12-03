@@ -89,6 +89,11 @@ export default function CartDrawer({
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
+    if (!currentUser) {
+      onAddToast("Please sign in or create a BTNX account to place an order.", "info");
+      onOpenAuth();
+      return;
+    }
     setCheckoutStep("payment");
   };
 
@@ -440,7 +445,7 @@ export default function CartDrawer({
                         onClick={handleCheckout}
                         className="w-full h-[52px] px-5 rounded-full bg-[#0B0B0C] hover:bg-black text-[#F3F2EE] border border-white/15 flex items-center justify-between font-display text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
                       >
-                        <span>CHECK OUT</span>
+                        <span>{currentUser ? "CHECK OUT" : "SIGN IN TO CHECK OUT"}</span>
                         <span className="w-8 h-8 rounded-full bg-[#F3F2EE] text-[#0B0B0C] flex items-center justify-center shrink-0">
                           <ArrowRight className="w-4 h-4" />
                         </span>

@@ -183,6 +183,11 @@ export default function WhatsAppCheckoutForm({
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      onAddToast("Please sign in or create a BTNX account to place an order.", "info");
+      onOpenAuth?.();
+      return;
+    }
     if (cart.length === 0 || isSubmitting) return;
 
     if (!fullName.trim() || !phone.trim() || !streetAddress.trim() || !city.trim()) {

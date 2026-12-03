@@ -500,4 +500,78 @@ describe("BTNX MCP Streamable HTTP & Protocol Compliance Suite", () => {
     assert.ok(typeof prodResult.structuredContent.htmlSnippet === "string" && prodResult.structuredContent.htmlSnippet.length > 100);
   });
 
+  test("MCP blocks guest orders without an account and provides live promo code access", async () => {
+    // 1. Guest btnx_create_order must be blocked with requiresAuth: true
+    const guestOrderCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: {
+        jsonrpc: "2.0",
+        id: 401,
+        method: "tools/call",
+        params: {
+          name: "btnx_create_order",
+          arguments: {
+            productId: "ny-1",
+            customerName: "Guest User",
+            customerEmail: "guest@example.com",
+            shippingAddress: "12 Admiralty Way, Lekki, Lagos",
+          },
+        },
+      },
+    });
+    await mcpHandler(guestOrderCall.req, guestOrderCall.res);
+    const guestOrderResult = guestOrderCall.res.getJson().result;
+    assert.strictEqual(guestOrderResult.isError, true);
+    assert.strictEqual(guestOrderResult.structuredContent.requiresAuth, true);
+
+    // 2. Guest btnx_checkout_cart must be blocked with requiresAuth: true
+    const guestCheckoutCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: {
+        jsonrpc: "2.0",
+        id: 402,
+        method: "tools/call",
+        params: { name: "btnx_checkout_cart", arguments: {} },
+      },
+    });
+    await mcpHandler(guestCheckoutCall.req, guestCheckoutCall.res);
+    const guestCheckoutResult = guestCheckoutCall.res.getJson().result;
+    assert.strictEqual(guestCheckoutResult.isError, true);
+    assert.strictEqual(guestCheckoutResult.structuredContent.requiresAuth, true);
+
+    // 3. btnx_get_active_promos returns active vouchers including BTNX50
+    const promosCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: {
+        jsonrpc: "2.0",
+        id: 403,
+        method: "tools/call",
+        params: { name: "btnx_get_active_promos", arguments: {} },
+      },
+    });
+    await mcpHandler(promosCall.req, promosCall.res);
+    const promosData = promosCall.res.getJson().result.structuredContent;
+    assert.ok(promosData.activeCount >= 1);
+    assert.ok(promosData.vouchers.some((v: any) => v.code === "BTNX50"));
+
+    // 4. btnx_check_promo_code verifies BTNX50 and calculates 50% discount
+    const checkPromoCall = makeMockReqRes({
+      method: "POST",
+      url: "/mcp",
+      body: {
+        jsonrpc: "2.0",
+        id: 404,
+        method: "tools/call",
+        params: { name: "btnx_check_promo_code", arguments: { code: "BTNX50", subtotal: 100000 } },
+      },
+    });
+    await mcpHandler(checkPromoCall.req, checkPromoCall.res);
+    const checkPromoData = checkPromoCall.res.getJson().result.structuredContent;
+    assert.strictEqual(checkPromoData.valid, true);
+    assert.strictEqual(checkPromoData.discountPercent, 50);
+  });
+
 });
