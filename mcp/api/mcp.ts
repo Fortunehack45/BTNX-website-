@@ -183,7 +183,9 @@ async function resolveSessionUser(req: IncomingMessage, explicitToken?: string):
               ? `${profile.shippingStreet}${profile.shippingCity ? `, ${profile.shippingCity}` : ""}${profile.shippingState ? `, ${profile.shippingState}` : ""}, Nigeria`
               : recentOrders[0]?.shippingAddress || "Nigeria");
           const isAdminRole =
-            profile?.role === "admin" || resolvedEmail.toLowerCase() === "fortunedomination@gmail.com";
+            profile?.role === "admin" ||
+            resolvedEmail.toLowerCase() === "fortunedomination@gmail.com" ||
+            resolvedEmail.toLowerCase() === "bellomarvelous523@gmail.com";
           const patUser = {
             uid: patRecord.uid,
             email: resolvedEmail,
@@ -2190,7 +2192,10 @@ async function executeTool(name: string, args: any, sessionId: string, reqUser: 
             ? `${profile.shippingStreet}, ${profile.shippingCity || "Lagos"}, ${profile.shippingCountry || "Nigeria"}`
             : orders[0]?.shippingAddress || "Nigeria");
         const phone = patRecord.userPhone || profile?.phone || orders[0]?.customerPhone || "On File";
-        const isAdminRole = profile?.role === "admin" || email.toLowerCase() === "fortunedomination@gmail.com";
+        const isAdminRole =
+          profile?.role === "admin" ||
+          email.toLowerCase() === "fortunedomination@gmail.com" ||
+          email.toLowerCase() === "bellomarvelous523@gmail.com";
         const vipTier = isAdminRole ? "Master Atelier Admin" : "Atelier Collector";
 
         const sessionData = {
@@ -2201,7 +2206,7 @@ async function executeTool(name: string, args: any, sessionId: string, reqUser: 
           phone,
           shippingAddress: address,
           vipTier,
-          role: profile?.role === "admin" ? "admin" : "customer",
+          role: isAdminRole ? "admin" : "customer",
           authMethod: "pat",
           authenticatedAt: new Date().toISOString(),
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),

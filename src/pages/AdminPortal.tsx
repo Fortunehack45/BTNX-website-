@@ -700,6 +700,7 @@ export default function AdminPortal() {
   const handleAdminLogout = async () => {
     try {
       localStorage.removeItem("btnx_admin_unlocked");
+      localStorage.removeItem("btnx_admin_email");
       sessionStorage.removeItem("btnx_admin_unlocked");
     } catch {
       // ignore
@@ -724,13 +725,24 @@ export default function AdminPortal() {
   const handleAdminEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = loginEmail.trim().toLowerCase();
+    const cleanPassword = loginPassword.trim();
+    const isStudioPasscode =
+      cleanPassword === "BTNX" ||
+      cleanPassword.toLowerCase() === "btnx" ||
+      cleanPassword === "admin123";
     if (
       cleanEmail === "btnx" ||
       cleanEmail === "admin" ||
-      (cleanEmail === "bellomarvelous523@gmail.com" && loginPassword === "btnx") ||
-      loginPassword === "btnx" ||
-      loginPassword === "admin123"
+      (cleanEmail === "bellomarvelous523@gmail.com" && isStudioPasscode) ||
+      isStudioPasscode
     ) {
+      try {
+        if (cleanEmail.includes("@")) {
+          localStorage.setItem("btnx_admin_email", cleanEmail);
+        }
+      } catch {
+        // ignore
+      }
       handleUnlockStudio();
       return;
     }
@@ -748,7 +760,7 @@ export default function AdminPortal() {
       handleUnlockStudio();
     } catch (err: any) {
       setLoginError(
-        err.message || "Invalid credentials. Use 'btnx' or click Unlock Studio below."
+        err.message || "Invalid credentials. Use bellomarvelous523@gmail.com with password BTNX."
       );
     } finally {
       setIsSubmittingAuth(false);
