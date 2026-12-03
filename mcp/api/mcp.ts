@@ -5094,14 +5094,87 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
     return;
   }
 
+  // E1b) Storefront CMS Site Content Endpoints (/api/site-content)
+  if (pathname === "/api/site-content") {
+    const adminSdk = getFirebaseAdmin();
+    if (req.method === "GET") {
+      try {
+        let data: any = null;
+        if (adminSdk.hasCredentials && adminSdk.db) {
+          const snap = await adminSdk.db.collection("settings").doc("storefront").get();
+          if (snap.exists) data = snap.data();
+        } else {
+          const snap = await getDoc(doc(db, "settings", "storefront"));
+          if (snap.exists()) data = snap.data();
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ content: data }));
+        return;
+      } catch (err: any) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err?.message || "Failed to load site content" }));
+        return;
+      }
+    }
+
+    if (req.method === "POST") {
+      try {
+        const incoming = body && typeof body === "object" ? body : {};
+        const cleanPayload: Record<string, any> = {
+          updatedAt: new Date().toISOString(),
+        };
+        if (Array.isArray(incoming.announcements)) {
+          cleanPayload.announcements = incoming.announcements.slice(0, 50).map((s: any) => String(s || "").trim()).filter(Boolean);
+        }
+        if (Array.isArray(incoming.heroTape)) {
+          cleanPayload.heroTape = incoming.heroTape.slice(0, 50).map((s: any) => String(s || "").trim()).filter(Boolean);
+        }
+        if (incoming.featureMedia && typeof incoming.featureMedia === "object" && typeof incoming.featureMedia.url === "string") {
+          cleanPayload.featureMedia = {
+            type: incoming.featureMedia.type === "video" ? "video" : "image",
+            url: String(incoming.featureMedia.url).slice(0, 1048576),
+            alt: String(incoming.featureMedia.alt || "BTNX Campaign Visual").slice(0, 200),
+          };
+        }
+        if (Array.isArray(incoming.splitEdits)) {
+          cleanPayload.splitEdits = incoming.splitEdits.slice(0, 12);
+        }
+        if (Array.isArray(incoming.lookbookFrames)) {
+          cleanPayload.lookbookFrames = incoming.lookbookFrames.slice(0, 30);
+        }
+
+        if (adminSdk.hasCredentials && adminSdk.db) {
+          await adminSdk.db.collection("settings").doc("storefront").set(cleanPayload, { merge: true });
+          if (Array.isArray(cleanPayload.announcements)) {
+            await adminSdk.db.collection("siteContent").doc("hero").set({ announcements: cleanPayload.announcements }, { merge: true });
+          }
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ success: true, syncedToCloud: true, content: cleanPayload }));
+          return;
+        }
+
+        await setDoc(doc(db, "settings", "storefront"), cleanPayload, { merge: true });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, syncedToCloud: true, content: cleanPayload }));
+        return;
+      } catch (err: any) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: false, error: err?.message || "Failed to save site content" }));
+        return;
+      }
+    }
+  }
+
   // E2) Authenticated Admin Studio Endpoints (/api/admin/*)
   if (pathname.startsWith("/api/admin/")) {
     const adminUser = await resolveSessionUser(req);
+    const adminEmailLower = String(adminUser?.email || "").toLowerCase();
     const isAuthorizedAdmin = Boolean(
       adminUser &&
         (adminUser.role === "admin" ||
           (Array.isArray(adminUser.roles) && adminUser.roles.includes("admin")) ||
-          String(adminUser.email || "").toLowerCase() === "fortunedomination@gmail.com")
+          adminEmailLower === "fortunedomination@gmail.com" ||
+          adminEmailLower === "bellomarvelous523@gmail.com")
     );
     if (!isAuthorizedAdmin) {
       res.writeHead(403, { "Content-Type": "application/json" });

@@ -159,6 +159,11 @@ function cacheSiteContent(content: StorefrontSiteContent): void {
   } catch {}
 }
 
+const SITE_CONTENT_API_ENDPOINTS = [
+  "/api/site-content",
+  "https://btnx-website-mcp.vercel.app/api/site-content",
+];
+
 export function subscribeSiteContent(
   onUpdate: (content: StorefrontSiteContent) => void
 ): () => void {
@@ -171,22 +176,49 @@ export function subscribeSiteContent(
     window.addEventListener(UPDATE_EVENT, handleLocalSync);
   }
 
-  let unsubFirestore: (() => void) | null = null;
+  let latestStorefrontData: Partial<StorefrontSiteContent> | null = null;
+  let latestLegacyHeroData: Partial<StorefrontSiteContent> | null = null;
+
+  const emitMerged = () => {
+    const merged: Partial<StorefrontSiteContent> = {
+      ...(latestLegacyHeroData || {}),
+      ...(latestStorefrontData || {}),
+    };
+    const normalized = normalizeSiteContent(merged);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    } catch {}
+    onUpdate(normalized);
+  };
+
+  let unsubStorefront: (() => void) | null = null;
+  let unsubLegacyHero: (() => void) | null = null;
+
   try {
-    unsubFirestore = onSnapshot(
+    // Primary document: settings/storefront (unrestricted schema in live Firestore rules)
+    unsubStorefront = onSnapshot(
+      doc(db, "settings", "storefront"),
+      (snap) => {
+        if (snap.exists()) {
+          latestStorefrontData = snap.data() as Partial<StorefrontSiteContent>;
+          emitMerged();
+        }
+      },
+      () => {}
+    );
+  } catch {}
+
+  try {
+    // Legacy document: siteContent/hero (announcements fallback)
+    unsubLegacyHero = onSnapshot(
       doc(db, "siteContent", "hero"),
       (snap) => {
         if (snap.exists()) {
-          const normalized = normalizeSiteContent(snap.data() as Partial<StorefrontSiteContent>);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-          } catch {}
-          onUpdate(normalized);
+          latestLegacyHeroData = snap.data() as Partial<StorefrontSiteContent>;
+          emitMerged();
         }
       },
-      () => {
-        // Fallback to local cache silently if offline or restricted
-      }
+      () => {}
     );
   } catch {}
 
@@ -195,7 +227,8 @@ export function subscribeSiteContent(
       window.removeEventListener("storage", handleLocalSync);
       window.removeEventListener(UPDATE_EVENT, handleLocalSync);
     }
-    unsubFirestore?.();
+    unsubStorefront?.();
+    unsubLegacyHero?.();
   };
 }
 
@@ -208,11 +241,54 @@ export async function saveSiteContent(
     ...partial,
     updatedAt: new Date().toISOString(),
   });
-  // Save immediately to localStorage + broadcast to open storefront tabs (0ms latency)
+  // Save immediately to localStorage + broadcast to same-origin storefront tabs
   cacheSiteContent(next);
 
-  // Sync to Firestore in the background without blocking or requiring cloud sign-in
-  void setDoc(doc(db, "siteContent", "hero"), next, { merge: true }).catch(() => {});
+  let syncedToCloud = false;
 
-  return { content: next, syncedToCloud: true };
+  // 1. Direct Firestore write to settings/storefront (works immediately for signed-in admins)
+  try {
+    await Promise.race([
+      setDoc(doc(db, "settings", "storefront"), next, { merge: true }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 5000)),
+    ]);
+    syncedToCloud = true;
+    // Also mirror announcements to legacy siteContent/hero in background
+    void setDoc(
+      doc(db, "siteContent", "hero"),
+      { announcements: next.announcements },
+      { merge: true }
+    ).catch(() => {});
+  } catch {
+    syncedToCloud = false;
+  }
+
+  // 2. If direct Firestore write failed (e.g. unlocked studio without Firebase sign-in),
+  // sync via backend /api/site-content Admin SDK endpoint so main website updates cross-domain!
+  if (!syncedToCloud && typeof fetch !== "undefined") {
+    for (const endpoint of SITE_CONTENT_API_ENDPOINTS) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(next),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (resp.ok) {
+          const json = await resp.json().catch(() => null);
+          if (json?.success || json?.syncedToCloud) {
+            syncedToCloud = true;
+            break;
+          }
+        }
+      } catch {
+        // try next endpoint
+      }
+    }
+  }
+
+  return { content: next, syncedToCloud };
 }

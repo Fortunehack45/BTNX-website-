@@ -55,8 +55,12 @@ export default function AdminStorefrontEditor({ onToast }: AdminStorefrontEditor
     setContent(next);
     setIsSaving(true);
     try {
-      await saveSiteContent(next);
-      onToast(successMsg);
+      const { syncedToCloud } = await saveSiteContent(next);
+      onToast(
+        syncedToCloud
+          ? `${successMsg} Live on main website!`
+          : "Saved on this device. Sign in with your Admin email/Google to push live to the main website."
+      );
     } finally {
       setIsSaving(false);
     }
