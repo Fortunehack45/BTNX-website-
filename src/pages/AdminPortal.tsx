@@ -373,7 +373,7 @@ export default function AdminPortal() {
     }
   };
 
-  // Auth listener + Google mobile redirect completion
+  // Auth listener + Google mobile redirect completion (mount-only so logout never re-triggers)
   useEffect(() => {
     getRedirectResult(auth)
       .then(async (result) => {
@@ -409,10 +409,10 @@ export default function AdminPortal() {
           if (role === "support") {
             setIsFirebaseAdmin(false);
           } else {
-            setIsFirebaseAdmin(role === "admin" || Boolean(isBootstrap) || studioUnlocked);
+            setIsFirebaseAdmin(role === "admin" || Boolean(isBootstrap));
           }
         } catch {
-          setIsFirebaseAdmin(Boolean(isBootstrap) || studioUnlocked);
+          setIsFirebaseAdmin(Boolean(isBootstrap));
         }
       } else {
         setIsFirebaseAdmin(false);
@@ -421,7 +421,8 @@ export default function AdminPortal() {
       setAuthChecking(false);
     });
     return () => unsub();
-  }, [studioUnlocked]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Support Tickets real-time listener
   useEffect(() => {
@@ -695,19 +696,23 @@ export default function AdminPortal() {
   const handleAdminLogout = async () => {
     try {
       localStorage.removeItem("btnx_admin_unlocked");
+      sessionStorage.removeItem("btnx_admin_unlocked");
     } catch {
       // ignore
     }
     setStudioUnlocked(false);
+    setIsFirebaseAdmin(false);
+    setFirebaseUser(null);
+    setCurrentUserRole(null);
     setLoginEmail("");
     setLoginPassword("");
     setLoginError("");
-    if (auth.currentUser) {
-      try {
-        await signOut(auth);
-      } catch {
-        // ignore signOut errors when clearing local session
-      }
+    setLoginNotice("");
+    setIsForgotPassword(false);
+    try {
+      await signOut(auth);
+    } catch {
+      // ignore signOut errors when clearing local session
     }
     showToast("Signed out of BTNX Admin Studio.");
   };
