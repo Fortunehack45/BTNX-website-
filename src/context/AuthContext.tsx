@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { User as FirebaseUser, onAuthStateChanged, signInWithPopup, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { User as FirebaseUser, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth, googleProvider, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, collection, addDoc } from "firebase/firestore";
 import { User } from "../types";
@@ -26,6 +26,46 @@ function isBootstrapAdminEmail(email?: string | null): boolean {
   return Boolean(email && ADMIN_BOOTSTRAP_EMAILS.has(email.toLowerCase()));
 }
 
+async function ensureGoogleUserProfile(user: FirebaseUser) {
+  const userDocPath = `users/${user.uid}`;
+  let userDoc;
+  try {
+    userDoc = await getDoc(doc(db, "users", user.uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, userDocPath);
+  }
+  if (userDoc && !userDoc.exists()) {
+    const isBootstrapAdmin =
+      isBootstrapAdminEmail(user.email) &&
+      user.emailVerified;
+    try {
+      await setDoc(doc(db, "users", user.uid), {
+        id: user.uid,
+        email: user.email || "",
+        name: user.displayName || "New User",
+        role: isBootstrapAdmin ? "admin" : "customer",
+        createdAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, userDocPath);
+    }
+
+    try {
+      await addDoc(collection(db, "notifications"), {
+        userId: user.uid,
+        title: "Welcome to BTNX",
+        message:
+          "Thanks for signing up with BTNX. You'll get updates on new drops, restocks, and seasonal offers here. Use promo code BTNX50 at checkout for 50% off.",
+        type: "promo",
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, "notifications");
+    }
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
   const [userData, setUserData] = useState<User | null>(null);
@@ -33,6 +73,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let unsubDoc: (() => void) | null = null;
+
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          await ensureGoogleUserProfile(result.user);
+        }
+      })
+      .catch(() => {
+        // Ignore when no redirect flow occurred
+      });
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
@@ -94,43 +144,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithGoogle = async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    const userDocPath = `users/${result.user.uid}`;
-    let userDoc;
+    googleProvider.setCustomParameters({ prompt: "select_account" });
     try {
-      userDoc = await getDoc(doc(db, "users", result.user.uid));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.GET, userDocPath);
-    }
-    if (userDoc && !userDoc.exists()) {
-      const isBootstrapAdmin =
-        isBootstrapAdminEmail(result.user.email) &&
-        result.user.emailVerified;
-      try {
-        await setDoc(doc(db, "users", result.user.uid), {
-          id: result.user.uid,
-          email: result.user.email || "",
-          name: result.user.displayName || "New User",
-          role: isBootstrapAdmin ? "admin" : "customer",
-          createdAt: new Date().toISOString(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, userDocPath);
+      const result = await signInWithPopup(auth, googleProvider);
+      await ensureGoogleUserProfile(result.user);
+    } catch (err: any) {
+      const code = String(err?.code || "");
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/cancelled-popup-request" ||
+        code === "auth/operation-not-supported-in-this-environment"
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return;
       }
-
-      try {
-        await addDoc(collection(db, "notifications"), {
-          userId: result.user.uid,
-          title: "Welcome to BTNX",
-          message:
-            "Thanks for signing up with BTNX. You'll get updates on new drops, restocks, and seasonal offers here. Use promo code BTNX50 at checkout for 50% off.",
-          type: "promo",
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, "notifications");
-      }
+      throw err;
     }
   };
 

@@ -32,10 +32,13 @@ import {
   User,
 } from "lucide-react";
 import BrandLogo from "../../src/components/BrandLogo";
-import { db, auth } from "../../src/lib/firebase";
+import { db, auth, googleProvider } from "../../src/lib/firebase";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
@@ -127,6 +130,7 @@ export default function SupportStaffPortal() {
 
   // Auth state listener
   useEffect(() => {
+    getRedirectResult(auth).catch(() => {});
     const unsub = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       if (user) {
@@ -814,6 +818,45 @@ export default function SupportStaffPortal() {
               </span>
             </button>
           </form>
+
+          {authMode !== "forgot" && (
+            <div className="pt-1">
+              <button
+                type="button"
+                disabled={isSubmittingAuth}
+                onClick={async () => {
+                  setIsSubmittingAuth(true);
+                  setAuthError("");
+                  setAuthNotice("");
+                  googleProvider.setCustomParameters({ prompt: "select_account" });
+                  try {
+                    await signInWithPopup(auth, googleProvider);
+                  } catch (err: any) {
+                    const code = String(err?.code || "");
+                    if (
+                      code === "auth/popup-blocked" ||
+                      code === "auth/cancelled-popup-request" ||
+                      code === "auth/operation-not-supported-in-this-environment"
+                    ) {
+                      try {
+                        await signInWithRedirect(auth, googleProvider);
+                        return;
+                      } catch (redErr: any) {
+                        setAuthError(redErr?.message || "Google sign-in failed.");
+                      }
+                    } else if (code !== "auth/popup-closed-by-user") {
+                      setAuthError(err?.message || "Google sign-in failed.");
+                    }
+                  } finally {
+                    setIsSubmittingAuth(false);
+                  }
+                }}
+                className="w-full h-11 rounded-full bg-white/10 hover:bg-white/18 border border-white/18 text-[#F3F2EE] font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer"
+              >
+                CONTINUE WITH GOOGLE
+              </button>
+            </div>
+          )}
 
           <div className="pt-3 border-t border-white/12 flex items-center justify-between gap-3 text-xs">
             <button

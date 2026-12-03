@@ -773,6 +773,7 @@ export default function AdminPortal() {
     setIsSubmittingAuth(true);
     setLoginError("");
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
     try {
       const result = await signInWithPopup(auth, provider);
       const snap = await getDoc(doc(db, "users", result.user.uid));

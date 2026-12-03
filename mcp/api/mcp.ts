@@ -6850,6 +6850,7 @@ function renderOAuthAuthorizePage(params: {
               firebase.initializeApp(fbConfig);
             }
             var provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: "select_account" });
             firebase.auth().signInWithPopup(provider)
               .then(function(result) {
                 return result.user.getIdToken();
