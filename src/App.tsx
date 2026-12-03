@@ -259,7 +259,7 @@ export default function App() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.filter((p: Product) => !deletedIds.includes(p.id));
+          return parsed.filter((p: Product) => !deletedIds.includes(p.id) && !p.isDraft);
         }
       }
     } catch {}
@@ -277,7 +277,7 @@ export default function App() {
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(parsed.filter((p: Product) => !deletedIds.includes(p.id)));
+            setProducts(parsed.filter((p: Product) => !deletedIds.includes(p.id) && !p.isDraft));
           }
         }
       } catch {}
@@ -314,7 +314,7 @@ export default function App() {
                   image: resolvedImg,
                 } as Product;
               })
-              .filter((p) => !deletedIds.includes(p.id));
+              .filter((p) => !deletedIds.includes(p.id) && !p.isDraft);
 
             setProducts(fetched.length > 0 ? fetched : NEW_YEAR_PRODUCTS);
             try {

@@ -219,7 +219,7 @@ service cloud.firestore {
           'badge', 'description', 'sizes', 'colors', 'collectionId', 'stock', 'cartCount',
           'fabricAndCare', 'fitDetails', 'deliveryTimeline', 'packagingType', 'returnPolicy',
           'shippingFee', 'isFreeShipping', 'isPinnedHero', 'heroOrder', 'heroHeadline',
-          'heroSubheadline', 'heroLookNumber', 'heroImage', 'createdAt', 'updatedAt'
+          'heroSubheadline', 'heroLookNumber', 'heroImage', 'isDraft', 'createdAt', 'updatedAt'
         ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
@@ -248,6 +248,7 @@ service cloud.firestore {
         (!('heroSubheadline' in data) || data.heroSubheadline == null || (data.heroSubheadline is string && data.heroSubheadline.size() <= 200)) &&
         (!('heroLookNumber' in data) || data.heroLookNumber == null || (data.heroLookNumber is string && data.heroLookNumber.size() <= 60)) &&
         (!('heroImage' in data) || data.heroImage == null || (data.heroImage is string && data.heroImage.size() <= 1048576)) &&
+        (!('isDraft' in data) || data.isDraft == null || data.isDraft is bool) &&
         (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
         (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }

@@ -277,6 +277,7 @@ export default function AdminPortal() {
     category: PRODUCT_CATEGORIES[0],
     price: "",
     originalPrice: "",
+    discountPercent: "",
     image: "",
     images: [] as string[],
     customColorInput: "",
@@ -301,7 +302,10 @@ export default function AdminPortal() {
     heroSubheadline: "",
     heroLookNumber: "Look 01",
     heroImage: "",
+    isDraft: false,
   });
+  const [productStatusFilter, setProductStatusFilter] = useState<"all" | "live" | "draft">("all");
+  const draftSubmitRef = useRef<boolean>(false);
   const productFileInputRef = useRef<HTMLInputElement>(null);
   const heroFileInputRef = useRef<HTMLInputElement>(null);
   const productFormSubmitRef = useRef<HTMLButtonElement>(null);
@@ -992,6 +996,7 @@ export default function AdminPortal() {
       category: PRODUCT_CATEGORIES[0],
       price: "135000",
       originalPrice: "",
+      discountPercent: "",
       image: defaultImg,
       images: defaultImg ? [defaultImg] : [],
       customColorInput: "",
@@ -1015,6 +1020,7 @@ export default function AdminPortal() {
       heroSubheadline: "",
       heroLookNumber: "Look 01",
       heroImage: "",
+      isDraft: false,
     });
     setIsProductModalOpen(true);
   };
@@ -1027,11 +1033,17 @@ export default function AdminPortal() {
         : prod.image
         ? [prod.image]
         : [];
+    const hasSlash = Boolean(prod.originalPrice && prod.originalPrice > prod.price);
+    const basePrice = hasSlash ? Number(prod.originalPrice) : Number(prod.price || 120000);
+    const computedPct = hasSlash
+      ? Math.max(1, Math.min(95, Math.round(((basePrice - Number(prod.price)) / basePrice) * 100)))
+      : 0;
     setProductForm({
       name: prod.name,
       category: prod.category || PRODUCT_CATEGORIES[0],
-      price: String(prod.price || 120000),
+      price: String(basePrice),
       originalPrice: prod.originalPrice ? String(prod.originalPrice) : "",
+      discountPercent: computedPct > 0 ? String(computedPct) : "",
       image: prod.image || initialImages[0] || "",
       images: initialImages,
       customColorInput: "",
@@ -1054,6 +1066,7 @@ export default function AdminPortal() {
       heroSubheadline: prod.heroSubheadline || "",
       heroLookNumber: prod.heroLookNumber || "Look 01",
       heroImage: prod.heroImage || "",
+      isDraft: Boolean(prod.isDraft),
     });
     setIsProductModalOpen(true);
   };
@@ -1169,10 +1182,12 @@ export default function AdminPortal() {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!productForm.name.trim()) return;
-    const priceNum = Number(productForm.price) || 120000;
-    const origNum = productForm.originalPrice
-      ? Number(productForm.originalPrice)
-      : undefined;
+    const basePrice = Math.max(0, Number(productForm.price) || 120000);
+    const rawPct = Number(productForm.discountPercent) || 0;
+    const clampedPct = rawPct > 0 ? Math.min(95, Math.max(0, rawPct)) : 0;
+    const priceNum =
+      clampedPct > 0 ? Math.max(100, Math.round(basePrice * (1 - clampedPct / 100))) : basePrice;
+    const origNum = clampedPct > 0 && basePrice > priceNum ? basePrice : undefined;
     const prodId = editingProduct ? editingProduct.id : `prod-${Date.now()}`;
 
     const finalImages =
@@ -1210,7 +1225,9 @@ export default function AdminPortal() {
       heroSubheadline: productForm.heroSubheadline.trim() || undefined,
       heroLookNumber: productForm.heroLookNumber.trim() || "Look 01",
       heroImage: productForm.heroImage.trim() || undefined,
+      isDraft: draftSubmitRef.current || Boolean(productForm.isDraft),
     };
+    draftSubmitRef.current = false;
 
     setCloudProducts((prev) => {
       const exists = prev.some((p) => p.id === prodId);
@@ -1265,6 +1282,7 @@ export default function AdminPortal() {
         heroSubheadline: newProd.heroSubheadline || null,
         heroLookNumber: newProd.heroLookNumber || null,
         heroImage: newProd.heroImage || null,
+        isDraft: Boolean(newProd.isDraft),
         createdAt: (editingProduct as any)?.createdAt || nowIso,
         updatedAt: nowIso,
       });
@@ -1816,7 +1834,41 @@ export default function AdminPortal() {
     return matchesStatus && matchesQuery;
   });
 
+  const handleToggleProductDraft = async (prod: Product) => {
+    const nextDraft = !Boolean(prod.isDraft);
+    const updated: Product = { ...prod, isDraft: nextDraft };
+    setCloudProducts((prev) => {
+      const exists = prev.some((p) => p.id === prod.id);
+      const next = exists
+        ? prev.map((p) => (p.id === prod.id ? updated : p))
+        : [updated, ...prev];
+      try {
+        localStorage.setItem("btnx_cloud_products", JSON.stringify(next));
+        window.dispatchEvent(new Event("storage"));
+        window.dispatchEvent(new CustomEvent("btnx_products_updated"));
+      } catch {}
+      return next;
+    });
+    try {
+      await setDoc(
+        doc(db, "products", prod.id),
+        { ...updated, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+    } catch {}
+    showToast(
+      nextDraft
+        ? `"${prod.name}" moved to Drafts (hidden from storefront).`
+        : `"${prod.name}" published live to storefront!`
+    );
+  };
+
+  const draftProductsCount = allProducts.filter((p) => Boolean(p.isDraft)).length;
+
   const filteredProductsList = allProducts.filter((p) => {
+    const matchesStatus =
+      productStatusFilter === "all" ||
+      (productStatusFilter === "draft" ? Boolean(p.isDraft) : !p.isDraft);
     const matchesCat =
       productCategoryFilter === "All" ||
       p.category.toLowerCase() === productCategoryFilter.toLowerCase();
@@ -1825,7 +1877,7 @@ export default function AdminPortal() {
       !cleanQ ||
       p.name.toLowerCase().includes(cleanQ) ||
       p.category.toLowerCase().includes(cleanQ);
-    return matchesCat && matchesQuery;
+    return matchesStatus && matchesCat && matchesQuery;
   });
 
   return (
@@ -2034,24 +2086,39 @@ export default function AdminPortal() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     setIsProductModalOpen(false);
                     setEditingProduct(null);
                   }}
-                  className="h-10 px-5 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] text-xs font-bold uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
+                  className="h-10 px-4 border border-[#D8D5CD] dark:border-[#262629] bg-white dark:bg-[#141416] text-xs font-bold uppercase tracking-[0.1em] text-[#66625B] dark:text-[#A7A299] hover:text-[#0B0B0C] dark:hover:text-[#F3F1EC] transition-colors cursor-pointer"
                 >
-                  Discard Changes
+                  Discard
                 </button>
                 <button
                   type="button"
-                  onClick={() => productFormSubmitRef.current?.click()}
-                  className="h-10 px-6 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2 hover:opacity-95 shadow-sm transition-opacity cursor-pointer"
+                  onClick={() => {
+                    draftSubmitRef.current = true;
+                    setProductForm((p) => ({ ...p, isDraft: true }));
+                    productFormSubmitRef.current?.click();
+                  }}
+                  className="h-10 px-4 border border-[#0B0B0C] dark:border-[#FFCF00] text-[#0B0B0C] dark:text-[#FFCF00] bg-transparent text-xs font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#0B0B0C]/6 dark:hover:bg-[#FFCF00]/10 transition-colors cursor-pointer"
                 >
-                  <Check className="w-4 h-4 text-[#0B0B0C] dark:text-[#0B0B0C]" />
-                  <span>{editingProduct ? "Save & Update Piece" : "Publish Garment Piece"}</span>
+                  <span>Save as Draft</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    draftSubmitRef.current = false;
+                    setProductForm((p) => ({ ...p, isDraft: false }));
+                    productFormSubmitRef.current?.click();
+                  }}
+                  className="h-10 px-5 bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] text-xs font-bold uppercase tracking-[0.12em] inline-flex items-center gap-2 hover:opacity-95 shadow-sm transition-opacity cursor-pointer"
+                >
+                  <Check className="w-4 h-4 text-[#FFCF00] dark:text-[#0B0B0C]" />
+                  <span>{editingProduct ? "Publish Update" : "Publish Live"}</span>
                 </button>
               </div>
             </div>
@@ -2117,6 +2184,7 @@ export default function AdminPortal() {
                         <input
                           type="number"
                           required
+                          min={0}
                           value={productForm.price}
                           onChange={(e) => setProductForm((p) => ({ ...p, price: e.target.value }))}
                           placeholder="135000"
@@ -2126,15 +2194,96 @@ export default function AdminPortal() {
 
                       <div>
                         <label className="block text-[10px] font-mono uppercase text-[#66625B] dark:text-[#A7A299] mb-1.5 font-bold">
-                          Compare / Slash Price (₦ Optional)
+                          Discount Off (% Optional)
                         </label>
-                        <input
-                          type="number"
-                          value={productForm.originalPrice}
-                          onChange={(e) => setProductForm((p) => ({ ...p, originalPrice: e.target.value }))}
-                          placeholder="e.g. 180000"
-                          className="w-full h-11 px-3.5 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] font-mono text-sm text-[#66625B] dark:text-[#A7A299] outline-none"
-                        />
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min={0}
+                            max={95}
+                            step={1}
+                            value={productForm.discountPercent}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === "") {
+                                setProductForm((p) => ({ ...p, discountPercent: "", originalPrice: "" }));
+                                return;
+                              }
+                              const pct = Math.max(0, Math.min(95, Number(raw) || 0));
+                              setProductForm((p) => ({
+                                ...p,
+                                discountPercent: pct === 0 ? "" : String(pct),
+                              }));
+                            }}
+                            placeholder="e.g. 20"
+                            className="w-full h-11 pl-3.5 pr-10 bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] font-mono text-sm font-bold text-[#0B0B0C] dark:text-[#F3F1EC] outline-none"
+                          />
+                          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-[#66625B] dark:text-[#A7A299] pointer-events-none">
+                            %
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Quick Discount Pills + Instant Live Slash Price Preview */}
+                      <div className="sm:col-span-2 space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[0, 10, 15, 20, 25, 30, 50].map((pct) => {
+                            const active = (Number(productForm.discountPercent) || 0) === pct;
+                            return (
+                              <button
+                                key={pct}
+                                type="button"
+                                onClick={() =>
+                                  setProductForm((p) => ({
+                                    ...p,
+                                    discountPercent: pct === 0 ? "" : String(pct),
+                                  }))
+                                }
+                                className={`h-8 px-3 rounded-full font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+                                  active
+                                    ? "bg-[#0B0B0C] text-[#F3F2EE] dark:bg-[#F3F2EE] dark:text-[#0B0B0C] font-bold"
+                                    : "bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] text-[#66625B] dark:text-[#A7A299] hover:border-[#0B0B0C] dark:hover:border-white"
+                                }`}
+                              >
+                                {pct === 0 ? "No Discount" : `${pct}% Off`}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {(() => {
+                          const base = Math.max(0, Number(productForm.price) || 0);
+                          const pct = Math.max(0, Math.min(95, Number(productForm.discountPercent) || 0));
+                          if (!base) return null;
+                          const sale = pct > 0 ? Math.max(100, Math.round(base * (1 - pct / 100))) : base;
+                          const savings = Math.max(0, base - sale);
+                          return (
+                            <div className="p-3.5 rounded-xl bg-[#F3F2EE] dark:bg-[#0B0B0C] border border-[#D8D5CD] dark:border-[#262629] flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-baseline gap-2.5">
+                                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#66625B] dark:text-[#A7A299]">
+                                  STOREFRONT PRICE:
+                                </span>
+                                <span className="font-mono text-base font-bold text-[#0B0B0C] dark:text-[#F3F2EE]">
+                                  {formatNaira(sale)}
+                                </span>
+                                {pct > 0 && (
+                                  <span className="font-mono text-xs line-through text-[#7A7872]">
+                                    {formatNaira(base)}
+                                  </span>
+                                )}
+                              </div>
+                              {pct > 0 ? (
+                                <span className="px-2.5 py-1 rounded-full bg-[#0B0B0C] text-[#FFCF00] dark:bg-[#FFCF00] dark:text-[#0B0B0C] font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
+                                  {pct}% OFF · SAVE {formatNaira(savings)}
+                                </span>
+                              ) : (
+                                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#66625B] dark:text-[#A7A299]">
+                                  FULL RETAIL PRICE
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       <div className="sm:col-span-2">
@@ -3778,34 +3927,59 @@ export default function AdminPortal() {
               </div>
             </div>
 
-            {/* Filter Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Status & Category Filter Bar */}
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                {["All", ...PRODUCT_CATEGORIES].map((cat) => (
+                {(
+                  [
+                    { id: "all", label: `All (${allProducts.length})` },
+                    { id: "live", label: `Live (${allProducts.length - draftProductsCount})` },
+                    { id: "draft", label: `Drafts (${draftProductsCount})` },
+                  ] as const
+                ).map((tab) => (
                   <button
-                    key={cat}
+                    key={tab.id}
                     type="button"
-                    onClick={() => setProductCategoryFilter(cat)}
-                    className={`h-8 px-3 text-[11px] font-medium uppercase tracking-[0.12em] border cursor-pointer ${
-                      productCategoryFilter === cat
-                        ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C] dark:border-[#F3F1EC]"
+                    onClick={() => setProductStatusFilter(tab.id)}
+                    className={`h-8 px-3.5 rounded-full text-[10.5px] font-mono font-bold uppercase tracking-[0.1em] border cursor-pointer transition-colors ${
+                      productStatusFilter === tab.id
+                        ? "bg-[#0B0B0C] text-[#FFCF00] border-[#0B0B0C] dark:bg-[#FFCF00] dark:text-[#0B0B0C] dark:border-[#FFCF00]"
                         : "bg-white dark:bg-[#141416] text-[#66625B] dark:text-[#A7A299] border-[#D8D5CD] dark:border-[#262629]"
                     }`}
                   >
-                    {cat}
+                    {tab.label}
                   </button>
                 ))}
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-[#66625B] absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Filter catalog..."
-                  className="w-full h-8 pl-8 pr-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-xs outline-none"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {["All", ...PRODUCT_CATEGORIES].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setProductCategoryFilter(cat)}
+                      className={`h-8 px-3 text-[11px] font-medium uppercase tracking-[0.12em] border cursor-pointer ${
+                        productCategoryFilter === cat
+                          ? "bg-[#0B0B0C] dark:bg-[#F3F1EC] text-[#F3F2EE] dark:text-[#0B0B0C] border-[#0B0B0C] dark:border-[#F3F1EC]"
+                          : "bg-white dark:bg-[#141416] text-[#66625B] dark:text-[#A7A299] border-[#D8D5CD] dark:border-[#262629]"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-[#66625B] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    placeholder="Filter catalog..."
+                    className="w-full h-8 pl-8 pr-3 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] text-xs outline-none"
+                  />
+                </div>
               </div>
             </div>
 
@@ -3819,21 +3993,28 @@ export default function AdminPortal() {
                 filteredProductsList.map((prod) => (
                   <div
                     key={prod.id}
-                    className="p-3.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex gap-3.5 items-center"
+                    className={`p-3.5 bg-white dark:bg-[#141416] border border-[#D8D5CD] dark:border-[#262629] flex gap-3.5 items-center ${
+                      prod.isDraft ? "opacity-85" : ""
+                    }`}
                   >
-                    <div className="w-16 h-20 bg-[#EFEBE3] dark:bg-[#2A2824] shrink-0 overflow-hidden">
+                    <div className="relative w-16 h-20 bg-[#EFEBE3] dark:bg-[#2A2824] shrink-0 overflow-hidden">
                       <GalleryImage
                         src={prod.image}
                         alt={prod.name}
                         className="w-full h-full object-cover"
                       />
+                      {prod.isDraft && (
+                        <span className="absolute inset-x-0 bottom-0 bg-[#0B0B0C]/85 text-[#FFCF00] text-[9px] font-mono font-bold uppercase text-center py-0.5">
+                          DRAFT
+                        </span>
+                      )}
                     </div>
                     <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono uppercase text-[#0B0B0C] dark:text-[#FFCF00]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono uppercase text-[#0B0B0C] dark:text-[#FFCF00] truncate">
                           {prod.category}
                         </span>
-                        <span className="text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] tabular-nums">
+                        <span className="text-[10px] font-mono text-[#66625B] dark:text-[#A7A299] tabular-nums shrink-0">
                           {prod.stock ?? 45} units
                         </span>
                       </div>
@@ -3850,13 +4031,24 @@ export default function AdminPortal() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         <button
                           type="button"
                           onClick={() => openEditProductModal(prod)}
                           className="h-7 px-2.5 border border-[#D8D5CD] dark:border-[#262629] text-[10px] font-mono uppercase text-[#0B0B0C] dark:text-[#F3F1EC] cursor-pointer"
                         >
                           Edit Spec
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleProductDraft(prod)}
+                          className={`h-7 px-2.5 border text-[10px] font-mono uppercase cursor-pointer ${
+                            prod.isDraft
+                              ? "bg-[#0B0B0C] text-[#FFCF00] border-[#0B0B0C] dark:bg-[#FFCF00] dark:text-[#0B0B0C]"
+                              : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B] dark:text-[#A7A299]"
+                          }`}
+                        >
+                          {prod.isDraft ? "Publish" : "Draft"}
                         </button>
                         <button
                           type="button"
@@ -3902,9 +4094,16 @@ export default function AdminPortal() {
                             />
                           </div>
                           <div>
-                            <p className="font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
-                              {prod.name}
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium text-[#0B0B0C] dark:text-[#F3F1EC]">
+                                {prod.name}
+                              </p>
+                              {prod.isDraft && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#0B0B0C] text-[#FFCF00] dark:bg-[#FFCF00] dark:text-[#0B0B0C] font-mono text-[9px] font-bold uppercase tracking-[0.08em]">
+                                  DRAFT
+                                </span>
+                              )}
+                            </div>
                             <p className="font-mono text-[10px] text-[#66625B] dark:text-[#A7A299]">
                               ID: {prod.id}
                               {prod.badge ? ` · ${prod.badge}` : ""}
@@ -3939,7 +4138,18 @@ export default function AdminPortal() {
                       <td className="px-5 py-3.5 font-mono text-[11px] text-[#66625B] dark:text-[#A7A299]">
                         {(prod.sizes || ["S", "M", "L", "XL"]).join(" · ")}
                       </td>
-                      <td className="px-5 py-3.5 text-right space-x-2">
+                      <td className="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleProductDraft(prod)}
+                          className={`px-3 py-1.5 border text-[10px] font-mono uppercase cursor-pointer ${
+                            prod.isDraft
+                              ? "bg-[#0B0B0C] text-[#FFCF00] border-[#0B0B0C] dark:bg-[#FFCF00] dark:text-[#0B0B0C] font-bold"
+                              : "border-[#D8D5CD] dark:border-[#262629] text-[#66625B] dark:text-[#A7A299] hover:border-[#0B0B0C] dark:hover:border-[#F3F1EC]"
+                          }`}
+                        >
+                          {prod.isDraft ? "Publish" : "Draft"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditProductModal(prod)}

@@ -52,6 +52,9 @@ export interface Product {
   heroSubheadline?: string;
   heroLookNumber?: string;
   heroImage?: string;
+
+  // Draft visibility (hidden from public storefront when true)
+  isDraft?: boolean;
 }
 
 export interface StoreShippingSettings {
