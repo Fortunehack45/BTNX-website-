@@ -14,6 +14,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://mcp.btnx.store/api/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

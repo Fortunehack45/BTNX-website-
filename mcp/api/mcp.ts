@@ -2171,35 +2171,40 @@ async function fetchOrderById(orderId: string): Promise<any | null> {
 }
 
 async function fetchAllStoreProducts(): Promise<any[]> {
-  const merged = new Map<string, any>();
-  for (const base of STORE_BASELINE_PRODUCTS) {
-    merged.set(base.id, { ...base });
-  }
-
   let dbList: any[] = [];
+  let dbReachable = false;
   try {
     const admin = getFirebaseAdmin();
     if (admin.hasCredentials && admin.db) {
       const snap = await admin.db.collection("products").get();
       dbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      dbReachable = true;
     }
   } catch {}
 
-  if (dbList.length === 0) {
+  if (!dbReachable) {
     try {
       const snap = await getDocs(collection(db, "products"));
       dbList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (dbList.length > 0) dbReachable = true;
     } catch {}
   }
 
+  // Fallback to baseline catalog only when Firestore is unreachable/offline (e.g. local test environment)
+  if (!dbReachable) {
+    return STORE_BASELINE_PRODUCTS.map((base) => ({ ...base }));
+  }
+
+  const baselineById = new Map<string, any>();
+  for (const base of STORE_BASELINE_PRODUCTS) {
+    baselineById.set(base.id, base);
+  }
+
+  const results: any[] = [];
   for (const item of dbList) {
-    if (!item?.id) continue;
-    if (item.isDeleted) {
-      merged.delete(item.id);
-      continue;
-    }
-    const base = merged.get(item.id) || {};
-    merged.set(item.id, {
+    if (!item?.id || item.isDeleted || item.isDraft) continue;
+    const base = baselineById.get(item.id) || {};
+    results.push({
       ...base,
       ...item,
       price: toNaira(item.price ?? base.price ?? 75000),
@@ -2208,8 +2213,7 @@ async function fetchAllStoreProducts(): Promise<any[]> {
       colors: Array.isArray(item.colors) && item.colors.length > 0 ? item.colors : base.colors || ["Noir Black"],
     });
   }
-
-  return Array.from(merged.values());
+  return results;
 }
 
 async function fetchProductById(productId: string): Promise<any | null> {

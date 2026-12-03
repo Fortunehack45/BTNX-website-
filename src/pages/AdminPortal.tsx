@@ -501,34 +501,16 @@ export default function AdminPortal() {
           (snap) => {
             const delCached = localStorage.getItem("btnx_deleted_product_ids");
             const deletedIds: string[] = delCached ? JSON.parse(delCached) : [];
-            const list = snap.docs.map((d) => ({
-              id: d.id,
-              ...d.data(),
-            })) as Product[];
-            const validList = list.filter((p) => !deletedIds.includes(p.id));
-            setCloudProducts((prev) => {
-              const map = new Map<string, Product>();
-              try {
-                const cached = localStorage.getItem("btnx_cloud_products");
-                if (cached) {
-                  const parsed = JSON.parse(cached);
-                  if (Array.isArray(parsed)) {
-                    parsed
-                      .filter((p: Product) => !deletedIds.includes(p.id))
-                      .forEach((p: Product) => map.set(p.id, p));
-                  }
-                }
-              } catch {}
-              prev
-                .filter((p) => !deletedIds.includes(p.id))
-                .forEach((p) => map.set(p.id, p));
-              validList.forEach((p) => map.set(p.id, { ...map.get(p.id), ...p }));
-              const merged = Array.from(map.values()).filter((p) => !deletedIds.includes(p.id));
-              try {
-                localStorage.setItem("btnx_cloud_products", JSON.stringify(merged));
-              } catch {}
-              return merged;
-            });
+            const validList = snap.docs
+              .map((d) => ({
+                id: d.id,
+                ...d.data(),
+              } as Product))
+              .filter((p) => !deletedIds.includes(p.id) && !(p as any).isDeleted);
+            setCloudProducts(validList);
+            try {
+              localStorage.setItem("btnx_cloud_products", JSON.stringify(validList));
+            } catch {}
           },
           () => {}
         )
@@ -657,21 +639,18 @@ export default function AdminPortal() {
     };
   }, [isFirebaseAdmin, firebaseUser]);
 
-  // Combined Catalog: Baseline store pieces merged with live database products from Firestore
+  // Live Catalog: Strictly reflects active database products from Firestore
   const allProducts: Product[] = React.useMemo(() => {
-    const map = new Map<string, Product>();
+    const baselineById = new Map<string, Product>();
     for (const base of NEW_YEAR_PRODUCTS) {
-      if (!deletedProductIds.includes(base.id)) {
-        map.set(base.id, base);
-      }
+      baselineById.set(base.id, base);
     }
-    for (const cloud of cloudProducts) {
-      if (!deletedProductIds.includes(cloud.id) && !(cloud as any).isDeleted) {
-        const prev = map.get(cloud.id);
-        map.set(cloud.id, prev ? { ...prev, ...cloud, image: cloud.image || prev.image } : cloud);
-      }
-    }
-    return Array.from(map.values());
+    return cloudProducts
+      .filter((cloud) => !deletedProductIds.includes(cloud.id) && !(cloud as any).isDeleted)
+      .map((cloud) => {
+        const base = baselineById.get(cloud.id);
+        return base ? { ...base, ...cloud, image: cloud.image || base.image } : cloud;
+      });
   }, [cloudProducts, deletedProductIds]);
 
   // Orders: Strictly real orders from database
@@ -1391,19 +1370,35 @@ export default function AdminPortal() {
       window.dispatchEvent(new CustomEvent("btnx_products_updated"));
     } catch {}
 
+    let deletedOnCloud = false;
     try {
       await deleteDoc(doc(db, "products", id));
+      deletedOnCloud = true;
     } catch {}
 
-    try {
-      const idToken = await auth.currentUser?.getIdToken();
-      await fetch(`/api/admin/products/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
-      });
-    } catch {}
+    const deleteEndpoints = [
+      `/api/admin/products/${encodeURIComponent(id)}`,
+      `https://mcp.btnx.store/api/admin/products/${encodeURIComponent(id)}`,
+    ];
+    for (const ep of deleteEndpoints) {
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        const res = await fetch(ep, {
+          method: "DELETE",
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+        });
+        if (res.ok) {
+          deletedOnCloud = true;
+          break;
+        }
+      } catch {}
+    }
 
-    showToast(`Removed "${name}" from catalog.`);
+    showToast(
+      deletedOnCloud
+        ? `Permanently removed "${name}" from store catalog.`
+        : `Removed "${name}" locally (check Admin sign-in to sync cloud).`
+    );
   };
 
   const handleDeleteOrder = async (orderId: string) => {

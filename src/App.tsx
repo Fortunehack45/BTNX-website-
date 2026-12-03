@@ -256,14 +256,14 @@ export default function App() {
       const cached = localStorage.getItem("btnx_cloud_products");
       const delCached = localStorage.getItem("btnx_deleted_product_ids");
       const deletedIds: string[] = delCached ? JSON.parse(delCached) : [];
-      if (cached) {
+      if (cached !== null) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.filter((p: Product) => !deletedIds.includes(p.id) && !p.isDraft);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((p: Product) => !deletedIds.includes(p.id) && !(p as any).isDeleted && !p.isDraft);
         }
       }
     } catch {}
-    return NEW_YEAR_PRODUCTS;
+    return [];
   });
 
   const [, setIsProductsLoading] = useState<boolean>(false);
@@ -274,10 +274,10 @@ export default function App() {
         const cached = localStorage.getItem("btnx_cloud_products");
         const delCached = localStorage.getItem("btnx_deleted_product_ids");
         const deletedIds: string[] = delCached ? JSON.parse(delCached) : [];
-        if (cached) {
+        if (cached !== null) {
           const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setProducts(parsed.filter((p: Product) => !deletedIds.includes(p.id) && !p.isDraft));
+          if (Array.isArray(parsed)) {
+            setProducts(parsed.filter((p: Product) => !deletedIds.includes(p.id) && !(p as any).isDeleted && !p.isDraft));
           }
         }
       } catch {}
@@ -297,40 +297,38 @@ export default function App() {
         collection(db, "products"),
         (snapshot) => {
           setIsProductsLoading(false);
-          if (!snapshot.empty) {
-            const delCached = localStorage.getItem("btnx_deleted_product_ids");
-            const deletedIds: string[] = delCached ? JSON.parse(delCached) : [];
-            const fetched = snapshot.docs
-              .map((d) => {
-                const data = d.data();
-                const localFallback = LOCAL_PRODUCT_IMAGES[d.id];
-                const resolvedImg =
-                  data.image && !data.image.includes("/og/")
-                    ? data.image
-                    : localFallback || data.image || "";
-                return {
-                  id: d.id,
-                  ...data,
-                  image: resolvedImg,
-                } as Product;
-              })
-              .filter((p) => !deletedIds.includes(p.id) && !p.isDraft);
+          const delCached = localStorage.getItem("btnx_deleted_product_ids");
+          const deletedIds: string[] = delCached ? JSON.parse(delCached) : [];
+          const fetched = snapshot.docs
+            .map((d) => {
+              const data = d.data();
+              const localFallback = LOCAL_PRODUCT_IMAGES[d.id];
+              const resolvedImg =
+                data.image && !data.image.includes("/og/")
+                  ? data.image
+                  : localFallback || data.image || "";
+              return {
+                id: d.id,
+                ...data,
+                image: resolvedImg,
+              } as Product;
+            })
+            .filter((p) => !deletedIds.includes(p.id) && !(p as any).isDeleted && !p.isDraft);
 
-            setProducts(fetched.length > 0 ? fetched : NEW_YEAR_PRODUCTS);
-            try {
-              const slimCache = fetched.map((p) => {
-                const safeImg =
-                  p.image && p.image.startsWith("data:") && p.image.length > 80000
-                    ? LOCAL_PRODUCT_IMAGES[p.id] || `/og/${encodeURIComponent(p.id)}.jpg`
-                    : p.image;
-                const safeImages = Array.isArray(p.images)
-                  ? p.images.filter((img) => !(img && img.startsWith("data:") && img.length > 80000))
-                  : undefined;
-                return { ...p, image: safeImg, images: safeImages };
-              });
-              localStorage.setItem("btnx_cloud_products", JSON.stringify(slimCache));
-            } catch {}
-          }
+          setProducts(fetched);
+          try {
+            const slimCache = fetched.map((p) => {
+              const safeImg =
+                p.image && p.image.startsWith("data:") && p.image.length > 80000
+                  ? LOCAL_PRODUCT_IMAGES[p.id] || `/og/${encodeURIComponent(p.id)}.jpg`
+                  : p.image;
+              const safeImages = Array.isArray(p.images)
+                ? p.images.filter((img) => !(img && img.startsWith("data:") && img.length > 80000))
+                : undefined;
+              return { ...p, image: safeImg, images: safeImages };
+            });
+            localStorage.setItem("btnx_cloud_products", JSON.stringify(slimCache));
+          } catch {}
         },
         (err) => {
           setIsProductsLoading(false);
