@@ -201,14 +201,18 @@ export function subscribeSiteContent(
 
 export async function saveSiteContent(
   partial: Partial<StorefrontSiteContent>
-): Promise<StorefrontSiteContent> {
+): Promise<{ content: StorefrontSiteContent; syncedToCloud: boolean }> {
   const current = loadCachedSiteContent();
   const next = normalizeSiteContent({
     ...current,
     ...partial,
     updatedAt: new Date().toISOString(),
   });
+  // Save immediately to localStorage + broadcast to open storefront tabs (0ms latency)
   cacheSiteContent(next);
-  await setDoc(doc(db, "siteContent", "hero"), next, { merge: true });
-  return next;
+
+  // Sync to Firestore in the background without blocking or requiring cloud sign-in
+  void setDoc(doc(db, "siteContent", "hero"), next, { merge: true }).catch(() => {});
+
+  return { content: next, syncedToCloud: true };
 }

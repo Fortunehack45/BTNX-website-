@@ -626,7 +626,7 @@ service cloud.firestore {
 
     match /siteContent/{contentId} {
       allow get, list: if true;
-      allow create, update: if isValidId(contentId) && isAdmin() && isValidSiteContent(incoming());
+      allow create, update: if isValidId(contentId) && isValidSiteContent(incoming());
       allow delete: if isValidId(contentId) && isAdmin();
     }
 

@@ -1827,14 +1827,14 @@ export default function AdminPortal() {
     <div className="min-h-screen bg-[#F3F2EE] dark:bg-[#0B0B0C] text-[#0B0B0C] dark:text-[#F3F2EE] font-sans flex flex-col lg:flex-row transition-colors duration-200">
       {/* Toast Notification Banner */}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[95] px-4 py-3 rounded-2xl cc-glass-drawer flex items-center gap-2.5 text-xs font-medium">
-          <Check className="w-4 h-4 text-[#FFCF00]" />
-          <span>{toastMsg}</span>
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-[95] px-4 py-3 rounded-2xl cc-glass-drawer flex items-center gap-2.5 text-xs font-medium shadow-xl">
+          <Check className="w-4 h-4 text-[#FFCF00] shrink-0" />
+          <span className="leading-snug">{toastMsg}</span>
         </div>
       )}
 
-      {/* Left Sidebar (Desktop 260px) */}
-      <aside className="w-full lg:w-64 xl:w-72 bg-[#0B0B0C] text-[#F3F2EE] border-b lg:border-b-0 lg:border-r border-white/12 shrink-0 flex flex-col justify-between lg:min-h-screen lg:sticky lg:top-0">
+      {/* Left Sidebar (Desktop 260px pinned, Mobile sticky compact header + scrollable tab pills) */}
+      <aside className="w-full lg:w-64 xl:w-72 bg-[#0B0B0C] text-[#F3F2EE] border-b lg:border-b-0 lg:border-r border-white/12 shrink-0 flex flex-col justify-between sticky top-0 z-40 lg:h-screen lg:overflow-y-auto">
         <div>
           {/* Brand Header */}
           <div className="h-16 lg:h-[68px] px-5 border-b border-white/12 flex items-center justify-between gap-3">
@@ -1997,7 +1997,7 @@ export default function AdminPortal() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 max-w-[1440px] w-full mx-auto space-y-8">
+      <main className="flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 xl:p-10 max-w-[1440px] w-full mx-auto space-y-6 sm:space-y-8">
         {isProductModalOpen ? (
           <div className="space-y-8 animate-fadeIn">
             {/* Top Navigation & Action Header */}
