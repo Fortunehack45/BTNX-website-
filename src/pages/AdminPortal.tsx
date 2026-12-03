@@ -743,6 +743,8 @@ export default function AdminPortal() {
       } catch {
         // ignore
       }
+      setLoginError("");
+      setLoginNotice("");
       handleUnlockStudio();
       return;
     }
